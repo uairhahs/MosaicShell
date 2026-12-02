@@ -171,6 +171,31 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public async Task TesseraCapability_picks_up_a_save_that_lands_in_the_same_timestamp_tick()
+        {
+            // A coarse filesystem clock can give two quick saves the same write time, and an
+            // edited number can leave the size unchanged, so only the contents tell them apart.
+            ModuleSettingsStore.Save("Tessera", new TesseraSettings { FlyoutScalePercent = 110 });
+            HostServices services = HostServicesFakes.Create();
+            CapabilityRegistry registry = new();
+            BuiltInCapabilityFactories.RegisterAll(registry);
+            CapabilityDaemon daemon = new(registry, services, new BridgeUi(new CaptureFlyouts(_shown)));
+            _ = (await daemon.ArmAsync("Tessera")).Should().BeTrue();
+            string path = ModuleSettingsStore.PathFor("Tessera");
+            DateTime armedMtime = File.GetLastWriteTimeUtc(path);
+
+            long armedLength = new FileInfo(path).Length;
+
+            ModuleSettingsStore.Save("Tessera", new TesseraSettings { FlyoutScalePercent = 120 });
+            File.SetLastWriteTimeUtc(path, armedMtime);
+            _ = new FileInfo(path).Length.Should().Be(armedLength);
+            services.Audio.MasterVolume = 0.6;
+
+            _ = _shown.Should().ContainSingle();
+            _ = _shown[0].Payload!["flyoutScale"].Should().Be("120");
+        }
+
+        [Fact]
         public async Task Armed_tessera_emits_locks_and_flight()
         {
             RaisingLockKeys lockSvc = new();
