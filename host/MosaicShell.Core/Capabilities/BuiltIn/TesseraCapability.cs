@@ -17,6 +17,13 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         private readonly TesseraFlyoutRequestBuilder _requests = new();
         private TesseraSettings _settings = new();
         private DateTime _settingsMtimeUtc = DateTime.MinValue;
+        private long _settingsLength = -1;
+        private string? _settingsText;
+        private DateTime _settingsCheckedUtc = DateTime.MinValue;
+
+        // A write time this close to the last read may hide a second save in the same clock tick
+        // (Windows ~16 ms, FAT 2 s), so the stamp alone is not trusted inside this window.
+        private static readonly TimeSpan RacySettingsWindow = TimeSpan.FromSeconds(2);
         private LockKeyState? _lastLock;
         private bool _presentingMedia;
         private bool _mediaAcquired;
@@ -386,9 +393,14 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         private void ReloadSettings()
         {
             string priorStyle = _settings.Style;
-            _settings = ModuleSettingsStore.Load("Tessera", () => new TesseraSettings());
             string path = ModuleSettingsStore.PathFor("Tessera");
-            _settingsMtimeUtc = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+            // Snapshot before loading: a save racing the load then costs a reload, not a lost update.
+            FileInfo info = new(path);
+            _settingsMtimeUtc = info.Exists ? info.LastWriteTimeUtc : DateTime.MinValue;
+            _settingsLength = info.Exists ? info.Length : -1;
+            _settingsText = TryReadSettingsText(path);
+            _settingsCheckedUtc = DateTime.UtcNow;
+            _settings = ModuleSettingsStore.Load("Tessera", () => new TesseraSettings());
             TryLog(
                 $"settings reloaded: style {priorStyle} -> {_settings.Style}, "
                 + $"autoDismissMs={_settings.AutoDismissMs}, mtimeUtc={_settingsMtimeUtc:O}");
@@ -397,10 +409,50 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         private void EnsureSettingsFresh()
         {
             string path = ModuleSettingsStore.PathFor("Tessera");
-            DateTime mtime = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
-            if (mtime != _settingsMtimeUtc)
+            FileInfo info = new(path);
+            DateTime mtime = info.Exists ? info.LastWriteTimeUtc : DateTime.MinValue;
+            long length = info.Exists ? info.Length : -1;
+            if (mtime != _settingsMtimeUtc || length != _settingsLength)
             {
                 ReloadSettings();
+                return;
+            }
+
+            // Same stamp. Trust it once the file was read well after its write time; until then
+            // compare contents, as git does for racily clean index entries.
+            if (_settingsCheckedUtc - mtime >= RacySettingsWindow)
+            {
+                return;
+            }
+
+            string? text = TryReadSettingsText(path);
+            if (text is null)
+            {
+                return; // Unreadable mid-write; the next event checks again.
+            }
+
+            if (text != _settingsText)
+            {
+                ReloadSettings();
+                return;
+            }
+
+            _settingsCheckedUtc = DateTime.UtcNow;
+        }
+
+        private static string? TryReadSettingsText(string path)
+        {
+            try
+            {
+                return File.Exists(path) ? File.ReadAllText(path) : null;
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return null;
             }
         }
 
