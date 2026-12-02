@@ -17,6 +17,10 @@ namespace MosaicShell.Core.Capabilities.Ipc
         private ServerConnection? _client;
         private readonly Lock _gate = new();
         private bool _disposed;
+        private int _acceptPasses;
+
+        /// <summary>Passes the accept loop has started; flat while a client stays connected.</summary>
+        internal int AcceptPasses => Volatile.Read(ref _acceptPasses);
 
         public void Start()
         {
@@ -33,6 +37,7 @@ namespace MosaicShell.Core.Capabilities.Ipc
         {
             while (!_cts.IsCancellationRequested)
             {
+                _ = Interlocked.Increment(ref _acceptPasses);
                 try
                 {
                     NamedPipeServerStream pipe = new(

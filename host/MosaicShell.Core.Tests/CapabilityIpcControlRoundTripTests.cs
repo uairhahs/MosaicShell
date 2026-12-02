@@ -167,10 +167,12 @@ namespace MosaicShell.Core.Tests
             server.Start();
             using RemoteCapabilityHost client = Connect(pipe);
             await Task.Delay(200);
+            int passes = server.AcceptPasses;
 
-            double share = await IdleCpu.LowestShareAsync();
+            await Task.Delay(1000);
 
-            _ = share.Should().BeLessThan(0.5, "the accept loop must wait for the connection to end, not retry in a tight loop");
+            _ = passes.Should().BePositive();
+            _ = server.AcceptPasses.Should().Be(passes, "the accept loop must wait for the connection to end, not retry");
         }
 
         [Fact]
