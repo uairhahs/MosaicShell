@@ -34,3 +34,20 @@ dotnet_analyzer_diagnostic.category-Style.severity = warning
 # warning+.
 dotnet_diagnostic.IDE0072.severity = suggestion
 dotnet_diagnostic.IDE0010.severity = suggestion
+
+# Unused code fails the build, on every platform and in the IDE. The tree is clean of all of these;
+# keep it that way. Public members no production code reaches are caught by tools/DeadCode instead
+# (see docs/development.md, "Dead code").
+dotnet_diagnostic.IDE0005.severity = error
+dotnet_diagnostic.IDE0035.severity = error
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error
+dotnet_diagnostic.IDE0059.severity = error
+dotnet_diagnostic.IDE0060.severity = error
+dotnet_diagnostic.CS0168.severity = error
+dotnet_diagnostic.CS0169.severity = error
+dotnet_diagnostic.CS0219.severity = error
+dotnet_diagnostic.CS0414.severity = error
+dotnet_diagnostic.CS0649.severity = error
+dotnet_diagnostic.CA1812.severity = error
+dotnet_diagnostic.CA1823.severity = error

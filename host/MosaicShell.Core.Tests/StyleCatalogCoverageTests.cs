@@ -1,4 +1,3 @@
-using System.Reflection;
 using FluentAssertions;
 using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Styles;
@@ -13,22 +12,33 @@ namespace MosaicShell.Core.Tests
             _ = TesseraLayoutCoverage.CoversCatalog().Should().BeTrue();
         }
 
-        [Theory]
-        [InlineData(typeof(ChronoLayoutCoverage))]
-        [InlineData(typeof(PhonoLayoutCoverage))]
-        [InlineData(typeof(PulseLayoutCoverage))]
-        [InlineData(typeof(CanvasLayoutCoverage))]
-        [InlineData(typeof(MixdeckLayoutCoverage))]
-        [InlineData(typeof(InlayLayoutCoverage))]
-        [InlineData(typeof(ChordLayoutCoverage))]
-        [InlineData(typeof(SubstrateLayoutCoverage))]
-        [InlineData(typeof(SlateLayoutCoverage))]
-        public void Widget_and_capability_styles_have_coverage_entries(Type coverageType)
+        // Called directly, not through reflection by name, so the dead-code check (tools/DeadCode) sees each use.
+        private static readonly Dictionary<string, Func<bool>> CoversCatalogByType = new(StringComparer.Ordinal)
         {
-            MethodInfo? method = coverageType.GetMethod("CoversCatalog");
-            _ = method.Should().NotBeNull();
-            bool covers = (bool)method!.Invoke(null, null)!;
-            _ = covers.Should().BeTrue($"{coverageType.Name} should classify every StyleCatalog id");
+            [nameof(ChronoLayoutCoverage)] = ChronoLayoutCoverage.CoversCatalog,
+            [nameof(PhonoLayoutCoverage)] = PhonoLayoutCoverage.CoversCatalog,
+            [nameof(PulseLayoutCoverage)] = PulseLayoutCoverage.CoversCatalog,
+            [nameof(CanvasLayoutCoverage)] = CanvasLayoutCoverage.CoversCatalog,
+            [nameof(MixdeckLayoutCoverage)] = MixdeckLayoutCoverage.CoversCatalog,
+            [nameof(InlayLayoutCoverage)] = InlayLayoutCoverage.CoversCatalog,
+            [nameof(ChordLayoutCoverage)] = ChordLayoutCoverage.CoversCatalog,
+            [nameof(SubstrateLayoutCoverage)] = SubstrateLayoutCoverage.CoversCatalog,
+            [nameof(SlateLayoutCoverage)] = SlateLayoutCoverage.CoversCatalog,
+        };
+
+        [Theory]
+        [InlineData(nameof(ChronoLayoutCoverage))]
+        [InlineData(nameof(PhonoLayoutCoverage))]
+        [InlineData(nameof(PulseLayoutCoverage))]
+        [InlineData(nameof(CanvasLayoutCoverage))]
+        [InlineData(nameof(MixdeckLayoutCoverage))]
+        [InlineData(nameof(InlayLayoutCoverage))]
+        [InlineData(nameof(ChordLayoutCoverage))]
+        [InlineData(nameof(SubstrateLayoutCoverage))]
+        [InlineData(nameof(SlateLayoutCoverage))]
+        public void Widget_and_capability_styles_have_coverage_entries(string coverageType)
+        {
+            _ = CoversCatalogByType[coverageType]().Should().BeTrue($"{coverageType} should classify every StyleCatalog id");
         }
 
         [Fact]

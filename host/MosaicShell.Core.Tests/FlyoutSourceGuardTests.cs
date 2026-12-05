@@ -4,21 +4,14 @@ using FluentAssertions;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// A4 ratchet guards (audit F12 and F20). Each guard fails the build on a new offender. Each is
-    /// seeded with today's offenders; an allow-list entry that no longer matches also fails, so the
-    /// lists can only shrink. The task named on each entry is the one that removes it.
+    /// A4 ratchet guard: fails the build on a new blocking call. It is seeded with today's offenders;
+    /// an allow-list entry that no longer matches also fails, so the list can only shrink. The task
+    /// named on each entry is the one that removes it. (The unreferenced-member guard that used to
+    /// live here is now the solution-wide check in tools/DeadCode.)
     /// </summary>
     public partial class FlyoutSourceGuardTests
     {
-        private static readonly string[] ProductionProjects = ["MosaicShell.Core", "MosaicShell.Host", "MosaicShell.Worker"];
-
-        private static readonly string[] PolicyDirectories =
-        [
-            Path.Combine("MosaicShell.Core", "Modules", "Tessera"),
-            Path.Combine("MosaicShell.Core", "Capabilities", "Platform"),
-        ];
-
-        // Guard 2: blocking marshaling and sync-over-async, per file, with the count allowed today.
+        // Blocking marshaling and sync-over-async, per file, with the count allowed today.
         private static readonly Dictionary<string, (int Count, string Reason)> BlockingAllowList = new(StringComparer.OrdinalIgnoreCase)
         {
             ["AvaloniaFlyoutPresenter.cs"] = (2, "C8.3: Dispatcher.UIThread.Invoke in the ingress path; becomes InvokeAsync with the ordered queue"),
@@ -29,23 +22,6 @@ namespace MosaicShell.Core.Tests
             ["RemoteCapabilityHost.cs"] = (2, "C8.6: control client blocks on connect and request"),
             ["SessionAndSettings.cs"] = (1, "C8.5: session teardown blocks on DisarmAsync"),
             ["TesseraCapability.cs"] = (1, "C8.5: Dispose blocks on DisarmAsync; becomes IAsyncDisposable"),
-        };
-
-        // Guard 1: public policy members with no production reference ("File.cs:Member"). Seeded 2026-10-04 with
-        // the 111 found then (the audit counted 117 on 2026-09-19); D3 (6f9079bc) triaged them down to the list below.
-
-        // Not dead on purpose: honesty-gate support that the layout-fidelity and sign-off tests read (the parity ledger).
-        private const string KeptOnPurpose = "Kept: layout-fidelity / sign-off gate support";
-
-        private static readonly Dictionary<string, string> UnreferencedMemberAllowList = new(StringComparer.Ordinal)
-        {
-            ["TesseraLayoutCoverage.cs:AllLayoutFidelitySignedOff"] = KeptOnPurpose,
-            ["TesseraLayoutCoverage.cs:CoversLayoutFidelity"] = KeptOnPurpose,
-            ["TesseraLayoutCoverage.cs:IsApproximate"] = KeptOnPurpose,
-            ["TesseraLayoutCoverage.cs:IsPolished"] = KeptOnPurpose,
-            ["TesseraLayoutCoverage.cs:LayoutFidelityProofRelativeDirectory"] = KeptOnPurpose,
-            ["TesseraLayoutCoverage.cs:RequiresLiveVolumePercentLabel"] = KeptOnPurpose,
-            ["TesseraNativeTranslucencySignOffPolicy.cs:AllH3StackedStylesSignedOff"] = KeptOnPurpose,
         };
 
         [Fact]
@@ -83,67 +59,6 @@ namespace MosaicShell.Core.Tests
             _ = problems.Should().BeEmpty(string.Join('\n', problems));
         }
 
-        [Fact]
-        public void No_new_unreferenced_public_policy_members()
-        {
-            List<string> production = [.. SourceTree.EnumerateSources(ProductionProjects)];
-            Dictionary<string, string[]> codeByFile = production.ToDictionary(static f => f, static f => CodeLines(f).ToArray());
-
-            HashSet<string> offenders = [with(StringComparer.Ordinal)];
-            foreach (string dir in PolicyDirectories)
-            {
-                foreach (string file in SourceTree.EnumerateSources(dir))
-                {
-                    string[] lines = codeByFile[file];
-                    for (int i = 0; i < lines.Length; i++)
-                    {
-                        Match m = PublicStaticMember().Match(lines[i]);
-                        if (!m.Success)
-                        {
-                            continue;
-                        }
-
-                        string name = m.Groups["name"].Value;
-                        if (!IsReferenced(name, file, i, codeByFile))
-                        {
-                            _ = offenders.Add($"{Path.GetFileName(file)}:{name}");
-                        }
-                    }
-                }
-            }
-
-            List<string> added = [.. offenders.Where(static o => !UnreferencedMemberAllowList.ContainsKey(o)).Order(StringComparer.Ordinal)];
-            List<string> stale = [.. UnreferencedMemberAllowList.Keys.Where(o => !offenders.Contains(o)).Order(StringComparer.Ordinal)];
-
-            _ = added.Should().BeEmpty(
-                "a public policy member nothing in production reads enforces nothing; wire it in or delete it:\n"
-                + string.Join('\n', added));
-            _ = stale.Should().BeEmpty(
-                "these are referenced (or gone) now; remove them from the allow-list:\n" + string.Join('\n', stale));
-        }
-
-        private static bool IsReferenced(string name, string definingFile, int definitionLine, Dictionary<string, string[]> codeByFile)
-        {
-            Regex word = new($@"\b{Regex.Escape(name)}\b", RegexOptions.CultureInvariant);
-            foreach ((string file, string[] lines) in codeByFile)
-            {
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    if (file == definingFile && i == definitionLine)
-                    {
-                        continue;
-                    }
-
-                    if (word.IsMatch(lines[i]))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
         /// <summary>Source lines with line comments and XML doc comments blanked (line numbers kept).</summary>
         private static IEnumerable<string> CodeLines(string file)
         {
@@ -163,12 +78,5 @@ namespace MosaicShell.Core.Tests
 
         [GeneratedRegex(@"Dispatcher\.UIThread\.Invoke\(|\.GetAwaiter\(\)\.GetResult\(\)", RegexOptions.CultureInvariant)]
         private static partial Regex BlockingCall();
-
-        // public const ..., public static [readonly|extern|...] Type Name followed by ( = ; { or =>
-        // Excludes type declarations (public static class, record, struct, enum, interface).
-        [GeneratedRegex(
-            @"^\s*public\s+(?:const|static)\s+(?:(?:readonly|extern|async|new|unsafe|partial)\s+)*(?!class\b|record\b|struct\b|enum\b|interface\b|delegate\b)[\w<>\[\],\.\?\(\)\s]+?\s+(?<name>[A-Za-z_]\w*)\s*(?:<[^>]*>)?\s*(?:\(|=|;|\{)",
-            RegexOptions.CultureInvariant)]
-        private static partial Regex PublicStaticMember();
     }
 }
