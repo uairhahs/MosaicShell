@@ -43,6 +43,27 @@ jobs:
         working-directory: host
         run: dotnet test MosaicShell.Host.Tests --configuration Release --nologo
 
+  # Fails on production code nothing in production reaches, and on tests of it (docs/development.md, "Dead code").
+  # Windows, because it loads both the Windows and the portable build of the solution.
+  dead-code:
+    name: dead code
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Check for dead code
+        run: dotnet run --project tools/DeadCode --configuration Release -- check
+
   # The same suites on Linux, where the portable build (net11.0) and the Linux services compile. Tests that need a
   # session bus start their own dbus-daemon, so it must be installed; without it they report as skipped.
   test-linux:

@@ -1,28 +1,8 @@
 using FluentAssertions;
-using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Services;
 
 namespace MosaicShell.Core.Tests
 {
-    public class TesseraMediaPresentPolicyTests
-    {
-        [Fact]
-        public void Present_settle_applies_to_media_present_only()
-        {
-            _ = TesseraMediaPresentPolicy.ShouldSchedulePresentSettle(
-                "media", TesseraFlyoutSyncAction.Present).Should().BeTrue();
-            _ = TesseraMediaPresentPolicy.ShouldSchedulePresentSettle(
-                "media", TesseraFlyoutSyncAction.Patch).Should().BeFalse();
-            _ = TesseraMediaPresentPolicy.ShouldSchedulePresentSettle(
-                "vol", TesseraFlyoutSyncAction.Present).Should().BeFalse();
-        }
-
-        [Fact]
-        public void Pump_before_build_applies_to_cold_media_present()
-        {
-        }
-    }
-
     public class CompositeMediaTrackChangeTests
     {
         [Fact]

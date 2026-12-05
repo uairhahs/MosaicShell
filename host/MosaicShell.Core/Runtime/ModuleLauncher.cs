@@ -14,7 +14,6 @@ namespace MosaicShell.Core.Runtime
 
     public interface IModuleLauncher
     {
-        ModuleLaunchResult TryLaunch(string moduleId);
     }
 
     /// <summary>
@@ -27,11 +26,6 @@ namespace MosaicShell.Core.Runtime
         public ModuleLaunchResult TryLaunch(string moduleId)
         {
             return _runtime.Start(moduleId);
-        }
-
-        public bool TryStop(string moduleId)
-        {
-            return _runtime.Stop(moduleId);
         }
     }
 }

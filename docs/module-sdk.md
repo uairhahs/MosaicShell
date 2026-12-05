@@ -140,7 +140,7 @@ until you ship a view factory.
 
 ## Scale / DPI
 
-Do **not** multiply OS DPI into layout. Avalonia uses per-monitor DIPs ([docs](https://docs.avaloniaui.net/docs/platform-specific-guides/windows#high-dpi-and-per-monitor-scaling)). User zoom is `UserScale` only (`ScaleContract`).
+Do **not** multiply OS DPI into layout. Avalonia uses per-monitor DIPs ([docs](https://docs.avaloniaui.net/docs/platform-specific-guides/windows#high-dpi-and-per-monitor-scaling)). User zoom is a per-module setting the module applies itself, such as Tessera's `FlyoutScalePercent` (see [scaling](../.github/docs/scaling.md)).
 
 ## Flyout transparency
 

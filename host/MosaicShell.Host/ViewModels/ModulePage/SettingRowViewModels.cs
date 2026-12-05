@@ -317,8 +317,6 @@ namespace MosaicShell.Host.ViewModels.ModulePage
     public class CustomRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
         : SettingRowViewModel(page, row, availability)
     {
-        public string CustomId => Row.CustomId ?? "";
-
         protected override void Apply(object value)
         {
         }

@@ -52,40 +52,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Coalesce_flushes_immediately_after_idle_then_at_most_max_hz()
-        {
-            TesseraFlyoutLiveSyncCoalescer gate = new(TesseraFlyoutLiveSyncPolicy.MinFlushInterval);
-            TimeSpan t0 = TimeSpan.FromSeconds(10);
-
-            TimeSpan half = TimeSpan.FromTicks(TesseraFlyoutLiveSyncPolicy.MinFlushInterval.Ticks / 2);
-            _ = gate.TryBeginFlush(t0).Should().BeTrue("first event after idle flushes immediately");
-            _ = gate.TryBeginFlush(t0 + half).Should().BeFalse("within min interval");
-            _ = gate.TryBeginFlush(t0 + TesseraFlyoutLiveSyncPolicy.MinFlushInterval - TimeSpan.FromTicks(1))
-                .Should().BeFalse();
-            _ = gate.TryBeginFlush(t0 + TesseraFlyoutLiveSyncPolicy.MinFlushInterval)
-                .Should().BeTrue("next flush allowed at MaxRefreshHz");
-        }
-
-        [Fact]
-        public void Coalesce_drops_intermediate_events_last_value_wins()
-        {
-            TesseraFlyoutLiveSyncCoalescer gate = new(TesseraFlyoutLiveSyncPolicy.MinFlushInterval);
-            TimeSpan t0 = TimeSpan.FromSeconds(1);
-            int flushes = 0;
-            for (int i = 0; i < 50; i++)
-            {
-                if (gate.TryBeginFlush(t0 + TimeSpan.FromMilliseconds(i * 5)))
-                {
-                    flushes++;
-                }
-            }
-
-            // 50 events over 245ms at 30Hz → at most ~8 flushes; must be far below event count.
-            _ = flushes.Should().BeLessThan(10);
-            _ = flushes.Should().BeGreaterThan(0);
-        }
-
-        [Fact]
         public void Coalesce_reports_retry_after_when_throttled()
         {
             TesseraFlyoutLiveSyncCoalescer gate = new(TimeSpan.FromMilliseconds(100));

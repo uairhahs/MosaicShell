@@ -169,8 +169,6 @@ namespace MosaicShell.Host.Capabilities
 
         public event Action<FlyoutWindow, TesseraFlyoutPhase>? PhaseChanged;
 
-        public bool IsSessionActive => Phase.IsSessionActive();
-
         /// <summary>
         /// True only when the SoftFrost session is user-visible (not pre-reveal / transient-dismissed).
         /// </summary>

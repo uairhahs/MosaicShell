@@ -7,13 +7,6 @@ namespace MosaicShell.Core.Tests
     public class TesseraFlyoutSessionStateTests
     {
         [Fact]
-        public void Ingress_and_session_contracts_are_armed()
-        {
-            _ = TesseraFlyoutIngressPolicy.SoftRefreshMustHonorSessionGeneration.Should().BeTrue();
-            _ = TesseraFlyoutPresentHandoffPolicy.SoftRefreshMustHonorSessionGeneration.Should().BeTrue();
-        }
-
-        [Fact]
         public void Queue_keeps_present_when_soft_refresh_arrives()
         {
             TesseraFlyoutIngressQueue queue = new();

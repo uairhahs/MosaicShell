@@ -13,11 +13,6 @@ with(StringComparer.OrdinalIgnoreCase),             "Text", "Minimal", "Tech", "
             return Flagship.Contains(StyleIds.Normalize(styleId));
         }
 
-        public static bool IsChromeOnly(string styleId)
-        {
-            return ChromeOnly.Contains(StyleIds.Normalize(styleId));
-        }
-
         public static bool CoversCatalog()
         {
             return StyleCatalog.IdsFor("Chrono").All(id => Flagship.Contains(id) || ChromeOnly.Contains(id));

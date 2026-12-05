@@ -149,12 +149,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             ApplyPrimary(VolumePercent.Step(PrimaryValue, delta >= 0 ? step : -step));
         }
 
-        public void ToggleMute()
-        {
-            IsMuted = !IsMuted;
-            Services.Audio.IsMuted = IsMuted;
-        }
-
         /// <summary>Plays or pauses; with <paramref name="icon"/>, flips it at once (<see cref="TesseraPlayPauseIcon"/>).</summary>
         public Task PlayPauseAsync(Material.Icons.Avalonia.MaterialIcon? icon = null)
         {
@@ -242,8 +236,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(255, 255, 255))
                 : TesseraPalette.FontBrush;
         }
-
-        public IReadOnlyList<AudioOutputDevice> Devices => Services.AudioDevices.GetOutputDevices();
 
         private static double Parse(IReadOnlyDictionary<string, string> p, string key, double fallback)
         {

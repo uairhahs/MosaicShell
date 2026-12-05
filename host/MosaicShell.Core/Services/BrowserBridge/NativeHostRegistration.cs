@@ -13,9 +13,6 @@ namespace MosaicShell.Core.Services.BrowserBridge
         string? GetDefault(string subKey);
 
         void SetDefault(string subKey, string value);
-
-        /// <summary>Deletes the key and everything under it; absent is not an error.</summary>
-        void DeleteTree(string subKey);
     }
 
     [SupportedOSPlatform("windows")]
@@ -31,11 +28,6 @@ namespace MosaicShell.Core.Services.BrowserBridge
         {
             using RegistryKey key = Registry.CurrentUser.CreateSubKey(subKey);
             key.SetValue("", value, RegistryValueKind.String);
-        }
-
-        public void DeleteTree(string subKey)
-        {
-            Registry.CurrentUser.DeleteSubKeyTree(subKey, throwOnMissingSubKey: false);
         }
     }
 
@@ -236,48 +228,6 @@ namespace MosaicShell.Core.Services.BrowserBridge
         private static string ShellQuote(string value)
         {
             return "'" + value.Replace("'", "'\\''") + "'";
-        }
-
-        /// <summary>Removes this host's manifest from every browser under <paramref name="configHome"/>, for an uninstall.</summary>
-        public static void UnregisterForLinuxBrowsers(string configHome)
-        {
-            foreach (string browser in LinuxBrowserConfigDirs)
-            {
-                try
-                {
-                    string manifestPath = Path.Combine(configHome, browser, "NativeMessagingHosts", HostName + ".json");
-                    if (File.Exists(manifestPath))
-                    {
-                        File.Delete(manifestPath);
-                    }
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-                {
-                    // An uninstall that cannot clean up must still finish.
-                }
-            }
-        }
-
-        /// <summary>Removes the registration and its manifest, for an uninstall. Nothing registered is harmless.</summary>
-        public static void Unregister(string dataDirectory, IUserRegistry registry)
-        {
-            try
-            {
-                foreach (string key in BrowserKeys)
-                {
-                    registry.DeleteTree(key);
-                }
-
-                string manifestPath = Path.Combine(dataDirectory, HostName + ".json");
-                if (File.Exists(manifestPath))
-                {
-                    File.Delete(manifestPath);
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
-            {
-                // An uninstall that cannot clean up must still finish.
-            }
         }
 
         private static string ManifestFor(string relayPath)

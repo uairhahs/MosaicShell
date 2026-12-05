@@ -89,20 +89,6 @@ namespace MosaicShell.Core.Tests
                 .Should().BeTrue();
         }
 
-        /// <summary>A phase-2 no-op style has no animated targets to drive.</summary>
-        [Theory]
-        [MemberData(nameof(TesseraStyleIds))]
-        public void Phase2_no_op_styles_have_no_animated_targets(string styleId)
-        {
-            if (!TesseraFlyoutTweenTargetCatalog.StyleIsPhase2NoOp(styleId))
-            {
-                return;
-            }
-
-            _ = TesseraFlyoutTweenTargetCatalog.ResolveAnimated(styleId).Should().BeEmpty();
-            _ = TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(styleId).Should().BeFalse();
-        }
-
         /// <summary>
         /// A style that animates a media meter must publish a media rest size for the binders to
         /// clip and slide against. Without one the Host falls back to a local literal, which is

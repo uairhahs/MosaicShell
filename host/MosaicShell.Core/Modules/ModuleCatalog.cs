@@ -47,7 +47,6 @@ namespace MosaicShell.Core.Modules
         public static IEnumerable<ModuleInfo> Modules => All.Where(m =>
             m.Kind is ModuleKind.Capability or ModuleKind.Hybrid);
         public static IEnumerable<ModuleInfo> Widgets => All.Where(m => m.Kind == ModuleKind.Widget);
-        public static IEnumerable<ModuleInfo> Capabilities => Modules;
 
         public static bool IsCapability(string moduleId)
         {

@@ -129,11 +129,6 @@ namespace MosaicShell.Core.Services
             return Task.CompletedTask;
         }
 
-        public void RaiseProgress()
-        {
-            ProgressChanged?.Invoke(this, EventArgs.Empty);
-        }
-
         public void Dispose() { }
     }
 
@@ -166,8 +161,6 @@ namespace MosaicShell.Core.Services
     public sealed class FakeHotkeyService : IHotkeyService
     {
         private readonly Dictionary<string, Action> _callbacks = [with(StringComparer.OrdinalIgnoreCase)];
-
-        public IReadOnlyCollection<string> RegisteredIds => [.. _callbacks.Keys];
 
         /// <summary>When true, every registration fails, as when another app holds the gesture.</summary>
         public bool FailRegistrations { get; set; }

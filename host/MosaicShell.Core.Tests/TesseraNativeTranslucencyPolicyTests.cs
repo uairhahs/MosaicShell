@@ -191,19 +191,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Live_mode_is_native_translucency_only_when_eligible()
-        {
-            _ = TesseraFlyoutGlassPolicy.ResolveLiveMode(softFrostHwndReady: true, useBackdropBlur: true)
-                .Should().Be(TesseraFlyoutGlassMode.SkiaFallback);
-            _ = TesseraFlyoutGlassPolicy
-                .ResolveLiveMode(softFrostHwndReady: true, useBackdropBlur: true, nativeTranslucencyEligible: true)
-                .Should().Be(TesseraFlyoutGlassMode.NativeTranslucency);
-            _ = TesseraFlyoutGlassPolicy
-                .ResolveLiveMode(softFrostHwndReady: false, useBackdropBlur: true, nativeTranslucencyEligible: true)
-                .Should().Be(TesseraFlyoutGlassMode.EmbeddedSimple);
-        }
-
-        [Fact]
         public void BitBlt_sampling_stays_forbidden_during_trial()
         {
             _ = TesseraFlyoutGlassPolicy.ForbidLiveBackdropPixelSampling.Should().BeTrue();

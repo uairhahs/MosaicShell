@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
 namespace MosaicShell.Core.Services.Pulse
@@ -15,21 +14,6 @@ namespace MosaicShell.Core.Services.Pulse
     {
         /// <summary>PA_VOLUME_NORM: 100%.</summary>
         public const uint Norm = 65536;
-
-        /// <summary>Reads <c>get-sink-volume</c>: {"volume":{"front-left":{"value":36700,...},...},"balance":0}.</summary>
-        public static bool TryParseVolume(string? json, out IReadOnlyList<PulseChannel> channels)
-        {
-            channels = [];
-            if (!TryParse(json, out JsonDocument? doc))
-            {
-                return false;
-            }
-
-            using (doc)
-            {
-                return TryReadChannels(doc.RootElement, out channels);
-            }
-        }
 
         /// <summary>
         /// Reads one sink's volume and mute from <c>pactl -f json list sinks</c>: [{"name":"...","mute":false,
@@ -102,28 +86,6 @@ namespace MosaicShell.Core.Services.Pulse
             return list.Count > 0;
         }
 
-        /// <summary>Reads <c>get-sink-mute</c>: {"mute":false}.</summary>
-        public static bool TryParseMute(string? json, out bool muted)
-        {
-            muted = false;
-            if (!TryParse(json, out JsonDocument? doc))
-            {
-                return false;
-            }
-
-            using (doc)
-            {
-                if (!doc.RootElement.TryGetProperty("mute", out JsonElement mute)
-                    || mute.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                {
-                    return false;
-                }
-
-                muted = mute.GetBoolean();
-                return true;
-            }
-        }
-
         /// <summary>The loudest channel, as plasma-pa shows it; above 100% reads as full.</summary>
         public static double Master(IReadOnlyList<PulseChannel> channels)
         {
@@ -154,31 +116,6 @@ namespace MosaicShell.Core.Services.Pulse
                 && line.StartsWith("Event '", StringComparison.Ordinal)
                 && (line.Contains("' on sink #", StringComparison.Ordinal)
                     || line.Contains("' on server", StringComparison.Ordinal));
-        }
-
-        private static bool TryParse(string? json, [NotNullWhen(true)] out JsonDocument? doc)
-        {
-            doc = null;
-            if (string.IsNullOrWhiteSpace(json) || json.TrimStart()[0] != '{')
-            {
-                return false;
-            }
-
-            try
-            {
-                doc = JsonDocument.Parse(json);
-                return doc.RootElement.ValueKind == JsonValueKind.Object || Dispose(doc);
-            }
-            catch (JsonException)
-            {
-                return false;
-            }
-        }
-
-        private static bool Dispose(JsonDocument doc)
-        {
-            doc.Dispose();
-            return false;
         }
     }
 }

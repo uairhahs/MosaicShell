@@ -41,7 +41,8 @@ Every behavior change that affects chrome, policy, parity, or capability shape:
 1. **Contract**: add or extend a type in `host/MosaicShell.Core` (`*Spec`, `*Policy`, catalog entry, builder, pure helper).
 2. **Failing test**: `host/MosaicShell.Core.Tests` asserts the contract (FluentAssertions + xUnit).
 3. **Confirm red**: `dotnet test` on the new/changed tests.
-4. **Green**: minimal Core implementation, then Host wiring that _reads_ the contract.
+4. **Green**: minimal Core implementation, then Host wiring that _reads_ the contract. The step is not done until
+   production code calls the contract, in the same PR: its own tests do not count as a use (see [Dead code](#dead-code)).
 5. **Refactor**: only while green; no drive-by cleanups in the same step.
 
 ```powershell
@@ -84,13 +85,14 @@ escapes line breaks and control characters. Log file names must be a bare `name.
 | Process-wide Win32 composition                            | `HostPlatform/Win32HostCompositionPolicy`: `Program` reads that, not Tessera SoftFrost types                                                                                                               |
 | Hub page layout / ViewModels                              | Host only _after_ Core contract exists for any new magic values                                                                                                                                            |
 
-### Good pattern (scrollbar chrome)
+### Good pattern (tile Z layer)
 
-- Core: `HostScrollbarChromeSpec` (four `bool` consts) says Host must not restyle Avalonia's
-  `FluentTheme` scrollbar chrome, not what its colors are.
-- Tests: assert every const stays `false` (see `HostScrollbarChromeSpecTests`), so a regression
-  that starts overriding chrome fails in Core before it reaches Host.
-- Host: read the spec's consts, do not add a parallel opinion about scrollbar chrome in XAML.
+- Core: `TileZLayerPolicy` says which layer a tile starts on and which window manager state each
+  layer maps to (topmost, below), not how a platform applies it.
+- Tests: `TileZLayerPolicyTests` pin the start layer per module kind and keep above and below
+  exclusive, so a regression fails in Core before it reaches Host.
+- Host: `AvaloniaTileSurfaceHost` reads the policy and only applies the result (SetWindowPos,
+  EWMH state); it does not add a parallel opinion about layering.
 
 ### Bad pattern (creates debt)
 
@@ -138,7 +140,42 @@ When contributing UI polish, glass, or tile configuration:
 
 1. Start from Core contract + red test (see TDD rule).
 2. Keep Host thin: binders, presenters, ViewModels that call Core.
-3. Cite the Core type in the PR description (“Host reads `HostScrollbarChromeSpec`”).
+3. Cite the Core type in the PR description (“Host reads `TileZLayerPolicy`”).
 4. Run `dotnet test host/MosaicShell.Core.Tests` before claiming done.
 
 If a change cannot be expressed as a Core contract, stop and redesign; that is usually a sign that Host is accumulating debt.
+
+---
+
+## Dead code
+
+Code that nothing in production reaches is deleted, with its tests and its doc mentions. Two checks enforce it,
+locally and in CI:
+
+- **The build.** `.editorconfig` makes unused private members, fields, parameters, locals, assignments, usings and
+  unreachable code build errors (IDE0005, IDE0035, IDE0051, IDE0052, IDE0059, IDE0060, CS0168, CS0169, CS0219, CS0414,
+  CS0649, CA1812, CA1823).
+- **`tools/DeadCode`** (the `dead code` CI job). The compiler cannot see a public member that only tests call, so this
+  tool walks the whole solution, the Windows and the portable build together. Production code is live when an entry
+  point reaches it: `Main`, XAML, or the module SDK surface (`docs/module-sdk.md`). A test is live when it touches only
+  live code. Everything else fails the check.
+
+```powershell
+dotnet run --project tools/DeadCode -- check    # about half a minute; exit 1 lists file:line of each dead symbol
+dotnet run --project tools/DeadCode -- remove   # deletes what the last check listed, then the usings it leaves
+```
+
+`remove` does not touch docs: grep `docs/`, `.github/docs/` and the READMEs for each removed name. Run both modes on
+Windows, as CI does: they restore each build in turn and finish on the Windows restore.
+
+When the check fails:
+
+- **The code should be used:** wire it into production in the same PR. A contract plus its tests, with no caller, is
+  not a finished feature.
+- **The code is left over:** delete it, its tests and its doc mentions. A PR that removes or replaces a feature removes
+  all three.
+- **The code exists only for tests** (a test hook, a fake's factory, the parity ledger): add a regex to
+  `tools/DeadCode/keep.txt` with a comment saying why. A kept entry still fails once no live test uses it.
+
+Reflection by member name (`GetMethod("Name")`) hides a call from both checks. Call the member directly, or reach it
+through a delegate, as `StyleCatalogCoverageTests` does. A test with an empty body asserts nothing: delete it.

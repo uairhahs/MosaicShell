@@ -1,0 +1,30 @@
+# Production code that exists for tests ("seams"). One .NET regex per line, matched against the documentation
+# comment id (for example M:MosaicShell.Core.Foo.Bar(System.String)). A match is kept only while a live test reaches
+# it, so a seam whose last test goes is reported like any other dead code.
+#
+# Add a line here only with a comment saying why the code cannot have a production caller. Code that is merely
+# unused yet does not belong here: wire it in or delete it.
+
+# Test hooks by naming convention
+ForTests
+\.Fake[A-Z]
+[.:]SetRootOverride
+[.:]ClearRootOverride
+[.:]SettledAsync
+[.:]IdleAsync
+
+# Replay harness behind FlyoutBaselineTests (tests the live flyout pipeline)
+Capabilities\.Platform\.Flyout(Scenario|Scenarios|ScenarioStep|ScenarioStepKind|TraceSummary)\b
+
+# Skips a Windows test on runners with no audio endpoint
+WindowsAudioEndpointPolicy
+
+# Builds the input of the live Host row-visibility test
+ModuleSettingsSchemaBuilder`1\.ShownWhen
+
+# Parity ledger (AGENTS.md: parity honesty): registries the HubParityBacklog and style-coverage tests read
+Modules\.Tessera\.TesseraLayoutCoverage\.
+Styles\.\w+LayoutCoverage
+TesseraNativeTranslucencySignOffPolicy\.
+Styles\.StyleCatalog\.IsValid
+Modules\.TileOverlayChromeSpec

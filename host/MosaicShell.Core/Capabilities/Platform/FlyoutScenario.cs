@@ -44,19 +44,9 @@ namespace MosaicShell.Core.Capabilities.Platform
             return new(FlyoutScenarioStepKind.Update, request);
         }
 
-        public static FlyoutScenarioStep SoftRefresh(FlyoutRequest request)
-        {
-            return new(FlyoutScenarioStepKind.SoftRefresh, request);
-        }
-
         public static FlyoutScenarioStep Hide()
         {
             return new(FlyoutScenarioStepKind.Hide);
-        }
-
-        public static FlyoutScenarioStep WaitShown()
-        {
-            return new(FlyoutScenarioStepKind.WaitShown);
         }
 
         public static FlyoutScenarioStep WaitPhase(TesseraFlyoutPhase phase)

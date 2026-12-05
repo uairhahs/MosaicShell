@@ -63,17 +63,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void BuildLivePayload_honors_show_media_strip_override()
-        {
-            HostServices services = HostServicesFakes.Create();
-            TesseraSettings settings = new() { Style = "MaterialYou", ShowMediaStripOnVolume = true };
-            TesseraFlyoutRequestBuilder builder = new();
-
-            _ = builder.BuildLivePayload(services, settings, showMediaStripOverride: false)["showMediaStrip"]
-                .Should().Be("0");
-        }
-
-        [Fact]
         public void BuildPayload_does_not_overwrite_explicit_lock_state()
         {
             HostServices services = HostServicesFakes.Create();

@@ -24,8 +24,6 @@ namespace MosaicShell.Core.Services
         private static DiagnosticLogWriter? s_writer;
         private static int s_exitHooked;
 
-        public static bool IsStarted => Volatile.Read(ref s_writer) is not null;
-
         /// <summary>
         /// Starts the process-wide writer for <paramref name="directory"/>. Call once from a
         /// process entry point. Queued lines are flushed on <see cref="Stop"/> and at process exit.
@@ -61,12 +59,6 @@ namespace MosaicShell.Core.Services
         public static void Append(string fileName, DiagnosticLogLevel level, string message)
         {
             _ = Volatile.Read(ref s_writer)?.TryWrite(fileName, level, message);
-        }
-
-        /// <summary>Synchronously writes one formatted line. For tests and tools, not the UI thread.</summary>
-        public static void AppendTo(string path, string message, long maxFileBytes)
-        {
-            AppendLines(path, [DiagnosticLogFormat.Line(DateTimeOffset.Now, "-", DiagnosticLogLevel.Info, message)], maxFileBytes);
         }
 
         /// <summary>

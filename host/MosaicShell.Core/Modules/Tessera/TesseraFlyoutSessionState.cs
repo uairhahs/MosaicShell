@@ -167,11 +167,6 @@ namespace MosaicShell.Core.Modules.Tessera
             _pending = TesseraFlyoutIngressPolicy.Merge(_pending, work);
         }
 
-        public TesseraFlyoutIngressWork? Peek()
-        {
-            return _pending;
-        }
-
         public TesseraFlyoutIngressWork? Take(int sessionGeneration)
         {
             TesseraFlyoutIngressWork? work = _pending;

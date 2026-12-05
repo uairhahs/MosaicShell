@@ -175,12 +175,6 @@ namespace MosaicShell.Core.Services.Gnome
             return dataHome.TrimEnd('/') + "/gnome-shell/extensions/" + Uuid;
         }
 
-        /// <summary>Whether the extension skips the pop-up for a themed icon name.</summary>
-        public static bool HidesIcon(string iconName)
-        {
-            return HiddenIconPrefixes.Any(prefix => iconName.StartsWith(prefix, StringComparison.Ordinal));
-        }
-
         /// <summary>
         /// gsettings' <c>enabled-extensions</c> value with <see cref="Uuid"/> added, in the form gsettings prints
         /// (<c>@as []</c> or <c>['a@b', 'c@d']</c>); null when it is already there or the value cannot be read, so an

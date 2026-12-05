@@ -1,18 +1,5 @@
 namespace MosaicShell.Core.Modules.Tessera
 {
-    /// <summary>
-    /// Present session vs content session for Tessera flyouts.
-    /// High-frequency Audio.Changed must Patch (coalesced), never Present/restack/re-arm.
-    /// </summary>
-    public enum TesseraFlyoutSyncAction
-    {
-        /// <summary>Open or rebuild HWND session (Z-order, FocusDim, outside-click arm).</summary>
-        Present,
-
-        /// <summary>In-place binding update only; must not Present.</summary>
-        Patch,
-    }
-
     public static class TesseraFlyoutLiveSyncPolicy
     {
         /// <summary>Bounded UI flush rate for volume/brightness patches (research: coalesce, not per-event Post).</summary>
@@ -117,11 +104,6 @@ namespace MosaicShell.Core.Modules.Tessera
         {
         }
 
-        public bool TryBeginFlush(TimeSpan now)
-        {
-            return TryBeginFlush(now, out _);
-        }
-
         /// <summary>
         /// When false, <paramref name="retryAfter"/> is the wait until the next allowed flush
         /// (Host schedules a deferred last-value patch).
@@ -141,11 +123,6 @@ namespace MosaicShell.Core.Modules.Tessera
             _lastFlush = now;
             retryAfter = TimeSpan.Zero;
             return true;
-        }
-
-        public void Reset()
-        {
-            _lastFlush = null;
         }
     }
 
