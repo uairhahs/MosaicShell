@@ -148,21 +148,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData("Left", 0, -30, 0)]
-        [InlineData("Left", 100, 0, 0)]
-        [InlineData("Right", 0, 30, 0)]
-        [InlineData("Top", 0, 0, -30)]
-        [InlineData("Bottom", 0, 0, 30)]
-        public void Slide_offset_at_tween_node_matches_func_lua(
-            string dir, double tn, int dx, int dy)
-        {
-            (int x, int y) = TesseraFlyoutAnimationPolicy.ResolveSlideOffsetPxAtTweenNode(
-                dir, 30, tn, entrance: true);
-            _ = x.Should().Be(dx);
-            _ = y.Should().Be(dy);
-        }
-
-        [Theory]
         [InlineData("Left", -30, 0)]
         [InlineData("Right", 30, 0)]
         [InlineData("Top", 0, -30)]

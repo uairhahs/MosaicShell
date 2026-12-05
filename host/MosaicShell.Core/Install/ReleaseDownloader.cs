@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text.Json;
 
 namespace MosaicShell.Core.Install
 {
@@ -60,24 +59,6 @@ namespace MosaicShell.Core.Install
             await using FileStream stream = File.OpenRead(filePath);
             byte[] hash = await SHA256.HashDataAsync(stream, ct);
             return Convert.ToHexString(hash).ToLowerInvariant();
-        }
-
-        public async Task InstallModuleFromZipAsync(string zipPath, string moduleId, CancellationToken ct = default)
-        {
-            AppPaths.EnsureLayout();
-            string dest = ModulePackagePolicy.ResolveModuleDirectory(AppPaths.ModulesDirectory, moduleId);
-            if (Directory.Exists(dest))
-            {
-                Directory.Delete(dest, recursive: true);
-            }
-
-            await Task.Run(() => System.IO.Compression.ZipFile.ExtractToDirectory(zipPath, dest), ct);
-
-            var marker = new { Id = moduleId, InstalledUtc = DateTime.UtcNow };
-            await File.WriteAllTextAsync(
-                Path.Combine(dest, "module.json"),
-                JsonSerializer.Serialize(marker, new JsonSerializerOptions { WriteIndented = true }),
-                ct);
         }
     }
 }

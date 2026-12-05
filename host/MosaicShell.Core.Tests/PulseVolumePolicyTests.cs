@@ -9,19 +9,6 @@ namespace MosaicShell.Core.Tests
     /// </summary>
     public sealed class PulseVolumePolicyTests
     {
-        private const string Stereo56 =
-            "{\"volume\":{\"front-left\":{\"value\":36700,\"value_percent\":\"56%\",\"db\":\"-15.11 dB\"},"
-            + "\"front-right\":{\"value\":36700,\"value_percent\":\"56%\",\"db\":\"-15.11 dB\"}},\"balance\":0.00}";
-
-        [Fact]
-        public void Reads_each_channel_in_order()
-        {
-            _ = PulseVolumePolicy.TryParseVolume(Stereo56, out IReadOnlyList<PulseChannel> channels).Should().BeTrue();
-
-            _ = channels.Should().Equal(new PulseChannel("front-left", 36700), new PulseChannel("front-right", 36700));
-            _ = PulseVolumePolicy.Master(channels).Should().BeApproximately(36700 / 65536.0, 1e-9);
-        }
-
         [Fact]
         public void The_master_is_the_loudest_channel_as_plasma_shows_it()
         {
@@ -60,26 +47,6 @@ namespace MosaicShell.Core.Tests
         public void A_target_outside_0_to_1_is_clamped(double target, uint expected)
         {
             _ = PulseVolumePolicy.ScaleTo([new PulseChannel("mono", 30000)], target).Should().Equal(expected);
-        }
-
-        [Theory]
-        [InlineData("{\"mute\":false}", false)]
-        [InlineData("{\"mute\":true}", true)]
-        public void Reads_mute(string json, bool expected)
-        {
-            _ = PulseVolumePolicy.TryParseMute(json, out bool muted).Should().BeTrue();
-            _ = muted.Should().Be(expected);
-        }
-
-        [Theory]
-        [InlineData("")]
-        [InlineData("Connection failure: Connection refused")]
-        [InlineData("{\"volume\":{}}")]
-        [InlineData("{\"other\":1}")]
-        public void Anything_else_is_not_a_volume(string output)
-        {
-            _ = PulseVolumePolicy.TryParseVolume(output, out _).Should().BeFalse();
-            _ = PulseVolumePolicy.TryParseMute(output, out _).Should().BeFalse();
         }
 
         // pactl 17.0 as NixOS ships it (2026-11-23): `-f json list sinks` is JSON, but `-f json get-sink-volume` and
@@ -131,15 +98,6 @@ namespace MosaicShell.Core.Tests
         public void Anything_else_is_not_a_sink(string output)
         {
             _ = PulseVolumePolicy.TryParseSink(output, "s", out _, out _).Should().BeFalse();
-        }
-
-        [Fact]
-        public void Unknown_fields_are_ignored()
-        {
-            string json = "{\"volume\":{\"mono\":{\"value\":100,\"extra\":[1,2]}},\"balance\":0,\"future\":{\"x\":1}}";
-
-            _ = PulseVolumePolicy.TryParseVolume(json, out IReadOnlyList<PulseChannel> channels).Should().BeTrue();
-            _ = channels.Should().Equal(new PulseChannel("mono", 100));
         }
 
         [Theory]

@@ -18,9 +18,6 @@ namespace MosaicShell.Core.Runtime
         bool IsRunning(string moduleId);
         ModuleLaunchResult Start(string moduleId);
         bool Stop(string moduleId);
-        void StopAll();
-        /// <summary>Drop session when the surface closed itself (user ×).</summary>
-        void NotifySurfaceClosed(string moduleId);
     }
 
     /// <summary>

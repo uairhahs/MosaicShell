@@ -34,13 +34,11 @@ namespace MosaicShell.Core.Tests
         // Guard 1: public policy members with no production reference ("File.cs:Member"). Seeded 2026-10-04 with
         // the 111 found then (the audit counted 117 on 2026-09-19); D3 (6f9079bc) triaged them down to the list below.
 
-        // Not dead on purpose: honesty-gate support that the layout-fidelity and sign-off tests read, and the hook-thread
-        // predicate that the planned C8.1 arm rework builds on. They stay until that feature work lands.
-        private const string KeptOnPurpose = "Kept: layout-fidelity / sign-off gate support or planned feature work";
+        // Not dead on purpose: honesty-gate support that the layout-fidelity and sign-off tests read (the parity ledger).
+        private const string KeptOnPurpose = "Kept: layout-fidelity / sign-off gate support";
 
         private static readonly Dictionary<string, string> UnreferencedMemberAllowList = new(StringComparer.Ordinal)
         {
-            ["TesseraArmPolicy.cs:RequiresHostThreadForStart"] = KeptOnPurpose,
             ["TesseraLayoutCoverage.cs:AllLayoutFidelitySignedOff"] = KeptOnPurpose,
             ["TesseraLayoutCoverage.cs:CoversLayoutFidelity"] = KeptOnPurpose,
             ["TesseraLayoutCoverage.cs:IsApproximate"] = KeptOnPurpose,

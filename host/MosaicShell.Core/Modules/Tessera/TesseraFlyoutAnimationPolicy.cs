@@ -332,44 +332,6 @@ namespace MosaicShell.Core.Modules.Tessera
             return tween.Value;
         }
 
-        /// <summary>
-        /// Slide factor from TweenNode for entrance (0 = full offset, 1 = rest).
-        /// Matches Func.lua Left: (TN/100 - 1), Right: (1 - TN/100).
-        /// </summary>
-        public static double ResolveSlideFactor(string? aniDir, double tweenNode, bool entrance)
-        {
-            double tn = Math.Clamp(tweenNode, 0, 100) / 100.0;
-            if (!entrance)
-            {
-                tn = 1 - tn;
-            }
-
-            return (aniDir ?? "Left").ToLowerInvariant() switch
-            {
-                "right" => 1 - tn,
-                "bottom" => 1 - tn,
-                _ => tn - 1,
-            };
-        }
-
-        /// <summary>Slide offset in physical pixels at a TweenNode sample.</summary>
-        public static (int Dx, int Dy) ResolveSlideOffsetPxAtTweenNode(
-            string? aniDir,
-            int displacementPx,
-            double tweenNode,
-            bool entrance)
-        {
-            int dist = ResolveSlideDistancePx(displacementPx);
-            double factor = ResolveSlideFactor(aniDir, tweenNode, entrance);
-            return (aniDir ?? "Left").ToLowerInvariant() switch
-            {
-                "right" => ((int)Math.Round(dist * factor), 0),
-                "top" => (0, (int)Math.Round(dist * factor)),
-                "bottom" => (0, (int)Math.Round(dist * factor)),
-                _ => ((int)Math.Round(dist * factor), 0),
-            };
-        }
-
         /// <summary>Slide offset px at entrance start / exit end.</summary>
         public static (int Dx, int Dy) ResolveSlideOffsetPx(string? aniDir, int displacementPx)
         {
@@ -383,19 +345,6 @@ namespace MosaicShell.Core.Modules.Tessera
             };
         }
 
-        /// <summary>TranslateTransform offset in DIP from physical pixel displacement.</summary>
-        public static (double Dx, double Dy) ResolveSlideOffsetDip(
-            double monitorScale,
-            string? aniDir,
-            int displacementPx,
-            double tweenNode,
-            bool entrance)
-        {
-            double scale = monitorScale > 0.1 ? monitorScale : 1.0;
-            (int px, int py) = ResolveSlideOffsetPxAtTweenNode(aniDir, displacementPx, tweenNode, entrance);
-            return (px / scale, py / scale);
-        }
-
         public static (double Dx, double Dy) ResolveSlideOffsetDip(
             double monitorScale,
             string? aniDir,
@@ -405,19 +354,6 @@ namespace MosaicShell.Core.Modules.Tessera
             (int px, int py) = ResolveSlideOffsetPx(aniDir, displacementPx);
             return (px / scale, py / scale);
         }
-
-        public enum FlyoutAnimationPhaseKind
-        {
-            Show,
-            Phase1In,
-            Phase1Out,
-            Wait,
-            Phase2In,
-            Phase2Out,
-            Hide,
-        }
-
-        public sealed record FlyoutAnimationPhase(FlyoutAnimationPhaseKind Kind, int StepCount = 0, int WaitMs = 0);
 
         /// <summary>
         /// The curve phase 1 plays: exactly the one chosen, entering and leaving. The Hub preview draws the same curve, so

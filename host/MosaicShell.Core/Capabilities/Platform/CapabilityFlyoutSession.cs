@@ -41,11 +41,6 @@ namespace MosaicShell.Core.Capabilities.Platform
             _suppressAutoPresent = true;
         }
 
-        internal void ResetSuppress()
-        {
-            _suppressAutoPresent = false;
-        }
-
         /// <summary>
         /// Register a one-shot settle callback after cold media present (title/art catch-up).
         /// </summary>

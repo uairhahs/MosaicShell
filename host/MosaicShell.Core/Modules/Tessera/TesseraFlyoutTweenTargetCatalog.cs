@@ -361,17 +361,6 @@ namespace MosaicShell.Core.Modules.Tessera
             return ResolveAnimated(styleId).Count > 0;
         }
 
-        /// <summary>
-        /// A style with no animated targets has nothing for phase 2 to drive. Derived from the
-        /// profile rather than naming a style (ADR-0001). Radial used to be listed here because
-        /// Smouti.inc comments out its TweenNode1 binders, but Host addresses its ring and side
-        /// media directly, so it is no longer a no-op.
-        /// </summary>
-        public static bool StyleIsPhase2NoOp(string? styleId)
-        {
-            return !StyleSupportsPhase2(styleId);
-        }
-
         public static bool StylePhase2WithoutMediaStrip(string? styleId)
         {
             return ResolveProfile(styleId).PhaseTwoWithoutMediaStrip;

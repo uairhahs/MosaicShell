@@ -84,13 +84,14 @@ escapes line breaks and control characters. Log file names must be a bare `name.
 | Process-wide Win32 composition                            | `HostPlatform/Win32HostCompositionPolicy`: `Program` reads that, not Tessera SoftFrost types                                                                                                               |
 | Hub page layout / ViewModels                              | Host only _after_ Core contract exists for any new magic values                                                                                                                                            |
 
-### Good pattern (scrollbar chrome)
+### Good pattern (tile Z layer)
 
-- Core: `HostScrollbarChromeSpec` (four `bool` consts) says Host must not restyle Avalonia's
-  `FluentTheme` scrollbar chrome, not what its colors are.
-- Tests: assert every const stays `false` (see `HostScrollbarChromeSpecTests`), so a regression
-  that starts overriding chrome fails in Core before it reaches Host.
-- Host: read the spec's consts, do not add a parallel opinion about scrollbar chrome in XAML.
+- Core: `TileZLayerPolicy` says which layer a tile starts on and which window manager state each
+  layer maps to (topmost, below), not how a platform applies it.
+- Tests: `TileZLayerPolicyTests` pin the start layer per module kind and keep above and below
+  exclusive, so a regression fails in Core before it reaches Host.
+- Host: `AvaloniaTileSurfaceHost` reads the policy and only applies the result (SetWindowPos,
+  EWMH state); it does not add a parallel opinion about layering.
 
 ### Bad pattern (creates debt)
 
@@ -138,7 +139,7 @@ When contributing UI polish, glass, or tile configuration:
 
 1. Start from Core contract + red test (see TDD rule).
 2. Keep Host thin: binders, presenters, ViewModels that call Core.
-3. Cite the Core type in the PR description (“Host reads `HostScrollbarChromeSpec`”).
+3. Cite the Core type in the PR description (“Host reads `TileZLayerPolicy`”).
 4. Run `dotnet test host/MosaicShell.Core.Tests` before claiming done.
 
 If a change cannot be expressed as a Core contract, stop and redesign; that is usually a sign that Host is accumulating debt.

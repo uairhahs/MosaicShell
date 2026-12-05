@@ -23,30 +23,5 @@ namespace MosaicShell.Core.Install
             string? args = trayOnly ? HostInstallPolicy.TrayOnlyArg : null;
             File.WriteAllText(shortcutPath, FormatUrlShortcut(hostExePath, args));
         }
-
-        public static void WriteStartMenuShortcut(string hostExePath)
-        {
-            WriteHostShortcut(
-                Path.Combine(HostInstallPolicy.StartMenuProgramsDirectory, HostInstallPolicy.StartMenuShortcutFileName),
-                hostExePath,
-                trayOnly: false);
-        }
-
-        public static void WriteStartupShortcut(string hostExePath, bool trayOnly = true)
-        {
-            WriteHostShortcut(
-                Path.Combine(HostInstallPolicy.StartupDirectory, HostInstallPolicy.StartupShortcutFileName),
-                hostExePath,
-                trayOnly);
-        }
-
-        public static void RemoveStartupShortcut()
-        {
-            string path = Path.Combine(HostInstallPolicy.StartupDirectory, HostInstallPolicy.StartupShortcutFileName);
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
     }
 }

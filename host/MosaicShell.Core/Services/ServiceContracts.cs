@@ -77,8 +77,6 @@ namespace MosaicShell.Core.Services
         string DescribeSources();
     }
 
-    public sealed record HotkeyBinding(string Id, string Gesture);
-
     public interface IHotkeyService : IDisposable
     {
         bool Register(string id, ModifierKeys modifiers, int virtualKey, Action callback);

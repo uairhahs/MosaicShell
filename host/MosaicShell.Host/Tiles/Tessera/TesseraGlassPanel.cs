@@ -569,27 +569,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             canvas.Restore();
         }
 
-        internal static bool TryDrawImageBackdropBlur(
-            SKCanvas dest,
-            SKImage source,
-            SKRoundRect round,
-            double blurRadius)
-        {
-            float blur = (float)Math.Clamp(blurRadius, 4, 28);
-            using SKImageFilter blurFilter = SKImageFilter.CreateBlur(blur, blur, SKShaderTileMode.Clamp);
-            using SKPaint paint = new()
-            {
-                ImageFilter = blurFilter,
-                IsAntialias = true
-            };
-
-            _ = dest.Save();
-            dest.ClipRoundRect(round, antialias: true);
-            dest.DrawImage(source, 0, 0, TesseraGlassPanel.MediumSampling, paint);
-            dest.Restore();
-            return true;
-        }
-
         internal static bool TryDrawBackdropBlur(
             SKCanvas dest,
             SKCanvas sourceCanvas,

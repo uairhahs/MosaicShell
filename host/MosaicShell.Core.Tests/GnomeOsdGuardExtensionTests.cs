@@ -50,19 +50,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData("audio-volume-high-symbolic", true)]
-        [InlineData("audio-volume-muted-symbolic", true)]
-        [InlineData("display-brightness-symbolic", true)]
-        [InlineData("microphone-sensitivity-muted-symbolic", false)]
-        [InlineData("keyboard-brightness-symbolic", false)]
-        [InlineData("audio-headphones-symbolic", false)]
-        public void Only_the_pop_ups_Tessera_replaces_are_hidden(string iconName, bool hidden)
-        {
-            // As on KDE: volume and brightness; the microphone and keyboard backlight pop-ups stay.
-            _ = GnomeOsdGuardExtension.HidesIcon(iconName).Should().Be(hidden);
-        }
-
-        [Theory]
         [InlineData("@as []", "['" + GnomeOsdGuardExtension.Uuid + "']")]
         [InlineData("['a@b']", "['a@b', '" + GnomeOsdGuardExtension.Uuid + "']")]
         [InlineData("['a@b', 'c@d']", "['a@b', 'c@d', '" + GnomeOsdGuardExtension.Uuid + "']")]

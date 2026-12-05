@@ -23,10 +23,6 @@ namespace MosaicShell.Core.Modules.Tessera
 
         public double Value { get; private set; }
 
-        public bool IsCompleteForward => _clock >= _duration;
-
-        public bool IsCompleteBackward => _clock <= 0;
-
         /// <summary>Matches tween.lua <c>t:update(±1)</c>.</summary>
         public bool Advance(int delta)
         {
@@ -34,12 +30,6 @@ namespace MosaicShell.Core.Modules.Tessera
             double change = _to - _from;
             Value = _ease(_clock, _from, change, _duration);
             return delta > 0 ? _clock >= _duration : _clock <= 0;
-        }
-
-        public void Reset(double value)
-        {
-            _clock = 0;
-            Value = value;
         }
     }
 

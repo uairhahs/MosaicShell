@@ -92,10 +92,6 @@ namespace MosaicShell.Host.ViewModels
             new("BC", "Bottom center"),
             new("BR", "Bottom right"),
         ];
-        public ObservableCollection<string> TesseraEaseFamilies { get; } =
-            [with(TesseraFlyoutAnimationPolicy.EaseFamilies)];
-        public ObservableCollection<string> TesseraEaseVariants { get; } =
-            [with(TesseraFlyoutAnimationPolicy.EaseVariants)];
         public HubSettings Hub { get; }
 
         [ObservableProperty] private string _selectedPage = "Home";

@@ -13,9 +13,5 @@ namespace MosaicShell.Host.ViewModels
         public static string Autostart => HostPlatformText.Current.Autostart;
 
         public static string AccentPlaceholder => HostPlatformText.Current.AccentPlaceholder;
-
-        public static string ReservedShortcuts => HostPlatformText.Current.ReservedShortcuts;
-
-        public static string NativePopups => HostPlatformText.Current.NativePopups;
     }
 }

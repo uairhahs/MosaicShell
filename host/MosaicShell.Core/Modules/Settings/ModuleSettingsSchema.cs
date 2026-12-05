@@ -86,13 +86,6 @@ namespace MosaicShell.Core.Modules.Settings
             return (T)Get(key);
         }
 
-        /// <summary>The settings as saved now, for a custom slot to show.</summary>
-        public T Read<T>()
-            where T : class
-        {
-            return (T)Schema.Load();
-        }
-
         /// <summary>Writes one row and saves the file.</summary>
         /// <exception cref="ArgumentException">The value is the wrong type for the row, or not one of a choice's options.</exception>
         /// <exception cref="InvalidOperationException">The row is a custom slot.</exception>

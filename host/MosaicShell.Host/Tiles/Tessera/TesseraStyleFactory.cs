@@ -5,11 +5,6 @@ namespace MosaicShell.Host.Tiles.Tessera
 {
     public static class TesseraStyleFactory
     {
-        public static Control Create(string styleId, TesseraFlyoutViewModel vm)
-        {
-            return Create(styleId, vm, accentColor: null);
-        }
-
         public static Control Create(
             string styleId,
             TesseraFlyoutViewModel vm,

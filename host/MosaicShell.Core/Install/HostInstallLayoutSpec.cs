@@ -11,6 +11,5 @@ namespace MosaicShell.Core.Install
         public const string HostLinuxExeName = "MosaicShell.Host";
 
         public const string SetupExeName = "MosaicShell-Setup.exe";
-        public const string VersionFileName = "VERSION.txt";
     }
 }

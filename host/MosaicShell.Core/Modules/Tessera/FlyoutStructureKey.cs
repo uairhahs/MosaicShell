@@ -45,29 +45,5 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             return this == builtFrom;
         }
-
-        /// <summary>The names of the fields that differ from <paramref name="other"/>, in a fixed order, for the log.</summary>
-        public IReadOnlyList<string> DifferingFields(FlyoutStructureKey other)
-        {
-            List<string> names = [];
-            AddIf(names, Kind != other.Kind, "kind");
-            AddIf(names, Style != other.Style, "style");
-            AddIf(names, ScalePercent != other.ScalePercent, "scale");
-            AddIf(names, ShowMedia != other.ShowMedia, "showMedia");
-            AddIf(names, Topology != other.Topology, "topology");
-            AddIf(names, Acrylic != other.Acrylic, "acrylic");
-            AddIf(names, BackdropBlur != other.BackdropBlur, "backdropBlur");
-            AddIf(names, Accent != other.Accent, "accent");
-            AddIf(names, NativeTranslucency != other.NativeTranslucency, "nativeTranslucency");
-            return names;
-        }
-
-        private static void AddIf(List<string> names, bool differs, string name)
-        {
-            if (differs)
-            {
-                names.Add(name);
-            }
-        }
     }
 }

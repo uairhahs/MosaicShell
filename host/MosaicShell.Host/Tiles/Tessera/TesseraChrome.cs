@@ -27,8 +27,6 @@ namespace MosaicShell.Host.Tiles.Tessera
     {
         // Catppuccin Mocha crust #11111b - translucent (ClipToBounds off on stroke shell so outline reaches corners)
         public static IBrush DarkSolid => new SolidColorBrush(TesseraPalette.PrimarySolid);
-        public static IBrush SoftStroke => new SolidColorBrush(Color.FromArgb(
-            (byte)(TesseraPalette.UseEdgeBlend ? 55 : 80), 255, 255, 255));
         public static IBrush ArtDim => new SolidColorBrush(Color.FromArgb(
             (byte)Math.Clamp(TesseraPalette.ShellAlpha - 20, 80, 200), 0x11, 0x11, 0x1b));
         public static IBrush TileFace => new SolidColorBrush(Color.FromArgb(
@@ -140,19 +138,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             return Shell(child, radius, options, background, pad, w, h);
         }
 
-        internal static Control GlassTintedWrap(
-            Control child,
-            double radius,
-            IBrush background,
-            Thickness? pad,
-            double? w,
-            double? h,
-            bool useSharedBackdrop,
-            bool lightTintOnly)
-        {
-            return GlassTinted(child, radius, background, pad, w, h, useSharedBackdrop, lightTintOnly);
-        }
-
         /// <summary>CoreUI grid cell, glass tinted tile matching the style reference.</summary>
         public static Control CoreUiTile(
             Control child,
@@ -203,59 +188,10 @@ namespace MosaicShell.Host.Tiles.Tessera
             return TesseraGlassPanel.Wrap(root, radius, maxWidth: maxWidth, maxHeight: maxHeight, tint: TesseraPalette.Primary);
         }
 
-        /// <summary>Tile whose face is album art (CoreUI bottom-left) - art reads clearly with a readable dim.</summary>
-        public static Control ArtTile(Control foreground, byte[]? png, double radius, Thickness pad, double height = 72)
-        {
-            return ArtTile(foreground, png, radius, pad, height, out _);
-        }
-
-        public static Control ArtTile(
-            Control foreground, byte[]? png, double radius, Thickness pad, double height, out Border artHost)
-        {
-            Grid root = new();
-            artHost = new Border
-            {
-                Name = "TesseraMediaArt",
-                Background = TileFaceHi,
-                ClipToBounds = true,
-                IsHitTestVisible = false
-            };
-            TesseraMediaPanel.ApplyArtToBorder(artHost, png, fillHost: true);
-            root.Children.Add(artHost);
-            root.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(Color.FromArgb(140, 0x11, 0x11, 0x1b)),
-                IsHitTestVisible = false
-            });
-            root.Children.Add(new Border
-            {
-                Padding = pad,
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = foreground
-            });
-            Color tileTint = Color.FromArgb(
-                (byte)Math.Clamp(TesseraPalette.ShellAlpha + 10, 100, 230), 0x11, 0x11, 0x1b);
-            return TesseraGlassPanel.Wrap(root, radius, height: height, tint: tileTint);
-        }
-
         public static string SlashFill(double value, int segments = 20)
         {
             int n = Math.Clamp((int)Math.Round(Math.Clamp(value, 0, 1) * segments), 0, segments);
             return new string('/', n) + new string('·', segments - n);
-        }
-
-        public static Control SlashMeter(double value, int segments, double fontSize, out TextBlock live)
-        {
-            live = new TextBlock
-            {
-                Text = SlashFill(value, segments),
-                FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
-                FontSize = fontSize,
-                Foreground = TesseraPalette.AccentBrush,
-                Name = "TesseraSlashMeter"
-            };
-            // Two-tone: rebuild as Run is awkward; color whole line accent, inactive via mid-dot
-            return live;
         }
 
         public static TextBlock Mono(string text, double size, bool muted = false)
@@ -280,13 +216,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 Foreground = muted ? TesseraPalette.FontMutedBrush : TesseraPalette.FontBrush,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
-        }
-
-        public static void ApplyHoverHighlight(Border border, IBrush normal, IBrush hover)
-        {
-            border.Background = normal;
-            border.PointerEntered += (_, _) => border.Background = hover;
-            border.PointerExited += (_, _) => border.Background = normal;
         }
 
         /// <summary>

@@ -47,11 +47,6 @@ namespace MosaicShell.Core.Modules.Tessera
         /// </summary>
         public const bool GlassBackgroundClaimsAvailableSize = false;
 
-        public static bool ShouldUseEmbeddedPreviewBuild(bool isConfigOrExportPreview)
-        {
-            return ShouldUseEmbeddedPreviewBuild(isConfigOrExportPreview, TesseraFlyoutWindowPolicy.SoftFrostHwndReady);
-        }
-
         public static bool ShouldUseEmbeddedPreviewBuild(bool isConfigOrExportPreview, bool softFrostHwndReady)
         {
             return (isConfigOrExportPreview && PreviewMayUseEmbeddedSimple) || (!softFrostHwndReady && PreferPresentableShellUntilSoftFrostHwnd);
@@ -77,11 +72,6 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             return ShouldEnableBackdropBlur(softFrostHwndReady, settingsWantBlur)
             && !ForbidLiveBackdropPixelSampling;
-        }
-
-        public static TesseraFlyoutGlassMode ResolveLiveMode(bool softFrostHwndReady, bool useBackdropBlur)
-        {
-            return ResolveLiveMode(softFrostHwndReady, useBackdropBlur, nativeTranslucencyEligible: false);
         }
 
         public static TesseraFlyoutGlassMode ResolveLiveMode(

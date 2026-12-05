@@ -135,14 +135,6 @@ namespace MosaicShell.Host.Tiles
             PersistAll();
         }
 
-        public void CloseAll()
-        {
-            foreach (string? id in _windows.Keys.ToList())
-            {
-                Close(id);
-            }
-        }
-
         public void Refresh(string moduleId)
         {
             if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
@@ -155,8 +147,6 @@ namespace MosaicShell.Host.Tiles
             Close(moduleId);
             _ = Show(moduleId, state, out _);
         }
-
-        public IReadOnlyList<string> OpenModuleIds => [.. _windows.Keys];
 
         public void PersistAll()
         {
