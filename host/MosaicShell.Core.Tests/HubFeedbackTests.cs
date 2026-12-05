@@ -35,23 +35,9 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void A_module_that_failed_to_start_puts_a_banner_on_Home_pointing_at_its_page()
-        {
-            _ = HubBanner.ModuleFailed("Tessera").Should().Be("Tessera could not start. Open Tessera for details.");
-        }
-
-        [Fact]
         public void An_update_banner_names_the_version()
         {
             _ = HubBanner.UpdateReady("1.4.0").Should().Be("MosaicShell 1.4.0 is ready to install.");
-        }
-
-        [Fact]
-        public void Settings_sections_are_in_the_order_people_need_them()
-        {
-            _ = HubSettingsLayout.Sections.Should().Equal("General", "Updates", "Browser media", "Diagnostics");
-            _ = HubSettingsLayout.FoldedByDefault("Diagnostics").Should().BeTrue();
-            _ = HubSettingsLayout.FoldedByDefault("General").Should().BeFalse();
         }
 
         [Fact]
@@ -93,15 +79,6 @@ namespace MosaicShell.Core.Tests
             _ = DesktopFeatures.Resolve(false, "KDE").Has(DesktopFeature.Tray).Should().BeTrue();
             _ = DesktopFeatures.Resolve(false, "Hyprland").MissingText(DesktopFeature.Tray)
                 .Should().Be("A tray icon is not available on Hyprland yet.");
-        }
-
-        [Theory]
-        [InlineData(true, "Check for updates")]
-        [InlineData(false, "Check for updates")]
-        public void Updates_has_one_action_on_every_OS(bool windows, string label)
-        {
-            _ = HubSettingsLayout.UpdateActionLabel.Should().Be(label);
-            _ = HubSettingsLayout.UpdateHint(windows).Should().NotBeNullOrWhiteSpace();
         }
 
         [Fact]

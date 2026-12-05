@@ -6,13 +6,6 @@ using MosaicShell.Core.Runtime;
 
 namespace MosaicShell.Core.Capabilities
 {
-    public enum CapabilityModuleKind
-    {
-        Widget,
-        Capability,
-        Hybrid
-    }
-
     public interface IModuleCapability : IDisposable
     {
         string ModuleId { get; }
@@ -29,7 +22,7 @@ namespace MosaicShell.Core.Capabilities
 
         /// <summary>
         /// Run on the Host message-pump thread (Avalonia UI thread). Tests may run inline.
-        /// Required for WH_KEYBOARD_LL hook install/start per TesseraArmPolicy.
+        /// Required for WH_KEYBOARD_LL hook install/start, which must happen on the thread that pumps messages.
         /// </summary>
         void RunOnHostThread(Action action);
     }
@@ -93,8 +86,6 @@ namespace MosaicShell.Core.Capabilities
         {
             return _factories.TryGetValue(moduleId, out factory);
         }
-
-        public IReadOnlyCollection<string> RegisteredModuleIds => [.. _factories.Keys];
 
         /// <summary>
         /// Optional external plugin: Modules\{id}\module.dll or capability.dll exporting ICapabilityFactory.

@@ -58,12 +58,5 @@ namespace MosaicShell.Core.Tests
                 new LockKeyState(LockKeyKind.NumLock, false),
                 new LockKeyState(LockKeyKind.ScrollLock, true));
         }
-
-        [Fact]
-        public void Changed_is_raised_on_the_listener_thread()
-        {
-            // Marshaling to the Host UI thread belongs in TesseraCapability, as with the poll it replaces.
-            _ = LockKeyEventPolicy.MustInvokeChangedSynchronously.Should().BeTrue();
-        }
     }
 }

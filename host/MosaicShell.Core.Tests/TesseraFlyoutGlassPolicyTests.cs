@@ -19,14 +19,6 @@ namespace MosaicShell.Core.Tests
                 "shared-backdrop scaffold stays dormant; GDI/self-capture blanks Soft frost");
         }
 
-        [Fact]
-        public void Config_or_export_preview_may_use_embedded_simple_shells()
-        {
-            _ = TesseraFlyoutGlassPolicy.PreviewMayUseEmbeddedSimple.Should().BeTrue();
-            _ = TesseraFlyoutGlassPolicy.ShouldUseEmbeddedPreviewBuild(isConfigOrExportPreview: true)
-                .Should().BeTrue();
-        }
-
         [Theory]
         [InlineData(true, false)]
         [InlineData(false, true)]
@@ -69,21 +61,6 @@ namespace MosaicShell.Core.Tests
             _ = TesseraFlyoutGlassPolicy
                 .ShouldUseSimulatedBackdropBlur(softFrostHwndReady, settingsWantBlur)
                 .Should().Be(expectSimulated);
-        }
-
-        [Theory]
-        [InlineData(true, true, TesseraFlyoutGlassMode.SkiaFallback)]
-        [InlineData(true, false, TesseraFlyoutGlassMode.SkiaFallback)]
-        [InlineData(false, true, TesseraFlyoutGlassMode.EmbeddedSimple)]
-        [InlineData(false, false, TesseraFlyoutGlassMode.EmbeddedSimple)]
-        public void Resolve_live_mode_matches_soft_frost_stage(
-            bool softFrostHwndReady,
-            bool useBackdropBlur,
-            TesseraFlyoutGlassMode expected)
-        {
-            _ = TesseraFlyoutGlassPolicy
-                .ResolveLiveMode(softFrostHwndReady, useBackdropBlur)
-                .Should().Be(expected);
         }
 
         [Fact]

@@ -1,27 +1,10 @@
 using FluentAssertions;
 using MosaicShell.Core.Modules.Tessera;
-using MosaicShell.Core.Styles;
 
 namespace MosaicShell.Core.Tests
 {
     public class TesseraFlyoutRevealSpecTests
     {
-        /// <summary>
-        /// Radial (upstream "Smouti") is phase-2 capable in Host: the volume ring arc and the
-        /// side media panel are both addressable, even though Smouti.inc comments its binders out.
-        /// </summary>
-        [Fact]
-        public void Smouti_supports_phase2_via_ring_and_side_media()
-        {
-            _ = TesseraFlyoutRevealSpec.StyleIsPhase2NoOp("smouti").Should().BeFalse();
-            _ = TesseraFlyoutRevealSpec.StyleIsPhase2NoOp(StyleIds.Radial).Should().BeFalse();
-            _ = TesseraFlyoutRevealSpec.StyleSupportsPhase2("smouti").Should().BeTrue();
-            _ = TesseraFlyoutRevealSpec.StyleSupportsPhase2(StyleIds.Radial).Should().BeTrue();
-
-            // An unrecognised style still has nothing to drive.
-            _ = TesseraFlyoutRevealSpec.StyleIsPhase2NoOp("unknown-style").Should().BeTrue();
-        }
-
         [Fact]
         public void Hide_reveal_is_zero_only_when_fancy_phase2_will_run()
         {
@@ -69,17 +52,6 @@ namespace MosaicShell.Core.Tests
         {
             bool fancy = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(ani, style, media);
             _ = TesseraFlyoutRevealSpec.ResolveHideRevealProgress(fancy).Should().Be(expected);
-        }
-
-        [Theory]
-        [InlineData(true, true, 1)]
-        [InlineData(true, false, 1)]
-        [InlineData(false, false, 1)]
-        [InlineData(false, true, 0)]
-        public void Initial_reveal_progress_is_rest_except_live_fancy(bool isPreview, bool willRunPhase2, double expected)
-        {
-            _ = TesseraFlyoutRevealSpec.ResolveInitialRevealProgress(isPreview, willRunPhase2)
-                .Should().Be(expected);
         }
 
         [Fact]

@@ -291,12 +291,6 @@ namespace MosaicShell.Host.Capabilities
             }
         }
 
-        /// <summary>Legacy wrapper, prefer <see cref="TryStackAbove"/>.</summary>
-        public static void StackAbove(Window above, Window? below)
-        {
-            _ = TryStackAbove(above, below, out _);
-        }
-
         /// <summary>
         /// When Avalonia still creates a layered HWND (ActualTransparencyLevel=Transparent despite
         /// hint=None), force constant alpha 255 so opaque brushes are actually visible.

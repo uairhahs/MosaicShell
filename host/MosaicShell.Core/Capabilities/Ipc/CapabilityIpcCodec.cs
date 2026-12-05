@@ -44,16 +44,6 @@ namespace MosaicShell.Core.Capabilities.Ipc
                 dto.AnimationDisplacement);
         }
 
-        public static byte[] Serialize(CapabilityIpcMessage message)
-        {
-            return LengthPrefixedJsonCodec.Serialize(message, CapabilityIpcPolicy.MaxMessageBytes, "IPC message too large.");
-        }
-
-        public static CapabilityIpcMessage Deserialize(ReadOnlySpan<byte> payload)
-        {
-            return LengthPrefixedJsonCodec.Deserialize<CapabilityIpcMessage>(payload, "Invalid IPC payload.");
-        }
-
         public static Task WriteMessageAsync(Stream stream, CapabilityIpcMessage message, CancellationToken ct)
         {
             return LengthPrefixedJsonCodec.WriteAsync(

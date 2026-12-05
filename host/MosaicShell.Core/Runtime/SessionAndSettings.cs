@@ -88,15 +88,6 @@ namespace MosaicShell.Core.Runtime
             _ = Directory.CreateDirectory(Path.Combine(AppPaths.ConfigDirectory, "modules"));
             File.WriteAllText(PathFor(moduleId), JsonSerializer.Serialize(settings, JsonOptions));
         }
-
-        public static void Delete(string moduleId)
-        {
-            string path = PathFor(moduleId);
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
     }
 
     /// <summary>What a removal took away, so the Hub can offer Undo for a bundled module.</summary>

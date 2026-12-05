@@ -1,6 +1,5 @@
 
 using MosaicShell.Core.Capabilities.Platform;
-using MosaicShell.Core.Services;
 
 namespace MosaicShell.Core.Modules.Tessera
 {
@@ -66,17 +65,6 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             return runningExitMotionGenerations is null
                 || !runningExitMotionGenerations.SequenceEqual(currentMotionGenerations);
-        }
-
-        public static bool ShouldResetAutoDismiss(
-            TesseraFlyoutRefreshTrigger trigger,
-            MediaSessionInfo? previousMedia,
-            MediaSessionInfo? nextMedia)
-        {
-            return FlyoutDismissPolicy.ShouldResetAutoDismiss(
-                FlyoutSyncTriggerMapping.FromTessera(trigger),
-                previousMedia,
-                nextMedia);
         }
     }
 }

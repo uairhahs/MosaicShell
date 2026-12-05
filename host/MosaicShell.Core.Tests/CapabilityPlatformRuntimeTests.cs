@@ -2,7 +2,6 @@ using FluentAssertions;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Capabilities.Ipc;
 using MosaicShell.Core.Capabilities.Platform;
-using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 
@@ -127,77 +126,6 @@ namespace MosaicShell.Core.Tests
             _ = back.Kind.Should().Be("media");
             _ = back.StyleId.Should().Be("Fluent");
             _ = back.Payload!["title"].Should().Be("Track");
-        }
-
-        [Fact]
-        public void Message_frame_serializes_and_deserializes()
-        {
-            CapabilityIpcMessage message = new(
-                CapabilityIpcMessageType.FlyoutShow,
-                CapabilityIpcCodec.ToDto(new FlyoutRequest("Tessera", "vol")));
-
-            byte[] frame = CapabilityIpcCodec.Serialize(message);
-            Span<byte> payload = frame.AsSpan(4);
-            CapabilityIpcMessage back = CapabilityIpcCodec.Deserialize(payload);
-            _ = back.Type.Should().Be(CapabilityIpcMessageType.FlyoutShow);
-            _ = back.Request!.Kind.Should().Be("vol");
-        }
-
-        [Fact]
-        public void Session_snapshot_round_trips_through_message_frame()
-        {
-            TesseraFlyoutSessionState session = new();
-            _ = session.Begin(TesseraFlyoutSessionMode.Stacked, "vol", "Fluent");
-            TesseraFlyoutSessionSnapshot snap = session.Snapshot(effectivelyShowing: false);
-            CapabilityIpcMessage message = new(
-                CapabilityIpcMessageType.FlyoutSessionSnapshot,
-                ModuleId: "Tessera",
-                SessionSnapshot: TesseraFlyoutIpcSnapshotDto.From("Tessera", snap));
-
-            byte[] frame = CapabilityIpcCodec.Serialize(message);
-            CapabilityIpcMessage back = CapabilityIpcCodec.Deserialize(frame.AsSpan(4));
-            _ = back.Type.Should().Be(CapabilityIpcMessageType.FlyoutSessionSnapshot);
-            _ = back.ModuleId.Should().Be("Tessera");
-            _ = back.SessionSnapshot.Should().NotBeNull();
-            _ = back.SessionSnapshot.EffectivelyShowing.Should().BeFalse();
-            _ = back.SessionSnapshot.Generation.Should().Be(1);
-            _ = back.SessionSnapshot.Mode.Should().Be(nameof(TesseraFlyoutSessionMode.Stacked));
-            _ = back.SessionSnapshot.Kind.Should().Be("vol");
-            _ = back.SessionSnapshot.StyleId.Should().Be("Fluent");
-        }
-    }
-
-    public class CapabilityIpcControlCodecTests
-    {
-        [Fact]
-        public void Control_message_frame_serializes_and_deserializes()
-        {
-            CapabilityControlMessage message = new(
-                CapabilityControlMessageType.Arm,
-                RequestId: 7,
-                ModuleId: "Tessera",
-                Persist: false);
-
-            byte[] frame = CapabilityIpcControlCodec.Serialize(message);
-            CapabilityControlMessage back = CapabilityIpcControlCodec.Deserialize(frame.AsSpan(4));
-            _ = back.Type.Should().Be(CapabilityControlMessageType.Arm);
-            _ = back.RequestId.Should().Be(7);
-            _ = back.ModuleId.Should().Be("Tessera");
-            _ = back.Persist.Should().BeFalse();
-        }
-
-        [Fact]
-        public void Control_response_with_string_list_round_trips()
-        {
-            CapabilityControlMessage message = new(
-                CapabilityControlMessageType.StringListResult,
-                RequestId: 3,
-                StringList: ["Tessera", "Mixdeck"]);
-
-            byte[] frame = CapabilityIpcControlCodec.Serialize(message);
-            CapabilityControlMessage back = CapabilityIpcControlCodec.Deserialize(frame.AsSpan(4));
-            _ = back.Type.Should().Be(CapabilityControlMessageType.StringListResult);
-            _ = back.StringList.Should().BeEquivalentTo(["Tessera", "Mixdeck"]);
         }
     }
 

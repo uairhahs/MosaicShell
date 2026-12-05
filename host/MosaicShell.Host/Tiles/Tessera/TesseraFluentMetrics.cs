@@ -9,8 +9,6 @@ namespace MosaicShell.Host.Tiles.Tessera
         public const double Height = TesseraFluentLayoutSpec.HeightDip;
         public const double MediaWidth = TesseraFluentLayoutSpec.MediaWidthDip;
         public const double Pad = TesseraFluentLayoutSpec.PadDip;
-        public const double LocksWidth = 220;
-        public const double LocksHeight = 44;
         /// <summary>Hard cap so media strip stays a small fraction of a typical display.</summary>
         public const double MaxShellWidth = TesseraFluentLayoutSpec.MaxShellWidthDip;
     }

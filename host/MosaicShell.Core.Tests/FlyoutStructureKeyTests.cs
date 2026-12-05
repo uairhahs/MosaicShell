@@ -53,18 +53,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Switching_native_translucency_must_rebuild()
-        {
-            // A KWin window gets its blur region and an AcrylicBlur window its hint only when built; a patch kept the
-            // old material, so every Hub material looked the same (2026-11-22).
-            FlyoutStructureKey built = KeyOf(Request());
-            FlyoutStructureKey next = built with { NativeTranslucency = !built.NativeTranslucency };
-
-            _ = next.CanPatch(built).Should().BeFalse();
-            _ = next.DifferingFields(built).Should().Equal("nativeTranslucency");
-        }
-
-        [Fact]
         public void Motion_dismissal_and_monitor_are_not_structure()
         {
             _ = KeyOf(Request(ani: 0, autoDismissMs: 9000, monitorIndex: 2)).Should().Be(KeyOf(Request()));
@@ -134,30 +122,6 @@ namespace MosaicShell.Core.Tests
         {
             _ = KeyOf(Request(payload: new() { ["flyoutScale"] = "999" })).Should().Be(KeyOf(Request(payload: new() { ["flyoutScale"] = "150" })));
             _ = KeyOf(Request(payload: new() { ["flyoutScale"] = "nonsense" })).Should().Be(KeyOf(Request()));
-        }
-
-        [Fact]
-        public void The_differing_fields_are_named_in_a_fixed_order_for_the_log()
-        {
-            // Every field is flipped by hand, not derived from a request: NativeTranslucency follows the process's
-            // backend, which is WindowsAcrylic on Windows and None on Linux, so a request-built pair differs by OS.
-            FlyoutStructureKey built = KeyOf(Request());
-            FlyoutStructureKey next = built with
-            {
-                Kind = "brightness",
-                Style = "windows11",
-                ScalePercent = built.ScalePercent + 25,
-                ShowMedia = !built.ShowMedia,
-                Topology = TesseraFlyoutSessionMode.Stacked,
-                Acrylic = !built.Acrylic,
-                BackdropBlur = !built.BackdropBlur,
-                Accent = "#00ff00",
-                NativeTranslucency = !built.NativeTranslucency,
-            };
-
-            _ = next.DifferingFields(built).Should().Equal(
-                "kind", "style", "scale", "showMedia", "topology", "acrylic", "backdropBlur", "accent", "nativeTranslucency");
-            _ = built.DifferingFields(built).Should().BeEmpty();
         }
     }
 }

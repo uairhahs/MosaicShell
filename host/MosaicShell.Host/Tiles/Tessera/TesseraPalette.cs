@@ -8,8 +8,6 @@ namespace MosaicShell.Host.Tiles.Tessera
     /// <summary>YourFlyouts Fluent palette: accent from settings or the system accent; shell alpha from soft-frost material.</summary>
     public static class TesseraPalette
     {
-        public static Color Crust { get; } = Color.FromRgb(0x11, 0x11, 0x1b);
-
         public static void ApplyMaterial(TesseraFlyoutMaterial material)
         {
             ShellAlpha = material.ShellAlpha;
@@ -48,11 +46,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             {
                 RefreshAccentFromSystem();
             }
-        }
-
-        public static void RefreshAccent()
-        {
-            RefreshAccentFromSystem();
         }
 
         /// <summary>
@@ -104,9 +97,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             double lum = (0.299 * c.R) + (0.587 * c.G) + (0.114 * c.B);
             return lum > 150 ? Color.FromRgb(27, 27, 30) : Color.FromRgb(255, 255, 255);
         }
-
-        public static IBrush PrimaryBrush => new SolidColorBrush(Primary);
-        public static IBrush PrimarySolidBrush => new SolidColorBrush(PrimarySolid);
         public static IBrush FontBrush => new SolidColorBrush(Font);
         public static IBrush FontMutedBrush => new SolidColorBrush(FontMuted);
         public static IBrush AccentBrush => new SolidColorBrush(Accent);

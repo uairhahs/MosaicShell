@@ -154,26 +154,6 @@ namespace MosaicShell.Core.Tests
             _ = act().Should().BeFalse();
         }
 
-        [Fact]
-        public void Unregistering_removes_the_keys_and_the_manifest()
-        {
-            _ = NativeHostRegistration.Register(Relay(), DataDir(), _registry);
-            string manifest = _registry.Values[EdgeKey];
-
-            NativeHostRegistration.Unregister(DataDir(), _registry);
-
-            _ = _registry.Values.Should().BeEmpty();
-            _ = File.Exists(manifest).Should().BeFalse();
-        }
-
-        [Fact]
-        public void Unregistering_when_nothing_was_registered_is_harmless()
-        {
-            Action act = () => NativeHostRegistration.Unregister(DataDir(), _registry);
-
-            _ = act.Should().NotThrow();
-        }
-
         private sealed class FakeUserRegistry : IUserRegistry
         {
             public Dictionary<string, string> Values { get; } = [];
@@ -194,11 +174,6 @@ namespace MosaicShell.Core.Tests
 
                 Writes++;
                 Values[subKey] = value;
-            }
-
-            public void DeleteTree(string subKey)
-            {
-                _ = Values.Remove(subKey);
             }
         }
 
@@ -285,20 +260,6 @@ namespace MosaicShell.Core.Tests
 
             _ = registered.Should().Be(0);
             _ = File.Exists(ManifestIn("microsoft-edge")).Should().BeFalse();
-        }
-
-        [Fact]
-        public void On_Linux_unregistering_removes_only_our_manifest()
-        {
-            _ = Directory.CreateDirectory(Path.Combine(ConfigHome(), "microsoft-edge", "NativeMessagingHosts"));
-            string other = Path.Combine(ConfigHome(), "microsoft-edge", "NativeMessagingHosts", "com.other.json");
-            File.WriteAllText(other, "{}");
-            _ = NativeHostRegistration.RegisterForLinuxBrowsers(LinuxRelay(), ConfigHome());
-
-            NativeHostRegistration.UnregisterForLinuxBrowsers(ConfigHome());
-
-            _ = File.Exists(ManifestIn("microsoft-edge")).Should().BeFalse();
-            _ = File.Exists(other).Should().BeTrue();
         }
 
         [Theory]

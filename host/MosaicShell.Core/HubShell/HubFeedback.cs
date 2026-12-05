@@ -25,11 +25,6 @@ namespace MosaicShell.Core.HubShell
     /// <summary>Home's banner: something that needs attention, until it is dealt with.</summary>
     public static class HubBanner
     {
-        public static string ModuleFailed(string moduleName)
-        {
-            return $"{moduleName} could not start. Open {moduleName} for details.";
-        }
-
         public static string UpdateReady(string version)
         {
             return $"MosaicShell {version} is ready to install.";
@@ -54,13 +49,6 @@ namespace MosaicShell.Core.HubShell
     public static class HubSettingsLayout
     {
         public static IReadOnlyList<string> Sections { get; } = ["General", "Updates", "Browser media", "Diagnostics"];
-
-        public const string UpdateActionLabel = "Check for updates";
-
-        public static bool FoldedByDefault(string section)
-        {
-            return section == "Diagnostics";
-        }
 
         public static IReadOnlyList<CloseChoice> CloseChoices(DesktopFeatures features)
         {

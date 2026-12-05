@@ -18,12 +18,6 @@ namespace MosaicShell.Core.Services
     {
         public const string TruncationMarker = "…[truncated]";
 
-        /// <summary>
-        /// Upper bound on one formatted line in characters, newline included: the date, run id and
-        /// level prefix, the capped message and the truncation marker.
-        /// </summary>
-        public const int MaxLineChars = DiagnosticLog.MaxMessageChars + 96;
-
         private const int MaxFileNameChars = 64;
 
         /// <summary><c>2026-10-04T13:05:01.123+01:00 run=abcd1234 WARN message</c></summary>

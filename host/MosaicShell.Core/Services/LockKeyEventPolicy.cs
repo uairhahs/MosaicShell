@@ -27,11 +27,6 @@ namespace MosaicShell.Core.Services
         public const int WtsRemoteConnect = 0x3;
         public const int WtsSessionUnlock = 0x8;
 
-        /// <summary>
-        /// Do not defer Changed to the thread pool; marshaling to the Host UI thread belongs in TesseraCapability.
-        /// </summary>
-        public const bool MustInvokeChangedSynchronously = true;
-
         public static bool ShouldResampleOnRawInput(uint rawInputType)
         {
             return rawInputType == RimTypeKeyboard;

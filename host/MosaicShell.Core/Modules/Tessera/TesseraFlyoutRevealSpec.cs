@@ -23,16 +23,6 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>Static Hub / exporter trees never run motion, so they must use rest.</summary>
         public const bool PreviewMustUseRestReveal = true;
 
-        /// <summary>
-        /// Initial TweenNode1 for a newly built reveal host.
-        /// Preview and non-phase-2 live are rest; live Fancy starts at 0 through phase 1.
-        /// Visible rebuilds stay at rest (YourFlyouts does not reset TweenNode1 while shown).
-        /// </summary>
-        public static double ResolveInitialRevealProgress(bool isPreview, bool willRunPhase2)
-        {
-            return ResolveInitialRevealProgress(isPreview, willRunPhase2, sessionAlreadyShowing: false);
-        }
-
         public static double ResolveInitialRevealProgress(
             bool isPreview,
             bool willRunPhase2,
@@ -93,11 +83,6 @@ namespace MosaicShell.Core.Modules.Tessera
         public static bool StylePhase2WithoutMediaStrip(string? styleId)
         {
             return TesseraFlyoutTweenTargetCatalog.StylePhase2WithoutMediaStrip(styleId);
-        }
-
-        public static bool StyleIsPhase2NoOp(string? styleId)
-        {
-            return TesseraFlyoutTweenTargetCatalog.StyleIsPhase2NoOp(styleId);
         }
 
         public static TesseraFlyoutRevealKind ResolveHostKind(string? styleId)

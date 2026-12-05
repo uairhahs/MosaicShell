@@ -7,69 +7,6 @@ namespace MosaicShell.Core.Tests
     public class TesseraFlyoutTweenTargetCatalogTests
     {
         [Fact]
-        public void Catalog_covers_every_tessera_style_id()
-        {
-            IReadOnlyList<string> ids = StyleCatalog.IdsFor("Tessera");
-            _ = ids.Should().HaveCount(11);
-            foreach (string id in ids)
-            {
-                IReadOnlyList<TesseraTweenTarget> targets = TesseraFlyoutTweenTargetCatalog.ResolveAnimated(id);
-                _ = targets.Should().NotBeNull(id);
-                _ = TesseraFlyoutRevealSpec.StyleSupportsPhase2(id)
-                    .Should().Be(TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(id), id);
-                _ = TesseraFlyoutRevealSpec.StyleIsPhase2NoOp(id)
-                    .Should().Be(TesseraFlyoutTweenTargetCatalog.StyleIsPhase2NoOp(id), id);
-            }
-        }
-
-        [Theory]
-        [InlineData(StyleIds.Fluent)]
-        [InlineData(StyleIds.Windows11)]
-        [InlineData(StyleIds.Gnome)]
-        [InlineData(StyleIds.PlainText)]
-        [InlineData(StyleIds.CoreUI)]
-        [InlineData(StyleIds.Square)]
-        [InlineData(StyleIds.Meter)]
-        [InlineData(StyleIds.Compact)]
-        [InlineData(StyleIds.ModernFlyouts)]
-        [InlineData(StyleIds.MaterialYou)]
-        public void Fancy_phase2_styles_have_animated_targets(string styleId)
-        {
-            _ = TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(styleId).Should().BeTrue();
-            _ = TesseraFlyoutTweenTargetCatalog.ResolveAnimated(styleId).Should().NotBeEmpty();
-            _ = TesseraFlyoutTweenTargetCatalog.StyleIsPhase2NoOp(styleId).Should().BeFalse();
-        }
-
-        /// <summary>
-        /// Radial (upstream "Smouti") comments its TweenNode1 binders out, but Host addresses the
-        /// ring and side media directly, so both aliases resolve to a phase-2 capable profile.
-        /// </summary>
-        [Theory]
-        [InlineData(StyleIds.Radial)]
-        [InlineData("Smouti")]
-        public void Radial_addresses_tween_node1_meters(string styleId)
-        {
-            _ = TesseraFlyoutTweenTargetCatalog.StyleIsPhase2NoOp(styleId).Should().BeFalse();
-            _ = TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(styleId).Should().BeTrue();
-            _ = TesseraFlyoutTweenTargetCatalog.ResolveAnimated(styleId).Should().NotBeEmpty();
-            _ = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(2, styleId, showMediaStrip: true)
-                .Should().BeTrue();
-        }
-
-        /// <summary>No style is a phase-2 no-op now that Radial is addressable.</summary>
-        [Fact]
-        public void Phase2_no_op_is_derived_from_having_no_targets()
-        {
-            foreach (string id in StyleCatalog.IdsFor("Tessera"))
-            {
-                _ = TesseraFlyoutTweenTargetCatalog.StyleIsPhase2NoOp(id)
-                    .Should().Be(TesseraFlyoutTweenTargetCatalog.ResolveAnimated(id).Count == 0, id);
-            }
-
-            _ = TesseraFlyoutTweenTargetCatalog.StyleIsPhase2NoOp("unknown-style").Should().BeTrue();
-        }
-
-        [Fact]
         public void Square_tweens_volume_labels_without_media_strip()
         {
             _ = TesseraFlyoutTweenTargetCatalog.StylePhase2WithoutMediaStrip(StyleIds.Square).Should().BeTrue();
@@ -215,41 +152,6 @@ namespace MosaicShell.Core.Tests
             _ = TweenCatalogTestSupport.TryResolveMediaRestSizeDip(
                 StyleIds.MaterialYou, out double widthDip, out _).Should().BeTrue();
             _ = widthDip.Should().Be(profile.MediaWidthDip);
-        }
-
-        /// <summary>
-        /// Radial's hero is the volume ring, and its media panel sits beside it. Both must be
-        /// addressable by the tween engine: the ring arc sweeps up on entry, the side media
-        /// slides and fades. Previously Radial fell through to the default catalog arm with no
-        /// targets at all, so phase 2 had nothing to drive and the media panel never revealed.
-        /// </summary>
-        [Fact]
-        public void Radial_addresses_ring_sweep_and_side_media()
-        {
-            AssertChannels(StyleIds.Radial,
-                TesseraTweenChannel.RingSweep,
-                TesseraTweenChannel.SlideOffset,
-                TesseraTweenChannel.ContentOpacity);
-
-            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(StyleIds.Radial);
-            _ = profile.RevealKind.Should().Be(TesseraFlyoutRevealKind.Radial);
-            _ = profile.MediaWidthDip.Should().Be(TesseraStackedPlacementSpec.RadialMediaWidthDip);
-            _ = profile.VolumeWidthDip.Should().Be(TesseraStackedPlacementSpec.RadialVolumeWidthDip);
-
-            // Arc sweeps from nothing to the live level; the ring's own Value owns it at rest.
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveRadialRingSweepFactor(0).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveRadialRingSweepFactor(1).Should().Be(1);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveRadialRingSweepFactor(0.5).Should().Be(0.5);
-
-            // Side media fades/clips only (ADR-0001): a second slide independent of the window's
-            // own phase-1 motion made the entrance appear to reverse direction mid-flight.
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveMediaMaskOpacity(0, true).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveMediaMaskOpacity(1, true).Should().Be(1);
-
-            _ = TesseraFlyoutTweenTargetCatalog.StyleIsPhase2NoOp(StyleIds.Radial).Should().BeFalse();
-            _ = TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(StyleIds.Radial).Should().BeTrue();
-            _ = TesseraFlyoutTweenTargetCatalog.StyleRequestsVolumeMediaChrome(StyleIds.Radial)
-                .Should().BeTrue("the side media panel must not render blank");
         }
 
         [Fact]

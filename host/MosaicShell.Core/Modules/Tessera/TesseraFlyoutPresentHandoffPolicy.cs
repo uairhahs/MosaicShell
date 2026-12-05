@@ -18,12 +18,6 @@ namespace MosaicShell.Core.Modules.Tessera
         /// </summary>
         public const bool SoftRefreshMustScheduleDeferredLastValue = true;
 
-        /// <summary>
-        /// SoftRefresh posted before a kind/stack Present must drop when session generation
-        /// no longer matches the envelope stamped at enqueue.
-        /// </summary>
-        public const bool SoftRefreshMustHonorSessionGeneration = true;
-
         public static bool ShouldPostHideToUiThread(bool alreadyOnUiThread)
         {
             return !alreadyOnUiThread;

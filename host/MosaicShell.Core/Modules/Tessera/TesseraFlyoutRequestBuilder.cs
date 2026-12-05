@@ -37,11 +37,6 @@ namespace MosaicShell.Core.Modules.Tessera
                 TesseraFlyoutAnimationPolicy.NormalizeDisplacementPx(settings.AnimationDisplacement));
         }
 
-        public FlyoutRequest BuildPreview(HostServices services, TesseraSettings? settings = null)
-        {
-            return Build(services, settings ?? LoadSettings(), FlyoutKinds.Volume);
-        }
-
         public Dictionary<string, string> BuildPayload(
             HostServices services,
             TesseraSettings settings,
@@ -140,21 +135,6 @@ namespace MosaicShell.Core.Modules.Tessera
             else if (FlyoutKinds.Is(kind, FlyoutKinds.Flight))
             {
                 p["on"] = services.Airplane.IsEnabled ? "1" : "0";
-            }
-
-            return p;
-        }
-
-        /// <summary>Live-pump patch keys for an open Tessera flyout.</summary>
-        public Dictionary<string, string> BuildLivePayload(
-            HostServices services,
-            TesseraSettings settings,
-            bool? showMediaStripOverride = null)
-        {
-            Dictionary<string, string> p = BuildPayload(services, settings, FlyoutKinds.Volume);
-            if (showMediaStripOverride is { } on)
-            {
-                p["showMediaStrip"] = on ? "1" : "0";
             }
 
             return p;

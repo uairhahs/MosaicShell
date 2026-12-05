@@ -8,10 +8,6 @@ namespace MosaicShell.Core.Update
     /// </summary>
     public readonly record struct HostBuildVersionParts(int Year, int Month, int Day, int Build)
     {
-        public string Format()
-        {
-            return $"{Year}.{Month}.{Day}-b{Build}";
-        }
     }
 
     public static class HostBuildVersionPolicy
@@ -66,15 +62,6 @@ namespace MosaicShell.Core.Update
         public static bool IsNewer(string? latest, string? current)
         {
             return Compare(latest, current) > 0;
-        }
-
-        /// <summary>
-        /// Maps a date-build tag to a 4-part numeric string for PE / Inno VersionInfoVersion.
-        /// Example: <c>2026.8.23-b1</c> → <c>2026.8.23.1</c>.
-        /// </summary>
-        public static string ToVersionInfoVersion(string? tag)
-        {
-            return !TryParse(tag, out HostBuildVersionParts parts) ? "0.0.0.0" : $"{parts.Year}.{parts.Month}.{parts.Day}.{parts.Build}";
         }
 
         public static bool IsLocalDev(string? label)
