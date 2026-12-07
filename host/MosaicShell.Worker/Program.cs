@@ -82,8 +82,8 @@ namespace MosaicShell.Worker
             if (armed.Count == 0)
             {
                 Console.WriteLine(
-                    "No armed capabilities in store. Arm Tessera, Mixdeck, Slate, etc. from Hub " +
-                    "or Mosaicist; all armed modules run together in one daemon.");
+                    "No armed capabilities in store. Arm Tessera, Mixdeck, Slate, etc. from the Hub; " +
+                    "all armed modules run together in one daemon.");
             }
             else
             {

@@ -3,7 +3,7 @@ namespace MosaicShell.Core.Modules
     /// <summary>How the Hub removes a module.</summary>
     public enum ModuleRemovalMode
     {
-        /// <summary>Remove at once and offer Undo: the files come back through Mosaicist.</summary>
+        /// <summary>Remove at once and offer Undo: the Host installs the files again from the release's Tiles.</summary>
         RemoveWithUndo = 0,
 
         /// <summary>Ask first: MosaicShell cannot bring the files back.</summary>

@@ -19,7 +19,6 @@ namespace MosaicShell.Core.Tests
             "MosaicShell.Core.Tests",
             "MosaicShell.Host",
             "MosaicShell.Worker",
-            "Mosaicist",
         ];
 
         private static IEnumerable<string> Documents()

@@ -22,7 +22,7 @@ namespace MosaicShell.Core.Install
             _http = http ?? new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
             if (!_http.DefaultRequestHeaders.UserAgent.Any())
             {
-                _http.DefaultRequestHeaders.UserAgent.ParseAdd("MosaicShell-Mosaicist");
+                _http.DefaultRequestHeaders.UserAgent.ParseAdd("MosaicShell");
             }
         }
 
