@@ -49,12 +49,12 @@ switches are in MosaicShell's top bar menu.
 
 ## Prerequisites
 
-| Requirement  | Minimum                                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| OS           | Windows 10 version 2004 (build 19041) or later, x64; or Linux x86_64 with KDE Plasma 6 (checked on 6.6 and 6.8) or GNOME (checked on 51) |
-| .NET Runtime | None: the Windows and Linux builds both ship their own                                                                                   |
-| .NET SDK     | 11.0, only to build from source                                                                                                          |
-| Browser      | Optional: Edge or Chrome 116 or later (on Linux also Chromium, Brave or Vivaldi), for the Grout extension                                |
+| Requirement  | Minimum                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OS           | Windows 10 version 2004 (build 19041) or later, x64; or Linux x86_64 with KDE Plasma 6 (checked on 6.6 and 6.8) or GNOME (best effort, last checked on 51) |
+| .NET Runtime | None: the Windows and Linux builds both ship their own                                                                                                     |
+| .NET SDK     | 11.0, only to build from source                                                                                                                            |
+| Browser      | Optional: Edge or Chrome 116 or later (on Linux also Chromium, Brave or Vivaldi), for the Grout extension                                                  |
 
 ## Install
 
@@ -90,8 +90,10 @@ What to expect on Linux:
 - **KDE Plasma 6 (Wayland):** checked live with Tessera's flyouts (volume, brightness, media, lock keys and
   airplane mode, from the keys), Mixdeck, the Pulse visualizer and the Grout browser bridge. Plasma's own volume
   and brightness pop-ups are hidden while Tessera is on.
-- **GNOME (Wayland, checked on 51):** Tessera's volume, media, lock key and airplane mode flyouts, Slate's idle clock
-  and the system accent colour work. MosaicShell installs a small GNOME Shell extension that hides GNOME's own
+- **GNOME (Wayland, best effort):** GNOME support is kept working where it can be, but changes are no longer tested
+  on GNOME before release, so a release may break something here. Please report it if one does. As last checked on
+  GNOME 51, Tessera's volume, media, lock key and airplane mode flyouts, Slate's idle clock and the system accent
+  colour work. MosaicShell installs a small GNOME Shell extension that hides GNOME's own
   volume and brightness pop-ups while Tessera is on, and shows MosaicShell's icon in the top bar while it runs, with
   a switch for each module, Open MosaicShell and Quit MosaicShell. GNOME loads the extension after you log out and
   back in once; until then, open the Hub from the application menu, and a second launch brings the running
