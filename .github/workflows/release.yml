@@ -128,16 +128,14 @@ jobs:
           if (-not $iscc) { throw "ISCC.exe not found after Inno Setup 7.1 install" }
           Write-Host "ISCC: $iscc"
 
-      - name: Publish stage (Host + Mosaicist + Tiles)
+      - name: Publish stage (Host + Tiles)
         env:
           BUILD_VERSION: ${{ steps.tag.outputs.name }}
         run: |
           $version = $env:BUILD_VERSION
           & "$env:GITHUB_WORKSPACE\packaging\build-setup.ps1" -Version $version -SkipInno
           $hostExe = Join-Path $env:GITHUB_WORKSPACE "packaging\stage\Host\MosaicShell.Host.exe"
-          $mosaicistExe = Join-Path $env:GITHUB_WORKSPACE "packaging\stage\Mosaicist\Mosaicist.exe"
           if (-not (Test-Path $hostExe)) { throw "Missing $hostExe" }
-          if (-not (Test-Path $mosaicistExe)) { throw "Missing $mosaicistExe" }
 
       - name: Detect Trusted Signing configuration
         id: signing
@@ -165,7 +163,7 @@ jobs:
             "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           }
           else {
-            Write-Host "Trusted Signing config present; will sign Host, Mosaicist, and Setup."
+            Write-Host "Trusted Signing config present; will sign Host and Setup."
             "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           }
 
@@ -177,7 +175,7 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Sign Host and Mosaicist
+      - name: Sign Host
         if: steps.signing.outputs.enabled == 'true'
         uses: azure/trusted-signing-action@0d74250c661747df006298d0fb49944c10f16e03 # v0.5.1
         with:
@@ -186,7 +184,6 @@ jobs:
           certificate-profile-name: ${{ vars.TRUSTED_SIGNING_CERT_PROFILE }}
           files: |
             ${{ github.workspace }}\packaging\stage\Host\MosaicShell.Host.exe
-            ${{ github.workspace }}\packaging\stage\Mosaicist\Mosaicist.exe
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
@@ -233,7 +230,6 @@ jobs:
 
           $targets = @(
             (Join-Path $env:GITHUB_WORKSPACE "packaging\stage\Host\MosaicShell.Host.exe"),
-            (Join-Path $env:GITHUB_WORKSPACE "packaging\stage\Mosaicist\Mosaicist.exe"),
             $env:SETUP_PATH
           )
           foreach ($path in $targets) {

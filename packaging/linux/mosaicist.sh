@@ -224,7 +224,7 @@ say "==> Checksum OK."
 
 tar -xzf "${tmp}/${asset}" -C "${tmp}"
 root="${tmp}/mosaicshell-${TAG}"
-for exe in Host/MosaicShell.Host Host/MosaicShell.BrowserRelay Mosaicist/Mosaicist; do
+for exe in Host/MosaicShell.Host Host/MosaicShell.BrowserRelay; do
 	[[ -x "${root}/${exe}" ]] || die "the download has no ${exe}"
 done
 
@@ -261,11 +261,7 @@ mkdir -p "$(dirname "${BIN_LINK}")"
 ln -sfn "${HOST_EXE}" "${BIN_LINK}"
 refresh_user_caches
 
-# The default modules, as the Windows installer adds them; reinstalling one keeps its settings.
-for module in Tessera Mixdeck; do
-	"${APP_DIR}/Mosaicist/Mosaicist" install-module "${module}" >/dev/null ||
-		say "==> Could not install the ${module} module; add it later from the Hub."
-done
+# The Host adds the default modules (Tessera, Mixdeck) itself the first time it starts.
 
 case ":${PATH}:" in
 *":${PREFIX}/bin:"*) ;;
