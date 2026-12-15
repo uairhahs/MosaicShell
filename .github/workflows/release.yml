@@ -275,7 +275,8 @@ jobs:
             "$h  $(Split-Path -Leaf $f)"
           }
           # Host update path parses this file to verify the download; format is sha256sum's.
-          Set-Content -Path $sums -Value $lines -Encoding ascii
+          # LF line endings, as sha256sum writes them; Set-Content would use CRLF on Windows.
+          [IO.File]::WriteAllText($sums, (($lines -join "`n") + "`n"), [Text.Encoding]::ASCII)
           "path=$sums" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "alias=$alias" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "linux=$($linux.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8

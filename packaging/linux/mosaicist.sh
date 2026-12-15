@@ -210,6 +210,8 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
 say "==> Reading ${base}/SHA256SUMS.txt"
 sums="$(curl -fsSL "${base}/SHA256SUMS.txt")" || die "cannot read the release checksums (does release ${TAG} exist?)"
+# The file is written on Windows: releases up to 2026.12.5-b33 have CRLF line endings.
+sums="${sums//$'\r'/}"
 sum="$(awk -v f="${asset}" '$2 == f || $2 == "*" f { print $1 }' <<<"${sums}")"
 [[ -n ${sum} ]] || die "release ${TAG} has no Linux build (${asset})"
 [[ $(wc -l <<<"${sum}") -eq 1 ]] || die "SHA256SUMS.txt lists ${asset} more than once; not guessing"
