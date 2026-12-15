@@ -39,9 +39,12 @@ release() { # tag
 		printf '%s\n' "${tag}" >"${re}/mosaicshell-${tag}/VERSION.txt"
 	fi
 	tar -C "${re}" -czf "${dir}/MosaicShell-${tag}-linux-x86_64.tar.gz" "mosaicshell-${tag}"
-	# The Windows assets share the file, as in a real release.
-	(cd "${dir}" && sha256sum "MosaicShell-${tag}-linux-x86_64.tar.gz" >SHA256SUMS.txt &&
-		echo "0000000000000000000000000000000000000000000000000000000000000000  MosaicShell-Setup.exe" >>SHA256SUMS.txt)
+	# The Windows assets share the file, as in a real release. Releases up to
+	# 2026.12.5-b33 wrote it with CRLF line endings; the installer must still read those.
+	(cd "${dir}" && {
+		sha256sum "MosaicShell-${tag}-linux-x86_64.tar.gz"
+		echo "0000000000000000000000000000000000000000000000000000000000000000  MosaicShell-Setup.exe"
+	} | sed 's/$/\r/' >SHA256SUMS.txt)
 }
 
 install_sh() {
