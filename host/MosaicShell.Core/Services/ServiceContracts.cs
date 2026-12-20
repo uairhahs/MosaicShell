@@ -489,7 +489,10 @@ namespace MosaicShell.Core.Services
                 Hotkeys = new WindowsHotkeyService(),
                 Metrics = new WindowsSystemMetricsService(),
                 AudioLevels = new WindowsAudioLevelService(),
-                Autostart = new WindowsAutostartService(),
+                Autostart = HostPlatform.AppPackagePolicy.AutostartRouteFor(HostPlatform.AppPackageInfo.Current)
+                    == HostPlatform.AutostartRoute.StartupTask
+                    ? new WindowsStartupTaskAutostartService()
+                    : new WindowsAutostartService(),
                 BrightnessChanges = new WindowsBrightnessChangeSource(brightness),
                 OsdSuppressor = new WindowsNativeOsdSuppressor(),
                 LegacyVolumeKeys = new WindowsLegacyMediaKeyHook(),
