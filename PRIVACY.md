@@ -1,0 +1,66 @@
+# MosaicShell privacy policy
+
+_Last updated 20 December 2026._
+
+MosaicShell is a desktop shell that runs on your own computer. It has no account, no server of its own, no analytics
+and no advertising. What it reads to show its flyouts and widgets stays on your computer, apart from the two network
+requests described below.
+
+This policy covers every copy of MosaicShell: the Microsoft Store copy, Setup, the portable zip and the Linux build.
+
+## What MosaicShell reads on your computer
+
+Only what its modules need, and only while they are switched on:
+
+- **What is playing:** the title, artist, album, cover and playback state that media apps report to Windows' media
+  controls (on Linux, MPRIS), to show them in the media flyout and the Phono widget.
+- **Browser music:** with the Grout browser extension installed, the same details for YouTube Music, YouTube, Spotify
+  and SoundCloud, which Grout sends over the browser's native messaging channel. Without Grout, on Windows, MosaicShell
+  reads the playing browser window's accessibility information to find YouTube Music's like and dislike buttons, and
+  presses one only when you ask it to. What Grout itself reads is described in
+  [Grout's privacy policy](https://github.com/uairhahs/Grout/blob/main/PRIVACY.md).
+- **Sound:** your audio devices and their volume; for Mixdeck, which apps are playing sound, with their names and
+  volumes; for Pulse, the sound level of what is playing (to draw the visualizer, never recorded).
+- **Display:** screen brightness, and whether a full-screen app is in front (so flyouts can stay out of its way).
+- **Keyboard:** the volume, media and lock keys, through a keyboard hook, so MosaicShell's flyouts can replace the
+  system's own. The hook reacts only to those keys and to the shortcuts you set for modules; it records and keeps no
+  key presses.
+- **System information:** for the Canvas widget, figures such as processor and memory use; for Slate, how long the
+  computer has been idle.
+- **Apps:** for Inlay's launcher, the shortcuts in your Start menu.
+
+## What goes over the network
+
+- **Cover art.** When a media app or Grout reports a cover by its web address, MosaicShell downloads that image to show
+  it. It connects only to public addresses, sends no cookies or credentials, and keeps the image in memory (on Linux,
+  the current cover is also saved in MosaicShell's own folder so other apps can show it).
+- **Updates, outside the Store.** Setup and the portable zip check GitHub's releases for a newer version when you press
+  Check for updates in the Hub, and download Setup if you choose to install it. The Microsoft Store copy never does
+  this; the Store updates it. The Linux build updates by running its installer again.
+
+Nothing MosaicShell reads about your music, apps, devices or keys is sent anywhere.
+
+## What MosaicShell keeps
+
+Settings, installed modules and logs are kept in MosaicShell's own folder on your computer: `%LocalAppData%\MosaicShell`
+on Windows, `~/.local/share/MosaicShell` on Linux. The logs record what MosaicShell itself did (for example, that a
+flyout was shown) so that problems can be reported; they do not contain track titles or key presses. Nothing is synced
+to any account.
+
+So that browsers can find it for Grout, MosaicShell also registers itself as a native messaging host for the current
+user: two registry values on Windows (one for Chrome, one for Edge), and a small file in each supported browser's
+settings folder on Linux. If you turn on start at sign-in, it adds a startup entry for your account.
+
+Uninstalling MosaicShell leaves this folder, so that settings survive a reinstall. Deleting it removes everything
+MosaicShell kept.
+
+## Sharing and selling
+
+MosaicShell does not sell, share or transfer any data to anyone, and does not use it for advertising or any purpose
+other than showing its flyouts and widgets.
+
+## Changes and contact
+
+If this policy changes, the new version is published here with a new date. Questions and reports:
+<https://github.com/uairhahs/MosaicShell/issues>. MosaicShell's source code is at
+<https://github.com/uairhahs/MosaicShell>.
