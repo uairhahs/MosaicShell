@@ -16,7 +16,7 @@ namespace MosaicShell.Host.ViewModels
 
         public CloseChoice QuitChoice => HubSettingsLayout.CloseChoices(_services.Features)[1];
 
-        public string UpdateHint => HubSettingsLayout.UpdateHint(OperatingSystem.IsWindows());
+        public string UpdateHint => HubSettingsLayout.UpdateHint(OperatingSystem.IsWindows(), Core.HostPlatform.AppPackageInfo.Current);
 
         /// <summary>How many browsers Grout is connected from; null when this build has no browser bridge.</summary>
         private int? BrowserConnections => _services.Media is IBrowserConnectionStatus status ? status.BrowserConnections : null;
