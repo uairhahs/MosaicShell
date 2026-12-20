@@ -97,11 +97,13 @@ namespace MosaicShell.Core.HubShell
             return connections == 0;
         }
 
-        public static string UpdateHint(bool isWindows)
+        public static string UpdateHint(bool isWindows, AppPackageInfo package)
         {
-            return isWindows
-                ? "Checks GitHub for a newer release and installs it."
-                : "Checks GitHub for a newer release. On Linux, install it the way you installed MosaicShell.";
+            return AppPackagePolicy.UpdateRouteFor(package) == UpdateRoute.Store
+                ? "The Microsoft Store keeps this copy up to date. Check for updates opens its Store page."
+                : isWindows
+                    ? "Checks GitHub for a newer release and installs it."
+                    : "Checks GitHub for a newer release. On Linux, install it the way you installed MosaicShell.";
         }
     }
 }

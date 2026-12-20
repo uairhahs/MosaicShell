@@ -84,8 +84,23 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void On_Linux_the_update_hint_says_how_updating_works_there()
         {
-            _ = HubSettingsLayout.UpdateHint(isWindows: false)
+            _ = HubSettingsLayout.UpdateHint(isWindows: false, AppPackageInfo.Unpackaged)
                 .Should().Be("Checks GitHub for a newer release. On Linux, install it the way you installed MosaicShell.");
+        }
+
+        [Fact]
+        public void The_Store_copy_says_the_Store_updates_it_and_never_mentions_GitHub()
+        {
+            string hint = HubSettingsLayout.UpdateHint(isWindows: true, new AppPackageInfo("Publisher.MosaicShell_abc123"));
+
+            _ = hint.Should().Be("The Microsoft Store keeps this copy up to date. Check for updates opens its Store page.");
+        }
+
+        [Fact]
+        public void Setup_and_the_portable_zip_check_GitHub_and_install()
+        {
+            _ = HubSettingsLayout.UpdateHint(isWindows: true, AppPackageInfo.Unpackaged)
+                .Should().Be("Checks GitHub for a newer release and installs it.");
         }
 
         [Fact]

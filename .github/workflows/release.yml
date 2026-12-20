@@ -251,6 +251,21 @@ jobs:
           "path=$zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Portable: $zip"
 
+      # Unsigned on purpose: the Store signs what it certifies, and an unsigned package cannot be sideloaded, so it is a
+      # workflow artifact for manual upload to Partner Center and never a release asset.
+      - name: Build MSIX for the Microsoft Store
+        env:
+          BUILD_VERSION: ${{ steps.tag.outputs.name }}
+        run: |
+          & "$env:GITHUB_WORKSPACE\packaging\build-msix.ps1" -Version $env:BUILD_VERSION
+
+      - name: Upload MSIX for Store submission
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: msix-store-upload
+          path: packaging/output/MosaicShell-${{ steps.tag.outputs.name }}.msix
+          if-no-files-found: error
+
       - name: Compute release checksums
         id: sums
         env:

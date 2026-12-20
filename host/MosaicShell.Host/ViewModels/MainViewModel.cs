@@ -616,6 +616,16 @@ namespace MosaicShell.Host.ViewModels
         [RelayCommand]
         private async Task CheckUpdatesAsync()
         {
+            if (Core.HostPlatform.AppPackagePolicy.UpdateRouteFor(Core.HostPlatform.AppPackageInfo.Current)
+                == Core.HostPlatform.UpdateRoute.Store)
+            {
+                // Setup from GitHub would install a second MosaicShell beside the Store package.
+                UpdateStatus = "The Microsoft Store keeps this copy up to date. Opened its Store page.";
+                StatusMessage = UpdateStatus;
+                TryOpenUrl(Core.HostPlatform.AppPackagePolicy.StoreProductPage);
+                return;
+            }
+
             IsBusy = true;
             UpdateStatus = "Checking...";
             try
