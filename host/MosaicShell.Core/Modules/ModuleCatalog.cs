@@ -66,7 +66,7 @@ namespace MosaicShell.Core.Modules
             return info is not null;
         }
 
-        /// <summary>True for a module MosaicShell ships, which Mosaicist can always install again.</summary>
+        /// <summary>True for a module MosaicShell ships, which the Host can always install again from the release's Tiles.</summary>
         public static bool IsBundled(string moduleId)
         {
             return BuiltIns.Any(m => m.Id.Equals(moduleId, StringComparison.OrdinalIgnoreCase));

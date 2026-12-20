@@ -10,7 +10,6 @@
 #
 #   mosaicshell-<version>/
 #     Host/        MosaicShell.Host and the browser relay (framework-dependent)
-#     Mosaicist/   Mosaicist (framework-dependent)
 #     Tiles/       bundled modules
 #     dotnet/      the .NET runtime every executable above runs on
 #     share/       desktop entry template and icons
@@ -55,8 +54,6 @@ publish MosaicShell.Host/MosaicShell.Host.csproj Host
 # browsers start the relay by its apphost next to the Host.
 echo "==> Publishing the browser relay"
 publish MosaicShell.BrowserRelay/MosaicShell.BrowserRelay.csproj Host
-echo "==> Publishing Mosaicist"
-publish Mosaicist/Mosaicist.csproj Mosaicist
 
 # The runtime the SDK in use ships: the newest Microsoft.NETCore.App of the
 # major version the projects target, with its matching host resolver.
@@ -90,14 +87,18 @@ printf '%s\n' "${version}" >"${stage}/VERSION.txt"
 
 # A quick proof before anything ships: the executables are there, and one of
 # them starts on the bundled runtime with no DOTNET_ROOT to help it.
-for exe in Host/MosaicShell.Host Host/MosaicShell.BrowserRelay Mosaicist/Mosaicist; do
+for exe in Host/MosaicShell.Host Host/MosaicShell.BrowserRelay; do
 	[[ -x "${stage}/${exe}" ]] || {
 		echo "error: the stage has no ${exe}" >&2
 		exit 1
 	}
 done
-env -u DOTNET_ROOT "${stage}/Mosaicist/Mosaicist" --help >/dev/null 2>&1 || {
-	echo "error: the staged Mosaicist does not start on the bundled runtime" >&2
+# --install-package with no path exits 2 before any window opens, so it proves
+# the Host loads on the bundled runtime without starting a desktop app.
+rc=0
+env -u DOTNET_ROOT "${stage}/Host/MosaicShell.Host" --install-package >/dev/null 2>&1 || rc=$?
+[[ ${rc} -eq 2 ]] || {
+	echo "error: the staged Host does not start on the bundled runtime (exit ${rc})" >&2
 	exit 1
 }
 

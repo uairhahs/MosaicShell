@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Publish Host (self-contained) + Mosaicist, stage files, compile Inno Setup.
+  Publish Host (self-contained), stage files, compile Inno Setup.
 
 .PARAMETER Version
   Date-build tag stamped into assemblies and Setup filename (yyyy.M.d-bN), e.g. 2026.8.23-b1.
@@ -39,7 +39,6 @@ if (-not $RepoRoot) {
 }
 
 $hostProj = Join-Path $RepoRoot "host\MosaicShell.Host\MosaicShell.Host.csproj"
-$mosaicistProj = Join-Path $RepoRoot "host\Mosaicist\Mosaicist.csproj"
 $stage = Join-Path $PSScriptRoot "stage"
 $output = Join-Path $PSScriptRoot "output"
 $iss = Join-Path $PSScriptRoot "MosaicShell.iss"
@@ -49,8 +48,8 @@ Write-Host "RepoRoot: $RepoRoot"
 Write-Host "Version:  $Version"
 
 if (-not $SkipPublish) {
-    # Host/Mosaicist lock Core bin outputs (deps.json) while running; stop before publish.
-    $lockers = Get-Process -Name "MosaicShell.Host", "Mosaicist" -ErrorAction SilentlyContinue
+    # A running Host locks Core bin outputs (deps.json); stop it before publish.
+    $lockers = Get-Process -Name "MosaicShell.Host" -ErrorAction SilentlyContinue
     if ($lockers) {
         Write-Host "Stopping locked processes: $($lockers.ProcessName -join ', ') (PID $($lockers.Id -join ', '))..." -ForegroundColor DarkYellow
         $lockers | Stop-Process -Force
@@ -59,7 +58,6 @@ if (-not $SkipPublish) {
 
     if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     New-Item -ItemType Directory -Force -Path (Join-Path $stage "Host") | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $stage "Mosaicist") | Out-Null
 
     Write-Host "Publishing Host (self-contained win-x64)..."
     dotnet publish $hostProj `
@@ -67,15 +65,6 @@ if (-not $SkipPublish) {
         -p:Version=$Version `
         -o (Join-Path $stage "Host")
     if ($LASTEXITCODE -ne 0) { throw "Host publish failed" }
-
-    # Self-contained like the Host: the installer runs it to install the default modules, so it cannot
-    # depend on a .NET runtime the user may not have (a missing runtime failed that step silently).
-    Write-Host "Publishing Mosaicist (self-contained win-x64)..."
-    dotnet publish $mosaicistProj `
-        -c Release -r win-x64 --self-contained true `
-        -p:Version=$Version `
-        -o (Join-Path $stage "Mosaicist")
-    if ($LASTEXITCODE -ne 0) { throw "Mosaicist publish failed" }
 
     Write-Host "Copying Tiles..."
     Copy-Item -Recurse -Force $tilesSrc (Join-Path $stage "Tiles")

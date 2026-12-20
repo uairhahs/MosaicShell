@@ -1,0 +1,13 @@
+# Contributing
+
+Issues and pull requests are welcome. If you are building a module or widget compatible with MosaicShell, open an issue to discuss integration.
+
+Open pull requests against the `dev` branch, not `main`: `dev` is merged into `main` for each release.
+
+## Development
+
+- [`docs/development.md`](docs/development.md): test-first changes, the Core-to-Host dependency hierarchy, and extensible module design.
+- [`docs/architecture.md`](docs/architecture.md): how the repo is put together.
+- [`.github/docs/`](.github/docs/): testing, parity honesty, scaling.
+- [`docs/parity/README.md`](docs/parity/README.md): per-module MVP bars.
+- [`docs/legacy/`](docs/legacy/): what the Rainmeter-era modules promised.

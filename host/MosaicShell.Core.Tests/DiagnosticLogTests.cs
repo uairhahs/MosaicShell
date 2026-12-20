@@ -55,8 +55,8 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Core_and_Host_do_not_write_to_the_console()
         {
-            // Host is a windowed app: console output goes nowhere and is a synchronous write. Worker
-            // and Mosaicist are console tools and are excluded on purpose. HostCommandLine is the one
+            // Host is a windowed app: console output goes nowhere and is a synchronous write. Worker is
+            // a console tool and is excluded on purpose. HostCommandLine is the one
             // Host file allowed: its commands run from a terminal and exit before any window exists.
             List<string> hits = [.. ScanLines(["MosaicShell.Core", "MosaicShell.Host"], static line =>
                 line.Contains("Console.Write", StringComparison.Ordinal)
@@ -78,7 +78,7 @@ namespace MosaicShell.Core.Tests
         }
 
         private static readonly string[] ProductionProjects =
-            ["MosaicShell.Core", "MosaicShell.Host", "MosaicShell.Worker", "MosaicShell.BrowserRelay", "Mosaicist"];
+            ["MosaicShell.Core", "MosaicShell.Host", "MosaicShell.Worker", "MosaicShell.BrowserRelay"];
 
         private static List<string> ScanLines(string[] projects, Func<string, bool> isViolation)
         {
@@ -108,7 +108,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Production_sources_append_to_files_only_through_DiagnosticLog()
         {
-            string[] projects = ["MosaicShell.Core", "MosaicShell.Host", "MosaicShell.Worker", "MosaicShell.BrowserRelay", "Mosaicist"];
+            string[] projects = ["MosaicShell.Core", "MosaicShell.Host", "MosaicShell.Worker", "MosaicShell.BrowserRelay"];
             string[] forbidden = ["File.AppendAllText", "File.AppendAllLines", "File.AppendText", "FileMode.Append"];
             List<string> hits = [];
 

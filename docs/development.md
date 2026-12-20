@@ -20,7 +20,6 @@ MosaicShell.Core            catalogs, *Spec / *Policy, services, capabilities, s
         │
 MosaicShell.Core.Tests      asserts Core; Hub parity honesty gates
 MosaicShell.Host            Avalonia hub, flyouts, tile surfaces (reads Core)
-Mosaicist                   install CLI (Core, not Host UI)
 ```
 
 ## Hard rules

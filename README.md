@@ -13,6 +13,26 @@
 
 ---
 
+## Contents
+
+- [About](#about)
+- [The Hub](#the-hub)
+- [Prerequisites](#prerequisites)
+- [Install](#install)
+  - [Setup.exe (recommended)](#setupexe-recommended)
+  - [Linux](#linux)
+  - [Portable zip (advanced)](#portable-zip-advanced)
+  - [From source (developers)](#from-source-developers)
+- [Known issues](#known-issues)
+  - [Browser media: Grout](#browser-media-grout)
+  - [YouTube Music: heart and thumbs-down](#youtube-music-heart-and-thumbs-down)
+- [Troubleshooting and logs](#troubleshooting-and-logs)
+- [Modules](#modules)
+  - [Tessera styles](#tessera-styles)
+- [Credits](#credits)
+  - [Original project](#original-project)
+- [License](#license)
+
 ## About
 
 MosaicShell is a desktop shell for Windows and Linux (KDE Plasma and GNOME) built from modules, with no Rainmeter and no `.rmskin`. Some modules work in the background, like Tessera's volume and media pop-ups or the Mixdeck mixer; widgets sit on the desktop. MosaicShell's window, the Hub, lists every module and widget, each with an on switch and a page of its own settings that apply as you change them.
@@ -49,12 +69,12 @@ switches are in MosaicShell's top bar menu.
 
 ## Prerequisites
 
-| Requirement  | Minimum                                                                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| OS           | Windows 10 version 2004 (build 19041) or later, x64; or Linux x86_64 with KDE Plasma 6 (checked on 6.6 and 6.8) or GNOME (checked on 51) |
-| .NET Runtime | None: the Windows and Linux builds both ship their own                                                                                   |
-| .NET SDK     | 11.0, only to build from source                                                                                                          |
-| Browser      | Optional: Edge or Chrome 116 or later (on Linux also Chromium, Brave or Vivaldi), for the Grout extension                                |
+| Requirement  | Minimum                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OS           | Windows 10 version 2004 (build 19041) or later, x64; or Linux x86_64 with KDE Plasma 6 (checked on 6.6 and 6.8) or GNOME (best effort, last checked on 51) |
+| .NET Runtime | None: the Windows and Linux builds both ship their own                                                                                                     |
+| .NET SDK     | 11.0, only to build from source                                                                                                                            |
+| Browser      | Optional: Edge or Chrome 116 or later (on Linux also Chromium, Brave or Vivaldi), for the Grout extension                                                  |
 
 ## Install
 
@@ -90,8 +110,10 @@ What to expect on Linux:
 - **KDE Plasma 6 (Wayland):** checked live with Tessera's flyouts (volume, brightness, media, lock keys and
   airplane mode, from the keys), Mixdeck, the Pulse visualizer and the Grout browser bridge. Plasma's own volume
   and brightness pop-ups are hidden while Tessera is on.
-- **GNOME (Wayland, checked on 51):** Tessera's volume, media, lock key and airplane mode flyouts, Slate's idle clock
-  and the system accent colour work. MosaicShell installs a small GNOME Shell extension that hides GNOME's own
+- **GNOME (Wayland, best effort):** GNOME support is kept working where it can be, but changes are no longer tested
+  on GNOME before release, so a release may break something here. Please report it if one does. As last checked on
+  GNOME 51, Tessera's volume, media, lock key and airplane mode flyouts, Slate's idle clock and the system accent
+  colour work. MosaicShell installs a small GNOME Shell extension that hides GNOME's own
   volume and brightness pop-ups while Tessera is on, and shows MosaicShell's icon in the top bar while it runs, with
   a switch for each module, Open MosaicShell and Quit MosaicShell. GNOME loads the extension after you log out and
   back in once; until then, open the Hub from the application menu, and a second launch brings the running
@@ -113,16 +135,14 @@ Download `MosaicShell-Portable-*.zip` (Windows), extract, and run `Host\MosaicSh
 ```powershell
 cd host
 dotnet test MosaicShell.Core.Tests
-dotnet run --project Mosaicist -- install-module Tessera
-dotnet run --project Mosaicist -- install-module Mixdeck
 dotnet run --project MosaicShell.Host
 ```
 
-The same commands work on Linux from a shell. Local Setup and Linux tarball builds: [packaging/README.md](packaging/README.md).
+The first start adds the default modules (Tessera, Mixdeck) from the repo's `Tiles/` folder; add others from the Hub's Modules page. The same commands work on Linux from a shell. Local Setup and Linux tarball builds: [packaging/README.md](packaging/README.md).
 
 See [host/README.md](host/README.md) and [`.github/docs/parity.md`](.github/docs/parity.md).
 
-**Honest MVP vs fidelity:** `tile_*_mvp` flags mean wiring, settings, and flagship behavior slices are in place, not full Jax-Core visual parity. Tessera layout is signed off (`tessera_layout_fidelity`; proofs in [`.github/res/Tessera/`](.github/res/Tessera/)). Other `*_layout_fidelity` flags stay false until in-repo screenshot proofs exist (see [`.github/docs/parity.md`](.github/docs/parity.md)). Install modules from the bundled `Tiles/{Id}/` stub via `Mosaicist install-module <id>` or the Setup post-install step.
+**Honest MVP vs fidelity:** `tile_*_mvp` flags mean wiring, settings, and flagship behavior slices are in place, not full Jax-Core visual parity. Tessera layout is signed off (`tessera_layout_fidelity`; proofs in [`.github/res/Tessera/`](.github/res/Tessera/)). Other `*_layout_fidelity` flags stay false until in-repo screenshot proofs exist (see [`.github/docs/parity.md`](.github/docs/parity.md)). The Host installs modules from the bundled `Tiles/{Id}/` stub: the defaults on its first run, others from the Hub's Modules page.
 
 ---
 
@@ -222,14 +242,6 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 ### Original project
 
 MosaicShell is a fork of [JaxCore](https://github.com/Jax-Core/JaxCore) by [@EnhancedJax](https://github.com/EnhancedJax), archived November 2024. Historical Rainmeter plugin credits: [Jax-Core](https://github.com/Jax-Core).
-
----
-
-## Contributing
-
-Issues and pull requests are welcome. If you are building a module or widget compatible with MosaicShell, open an issue to discuss integration.
-
-**Development:** [`.github/docs/`](.github/docs/) (testing, parity honesty, scaling), [`docs/architecture.md`](docs/architecture.md) (how the repo is put together), [`docs/parity/README.md`](docs/parity/README.md) (per-module MVP bars), [`docs/legacy/`](docs/legacy/) (what the Rainmeter-era modules promised).
 
 ---
 

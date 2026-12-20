@@ -5,9 +5,10 @@
 #
 #   packaging/linux/test-install.sh TARBALL
 #
-# Checks: a fresh install (executables, menu entry, icons, command, default
-# modules), a repeat run that changes nothing, an update, a refused downgrade, a
-# refused tampered download, and an uninstall that keeps settings.
+# Checks: a fresh install (executables, menu entry, icons, command, no modules
+# added by the installer, the Host running on its runtime), a repeat run that
+# changes nothing, an update, a refused downgrade, a refused tampered download,
+# and an uninstall that keeps settings.
 set -euo pipefail
 
 tarball="$(cd "$(dirname "${1:?usage: test-install.sh TARBALL}")" && pwd)/$(basename "$1")"
@@ -57,7 +58,7 @@ desktop="${home}/.local/share/applications/mosaicshell.desktop"
 
 release "${base_tag}"
 install_sh --version "${base_tag}" >/dev/null || fail "fresh install exited non-zero"
-for exe in Host/MosaicShell.Host Host/MosaicShell.BrowserRelay Mosaicist/Mosaicist; do
+for exe in Host/MosaicShell.Host Host/MosaicShell.BrowserRelay; do
 	[[ -x "${app}/${exe}" ]] || fail "no ${exe} after install"
 done
 grep -qxF "Exec=\"${app}/Host/MosaicShell.Host\"" "${desktop}" || fail "menu entry does not start this install"
@@ -66,10 +67,12 @@ if command -v desktop-file-validate >/dev/null; then
 fi
 [[ -f "${home}/.local/share/icons/hicolor/256x256/apps/mosaicshell.png" ]] || fail "no icon"
 [[ $(readlink "${home}/.local/bin/mosaicshell") == "${app}/Host/MosaicShell.Host" ]] || fail "command link is wrong"
-for module in Tessera Mixdeck; do
-	[[ -f "${home}/.local/share/MosaicShell/Modules/${module}/module.json" ]] || fail "module ${module} not installed"
-done
-env -u DOTNET_ROOT "${app}/Mosaicist/Mosaicist" --help >/dev/null || fail "Mosaicist does not run on the bundled runtime"
+# The Host adds the default modules on its first start; the installer leaves them alone.
+[[ ! -e "${home}/.local/share/MosaicShell/Modules" ]] || fail "the installer added modules itself"
+# --install-package with no path exits 2 before any window opens.
+rc=0
+env -u DOTNET_ROOT HOME="${home}" "${app}/Host/MosaicShell.Host" --install-package >/dev/null 2>&1 || rc=$?
+[[ ${rc} -eq 2 ]] || fail "the Host does not run on the bundled runtime (exit ${rc})"
 pass "fresh install"
 
 install_sh --version "${base_tag}" | grep -q "already installed and up to date" || fail "repeat run did something"
@@ -91,6 +94,9 @@ if install_sh --version 3000.1.1-b1 >/dev/null 2>&1; then fail "tampered downloa
 [[ $(<"${app}/VERSION.txt") == 2999.1.1-b1 ]] || fail "tampered download changed the install"
 pass "tampered download refused"
 
+# The Host adds modules on its first start; stand in for that, then check uninstall keeps them.
+mkdir -p "${home}/.local/share/MosaicShell/Modules/Tessera"
+echo "{}" >"${home}/.local/share/MosaicShell/Modules/Tessera/module.json"
 install_sh --uninstall >/dev/null || fail "uninstall exited non-zero"
 [[ ! -e ${app} && ! -e ${desktop} && ! -e "${home}/.local/bin/mosaicshell" ]] || fail "uninstall left files"
 [[ -d "${home}/.local/share/MosaicShell/Modules/Tessera" ]] || fail "uninstall removed settings or modules"
