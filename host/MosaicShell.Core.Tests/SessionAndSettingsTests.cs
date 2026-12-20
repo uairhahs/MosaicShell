@@ -67,12 +67,12 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Uninstall_removes_module_dir_and_session_but_keeps_settings()
+        public void Remove_deletes_module_dir_and_session_but_keeps_settings()
         {
             _ = Directory.CreateDirectory(Path.Combine(AppPaths.ModulesDirectory, "Canvas"));
             ModuleSettingsStore.Save("Canvas", new CanvasSettings());
             SessionStore.Save([new TileSessionState("Canvas", 0, 0, 100, 100)]);
-            _ = ModuleUninstaller.Uninstall("Canvas").Should().BeTrue();
+            _ = ModuleUninstaller.Remove("Canvas").Should().NotBeNull();
             _ = Directory.Exists(Path.Combine(AppPaths.ModulesDirectory, "Canvas")).Should().BeFalse();
             _ = File.Exists(ModuleSettingsStore.PathFor("Canvas")).Should().BeTrue();
             _ = SessionStore.Load().Should().BeEmpty();
@@ -83,7 +83,7 @@ namespace MosaicShell.Core.Tests
         {
             _ = Directory.CreateDirectory(Path.Combine(AppPaths.ModulesDirectory, "Chrono"));
             ModuleSettingsStore.Save("Chrono", new ChronoSettings { Style = "Square", ShowSeconds = false });
-            _ = ModuleUninstaller.Uninstall("Chrono").Should().BeTrue();
+            _ = ModuleUninstaller.Remove("Chrono").Should().NotBeNull();
 
             _ = Directory.CreateDirectory(Path.Combine(AppPaths.ModulesDirectory, "Chrono"));
             ChronoSettings loaded = ModuleSettingsStore.Load("Chrono", () => new ChronoSettings());
