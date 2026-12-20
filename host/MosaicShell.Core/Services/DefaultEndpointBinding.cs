@@ -4,6 +4,11 @@ namespace MosaicShell.Core.Services
     /// Holds the current default audio endpoint and re-resolves it when it goes missing, goes stale or is marked stale.
     /// Binding once at construction breaks at log-on, when the shell starts before the default device exists or while
     /// Windows is still settling it, and again whenever the default device changes later.
+    /// <para>
+    /// Windows raises device changes on its audio callback thread, and releasing an endpoint waits for that thread. So
+    /// <see cref="MarkStale"/> never takes the lock, and a replaced endpoint is released only after the lock is let go.
+    /// Either one waiting on the other deadlocked the Host on a default-device switch.
+    /// </para>
     /// </summary>
     public sealed class DefaultEndpointBinding<T>(Func<T?> resolve, Action<T>? onBound = null, Action<T>? onUnbound = null)
         : IDisposable where T : class
@@ -13,16 +18,14 @@ namespace MosaicShell.Core.Services
         private readonly Action<T>? _onUnbound = onUnbound;
         private readonly Lock _gate = new();
         private T? _current;
-        private bool _stale = true;
+        private int _markedGeneration;
+        private int _boundGeneration = -1; // the marked generation _current was resolved at; -1 = must resolve
         private bool _disposed;
 
-        /// <summary>Forces the next use to resolve the default endpoint again.</summary>
+        /// <summary>Forces the next use to resolve the default endpoint again. Never waits, from any thread.</summary>
         public void MarkStale()
         {
-            lock (_gate)
-            {
-                _stale = true;
-            }
+            _ = Interlocked.Increment(ref _markedGeneration);
         }
 
         /// <summary>
@@ -31,38 +34,47 @@ namespace MosaicShell.Core.Services
         /// </summary>
         public TResult Run<TResult>(Func<T, TResult> operation, TResult fallback)
         {
-            lock (_gate)
+            List<T> retired = [];
+            try
             {
-                for (int attempt = 0; attempt < 2; attempt++)
+                lock (_gate)
                 {
-                    T? endpoint = Bind();
-                    if (endpoint is null)
+                    for (int attempt = 0; attempt < 2; attempt++)
                     {
-                        return fallback;
+                        T? endpoint = Bind(retired);
+                        if (endpoint is null)
+                        {
+                            return fallback;
+                        }
+
+                        try
+                        {
+                            return operation(endpoint);
+                        }
+                        catch (Exception)
+                        {
+                            _boundGeneration = -1;
+                        }
                     }
 
-                    try
-                    {
-                        return operation(endpoint);
-                    }
-                    catch (Exception)
-                    {
-                        _stale = true;
-                    }
+                    return fallback;
                 }
-
-                return fallback;
+            }
+            finally
+            {
+                Release(retired);
             }
         }
 
-        private T? Bind()
+        private T? Bind(List<T> retired)
         {
             if (_disposed)
             {
                 return null;
             }
 
-            if (!_stale && _current is not null)
+            int generation = Volatile.Read(ref _markedGeneration);
+            if (_current is not null && _boundGeneration == generation)
             {
                 return _current;
             }
@@ -77,9 +89,10 @@ namespace MosaicShell.Core.Services
                 // No usable default endpoint yet; the next use tries again.
             }
 
-            Unbind();
+            Detach(retired);
             _current = next;
-            _stale = next is null;
+            // A change marked while resolving leaves the generation behind, so the next use resolves again.
+            _boundGeneration = next is null ? -1 : generation;
             if (next is not null)
             {
                 _onBound?.Invoke(next);
@@ -88,27 +101,35 @@ namespace MosaicShell.Core.Services
             return next;
         }
 
-        private void Unbind()
+        private void Detach(List<T> retired)
         {
             if (_current is null)
             {
                 return;
             }
 
-            T old = _current;
+            retired.Add(_current);
             _current = null;
-            try
+        }
+
+        private void Release(List<T> retired)
+        {
+            foreach (T old in retired)
             {
-                _onUnbound?.Invoke(old);
-            }
-            catch (Exception)
-            {
-                // The old endpoint may already be gone.
+                try
+                {
+                    _onUnbound?.Invoke(old);
+                }
+                catch (Exception)
+                {
+                    // The old endpoint may already be gone.
+                }
             }
         }
 
         public void Dispose()
         {
+            List<T> retired = [];
             lock (_gate)
             {
                 if (_disposed)
@@ -117,8 +138,10 @@ namespace MosaicShell.Core.Services
                 }
 
                 _disposed = true;
-                Unbind();
+                Detach(retired);
             }
+
+            Release(retired);
         }
     }
 }
