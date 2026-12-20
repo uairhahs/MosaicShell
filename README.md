@@ -13,6 +13,27 @@
 
 ---
 
+## Contents
+
+- [About](#about)
+- [The Hub](#the-hub)
+- [Prerequisites](#prerequisites)
+- [Install](#install)
+  - [Setup.exe (recommended)](#setupexe-recommended)
+  - [Linux](#linux)
+  - [Portable zip (advanced)](#portable-zip-advanced)
+  - [From source (developers)](#from-source-developers)
+- [Known issues](#known-issues)
+  - [Browser media: Grout](#browser-media-grout)
+  - [YouTube Music: heart and thumbs-down](#youtube-music-heart-and-thumbs-down)
+- [Troubleshooting and logs](#troubleshooting-and-logs)
+- [Modules](#modules)
+  - [Tessera styles](#tessera-styles)
+- [Credits](#credits)
+  - [Original project](#original-project)
+- [Contributing](#contributing)
+- [License](#license)
+
 ## About
 
 MosaicShell is a desktop shell for Windows and Linux (KDE Plasma and GNOME) built from modules, with no Rainmeter and no `.rmskin`. Some modules work in the background, like Tessera's volume and media pop-ups or the Mixdeck mixer; widgets sit on the desktop. MosaicShell's window, the Hub, lists every module and widget, each with an on switch and a page of its own settings that apply as you change them.
