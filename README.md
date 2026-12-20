@@ -31,7 +31,6 @@
   - [Tessera styles](#tessera-styles)
 - [Credits](#credits)
   - [Original project](#original-project)
-- [Contributing](#contributing)
 - [License](#license)
 
 ## About
@@ -243,14 +242,6 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 ### Original project
 
 MosaicShell is a fork of [JaxCore](https://github.com/Jax-Core/JaxCore) by [@EnhancedJax](https://github.com/EnhancedJax), archived November 2024. Historical Rainmeter plugin credits: [Jax-Core](https://github.com/Jax-Core).
-
----
-
-## Contributing
-
-Issues and pull requests are welcome. If you are building a module or widget compatible with MosaicShell, open an issue to discuss integration.
-
-**Development:** [`.github/docs/`](.github/docs/) (testing, parity honesty, scaling), [`docs/architecture.md`](docs/architecture.md) (how the repo is put together), [`docs/parity/README.md`](docs/parity/README.md) (per-module MVP bars), [`docs/legacy/`](docs/legacy/) (what the Rainmeter-era modules promised).
 
 ---
 
