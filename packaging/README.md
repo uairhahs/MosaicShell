@@ -32,6 +32,29 @@ Outputs:
 
 Unlike UniGetUI's local `scripts/build.ps1` (searches Inno Setup 6 and **soft-skips** if missing), our release job **fails** if `ISCC.exe` is absent.
 
+## Microsoft Store (MSIX)
+
+The Store copy is an MSIX package built from the same stage. The Store signs what it certifies, so this is the one
+Windows build that is signed at no cost.
+
+```powershell
+.\packaging\build-setup.ps1 -Version "2026.12.20-b40" -SkipInno
+.\packaging\build-msix.ps1 -Version "2026.12.20-b40"
+```
+
+Output: `packaging/output/MosaicShell-{version}.msix`, **unsigned**. It is for upload to Partner Center only: an
+unsigned package cannot be sideloaded, so it is never attached to a GitHub release. The release workflow uploads it as
+the `msix-store-upload` workflow artifact. Needs the Windows SDK (MakeAppx).
+
+- [`msix/AppxManifest.xml`](msix/AppxManifest.xml) holds the Partner Center identity, the startup task and Grout's
+  relay alias. Registry and file writes are not virtualized (restricted capability `unvirtualizedResources`), so
+  Grout's browser registration and the data folder are the same as Setup's. Partner Center asks for a reason for that
+  capability on submission.
+- The MSIX version is `yyyy.(M*100+d).N.0` (`2026.12.20-b40` becomes `2026.1220.40.0`): four numbers of at most 65535,
+  the fourth 0 as the Store requires, and always higher than the last upload.
+- The Host knows when it runs packaged (`AppPackageInfo`): Check for updates opens the Store listing instead of
+  downloading Setup, start at sign-in uses the startup task, and browsers are pointed at the relay alias.
+
 ## Linux
 
 A per-user tarball and an install script, modeled on SyncLens's.
