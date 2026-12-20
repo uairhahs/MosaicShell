@@ -115,16 +115,14 @@ Download `MosaicShell-Portable-*.zip` (Windows), extract, and run `Host\MosaicSh
 ```powershell
 cd host
 dotnet test MosaicShell.Core.Tests
-dotnet run --project Mosaicist -- install-module Tessera
-dotnet run --project Mosaicist -- install-module Mixdeck
 dotnet run --project MosaicShell.Host
 ```
 
-The same commands work on Linux from a shell. Local Setup and Linux tarball builds: [packaging/README.md](packaging/README.md).
+The first start adds the default modules (Tessera, Mixdeck) from the repo's `Tiles/` folder; add others from the Hub's Modules page. The same commands work on Linux from a shell. Local Setup and Linux tarball builds: [packaging/README.md](packaging/README.md).
 
 See [host/README.md](host/README.md) and [`.github/docs/parity.md`](.github/docs/parity.md).
 
-**Honest MVP vs fidelity:** `tile_*_mvp` flags mean wiring, settings, and flagship behavior slices are in place, not full Jax-Core visual parity. Tessera layout is signed off (`tessera_layout_fidelity`; proofs in [`.github/res/Tessera/`](.github/res/Tessera/)). Other `*_layout_fidelity` flags stay false until in-repo screenshot proofs exist (see [`.github/docs/parity.md`](.github/docs/parity.md)). Install modules from the bundled `Tiles/{Id}/` stub via `Mosaicist install-module <id>` or the Setup post-install step.
+**Honest MVP vs fidelity:** `tile_*_mvp` flags mean wiring, settings, and flagship behavior slices are in place, not full Jax-Core visual parity. Tessera layout is signed off (`tessera_layout_fidelity`; proofs in [`.github/res/Tessera/`](.github/res/Tessera/)). Other `*_layout_fidelity` flags stay false until in-repo screenshot proofs exist (see [`.github/docs/parity.md`](.github/docs/parity.md)). The Host installs modules from the bundled `Tiles/{Id}/` stub: the defaults on its first run, others from the Hub's Modules page.
 
 ---
 

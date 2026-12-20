@@ -20,12 +20,11 @@ MosaicShell.Host (tray, Avalonia UI thread)
 
 ### Entry points
 
-| Process                            | Role                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------ |
-| `MosaicShell.Host.exe`             | Full Hub + tray + flyout IPC server (default)                            |
-| `MosaicShell.Host.exe --tray-only` | Tray + capabilities; Hub hidden until opened                             |
-| `MosaicShell.Worker.exe`           | Headless daemon; flyouts via IPC to Host                                 |
-| `Mosaicist.exe`                    | Install CLI (`install-module`, `install-package`): Core only, no Host UI |
+| Process                            | Role                                          |
+| ---------------------------------- | --------------------------------------------- |
+| `MosaicShell.Host.exe`             | Full Hub + tray + flyout IPC server (default) |
+| `MosaicShell.Host.exe --tray-only` | Tray + capabilities; Hub hidden until opened  |
+| `MosaicShell.Worker.exe`           | Headless daemon; flyouts via IPC to Host      |
 
 `CapabilityStore` persists a **list** of armed module ids; one daemon runs Tessera, Mixdeck, Slate, and any other armed capabilities together, and that's the normal mode. Whichever process starts first owns the daemon; a Host that starts second controls the Worker's daemon over IPC instead. Worker also needs Host's flyout IPC server and keeps retrying for 2 minutes, so start Host within that time after Worker. Worker has no browser media sources (Grout), so its media flyouts carry SMTC data only.
 
@@ -41,7 +40,6 @@ MosaicShell.Core            catalogs, *Spec / *Policy, services, capabilities, s
         |
 MosaicShell.Core.Tests      asserts Core; Hub parity honesty gates
 MosaicShell.Host             Avalonia hub, flyouts, tile surfaces (reads Core)
-Mosaicist                    install CLI (Core, not Host UI)
 ```
 
 **Hard rules:**
@@ -170,12 +168,11 @@ End users install via Inno Setup (`MosaicShell-Setup-*.exe`); see `packaging/REA
 
 ```text
 Host/MosaicShell.Host.exe   (self-contained win-x64)
-Mosaicist/Mosaicist.exe
 Tiles/{Id}/...
 VERSION.txt
 ```
 
-Mosaicist installs modules into `%LocalAppData%\MosaicShell\Modules` from the release `Tiles/` tree next to Host.
+The Host installs modules into `%LocalAppData%\MosaicShell\Modules` (`~/.local/share/MosaicShell/Modules` on Linux) from the release `Tiles/` tree next to it: the defaults (Tessera, Mixdeck) on its first run, any other from the Hub's Modules page.
 
 ## Roadmap
 
@@ -198,7 +195,7 @@ Phase C is post-B5 optional polish, gated by `*_layout_fidelity` flags; never fl
 | C1    | Tessera named styles beyond Fluent/Windows11/Square | YourFlyouts                                                   | Done: `tessera_layout_fidelity`; proofs in `.github/res/Tessera/`  |
 | C2    | Widget StyleCatalog skins                           | ModularClocks / ModularPlayers / ModularVisualizer / Plainext | Per-widget `*_layout_fidelity` flags                               |
 | C3    | Capability overlay polish                           | YourMixer / ValliStart / Keylaunch / MIUI-Shade / IdleStyle   | Richer Mixdeck/Inlay UX; Chord motion; Substrate tiles; Slate idle |
-| C4    | Installer / release                                 | Local `Tiles/` stubs + Host zip                               | Mosaicist copies native stub only; no `.rmskin`                    |
+| C4    | Installer / release                                 | Local `Tiles/` stubs + Host zip                               | Host copies native stub only; no `.rmskin`                         |
 
 **Non-goals:** Rainmeter plugins, the CoreShell hub, remote `iwr|iex` install paths, MagickMeter wallpaper blur, full JaxCore GitBook settings parity.
 

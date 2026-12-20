@@ -2,7 +2,7 @@
 
 **Status: deferred.** Releases ship **unsigned** by default. Signing turns on automatically when Azure secrets/vars are configured; until then CI skips sign steps and still publishes Setup.exe + portable zip.
 
-MosaicShell can sign `MosaicShell-Setup-*.exe` plus staged `MosaicShell.Host.exe` and `Mosaicist.exe` via **Azure Trusted Signing** (also branded **Artifact Signing**). Version tags stay **date-build** (`yyyy.M.d-bN`), not semver.
+MosaicShell can sign `MosaicShell-Setup-*.exe` plus the staged `MosaicShell.Host.exe` via **Azure Trusted Signing** (also branded **Artifact Signing**). Version tags stay **date-build** (`yyyy.M.d-bN`), not semver.
 
 CI: [`.github/workflows/release.yml`](../workflows/release.yml). Local packaging: [`packaging/README.md`](../../packaging/README.md).
 
@@ -91,7 +91,7 @@ Order in `release.yml`:
 2. Publish stage (`build-setup.ps1 -SkipInno`)
 3. Detect Azure + Trusted Signing config (if incomplete: skip sign steps, continue unsigned)
 4. When enabled: `azure/login` (OIDC)
-5. When enabled: sign `packaging/stage/Host/MosaicShell.Host.exe` and `packaging/stage/Mosaicist/Mosaicist.exe`
+5. When enabled: sign `packaging/stage/Host/MosaicShell.Host.exe`
 6. Compile Inno (`build-setup.ps1 -SkipPublish`)
 7. When enabled: sign `packaging/output/MosaicShell-Setup-{version}.exe` and `signtool verify`
 8. Portable zip + `gh release create` (Setup + alias + zip)
