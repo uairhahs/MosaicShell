@@ -16,7 +16,6 @@ namespace MosaicShell.Core.Tests
             "MosaicShell.Core",
             "MosaicShell.Host",
             "MosaicShell.Worker",
-            "Mosaicist",
         ];
 
         private static readonly Regex DeveloperDrivePath = new(

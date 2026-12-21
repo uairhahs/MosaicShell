@@ -1,6 +1,6 @@
 ; MosaicShell Inno Setup script (UniGetUI-style).
 ; Compile with: ISCC.exe packaging\MosaicShell.iss
-; Expects packaging\stage\ with Host\, Mosaicist\, Tiles\, VERSION.txt
+; Expects packaging\stage\ with Host\, Tiles\, VERSION.txt
 ;
 ; Versioning is date-build (yyyy.M.d-bN), not semver.
 ; AppVersion / filenames use the full tag; VersionInfoVersion is numeric PE metadata only.
@@ -58,11 +58,14 @@ Name: "startupicon"; Description: "Launch MosaicShell at logon (tray-only)"; Gro
 [Files]
 ; Application payload
 Source: "{#StageDir}\Host\*"; DestDir: "{app}\Host"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#StageDir}\Mosaicist\*"; DestDir: "{app}\Mosaicist"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\Tiles\*"; DestDir: "{app}\Tiles"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\VERSION.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 ; Deploy this Setup into the app folder for repair / reinstall (UniGetUI pattern)
 Source: "{srcexe}"; DestDir: "{app}"; DestName: "MosaicShell-Setup.exe"; Flags: external ignoreversion
+
+[InstallDelete]
+; Releases before this one shipped Mosaicist, a console installer the Host has replaced.
+Type: filesandordirs; Name: "{app}\Mosaicist"
 
 [Icons]
 Name: "{group}\MosaicShell"; Filename: "{app}\Host\{#MyAppExeName}"; WorkingDir: "{app}\Host"
@@ -70,9 +73,7 @@ Name: "{autodesktop}\MosaicShell"; Filename: "{app}\Host\{#MyAppExeName}"; Worki
 Name: "{userstartup}\MosaicShell"; Filename: "{app}\Host\{#MyAppExeName}"; Parameters: "--tray-only"; WorkingDir: "{app}\Host"; Tasks: startupicon
 
 [Run]
-; Install default modules from bundled Tiles/ (release layout)
-Filename: "{app}\Mosaicist\Mosaicist.exe"; Parameters: "install-module Tessera"; StatusMsg: "Installing Tessera..."; Flags: runhidden waituntilterminated
-Filename: "{app}\Mosaicist\Mosaicist.exe"; Parameters: "install-module Mixdeck"; StatusMsg: "Installing Mixdeck..."; Flags: runhidden waituntilterminated
+; The Host installs the default modules (Tessera, Mixdeck) itself on its first run.
 Filename: "{app}\Host\{#MyAppExeName}"; Description: "Launch MosaicShell"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]

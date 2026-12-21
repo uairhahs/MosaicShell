@@ -98,12 +98,6 @@ namespace MosaicShell.Core.Runtime
 
     public static class ModuleUninstaller
     {
-        /// <inheritdoc cref="Remove"/>
-        public static bool Uninstall(string moduleId, ITileRuntime? runtime = null, ICapabilityHost? capabilityHost = null)
-        {
-            return Remove(moduleId, runtime, capabilityHost) is not null;
-        }
-
         /// <summary>
         /// Stops and disarms an installed module, deletes its folder under <c>Modules</c> and drops it
         /// from saved sessions and the armed list. Its settings file is kept, so adding the module back

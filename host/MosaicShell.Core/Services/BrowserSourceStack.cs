@@ -36,7 +36,10 @@ namespace MosaicShell.Core.Services
         public static IBrowserMediaSource[] Create(Func<MediaSessionInfo?> session)
         {
             _ = NativeHostRegistration.Register(
-                Path.Combine(AppContext.BaseDirectory, RelayFileNameFor(isWindows: true)),
+                HostPlatform.AppPackagePolicy.RelayPathFor(
+                    HostPlatform.AppPackageInfo.Current,
+                    AppContext.BaseDirectory,
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
                 NativeHostRegistration.DefaultDataDirectory(),
                 new CurrentUserRegistry());
 

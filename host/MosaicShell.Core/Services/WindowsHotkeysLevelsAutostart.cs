@@ -197,7 +197,7 @@ namespace MosaicShell.Core.Services
 
     public sealed class WindowsAutostartService : IAutostartService
     {
-        private static string ShortcutPath =>
+        internal static string ShortcutPath =>
             Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.Startup),
                 "MosaicShell.Host.url");
@@ -208,16 +208,88 @@ namespace MosaicShell.Core.Services
         {
             if (!enabled)
             {
-                if (File.Exists(ShortcutPath))
-                {
-                    File.Delete(ShortcutPath);
-                }
-
+                DeleteShortcut();
                 return;
             }
 
             string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "MosaicShell.Host.exe");
             Install.StartupShortcutPolicy.WriteHostShortcut(ShortcutPath, exe, trayOnly: false);
+        }
+
+        internal static void DeleteShortcut()
+        {
+            if (File.Exists(ShortcutPath))
+            {
+                File.Delete(ShortcutPath);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The packaged (Store) copy starts at sign-in through the startup task its manifest declares: a Startup-folder
+    /// shortcut would name the package's versioned folder, gone after the first update. The task's API is async only, so
+    /// its state is read once in the background and kept here, and changes apply in the background too; nothing waits.
+    /// </summary>
+    public sealed class WindowsStartupTaskAutostartService : IAutostartService
+    {
+        private volatile bool _enabled;
+
+        public WindowsStartupTaskAutostartService()
+        {
+            _ = RefreshAsync();
+        }
+
+        public bool IsEnabled => _enabled;
+
+        public void SetEnabled(bool enabled)
+        {
+            _enabled = enabled;
+            _ = ApplyAsync(enabled);
+        }
+
+        private static bool IsOn(Windows.ApplicationModel.StartupTaskState state)
+        {
+            return state is Windows.ApplicationModel.StartupTaskState.Enabled
+                or Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
+        }
+
+        private async Task RefreshAsync()
+        {
+            try
+            {
+                Windows.ApplicationModel.StartupTask task =
+                    await Windows.ApplicationModel.StartupTask.GetAsync(HostPlatform.AppPackagePolicy.StartupTaskId);
+                _enabled = IsOn(task.State);
+            }
+            catch (Exception)
+            {
+                // No such task (a manifest without it): stays off.
+            }
+        }
+
+        private async Task ApplyAsync(bool enabled)
+        {
+            try
+            {
+                // A shortcut written before this rule points into an old versioned package folder.
+                WindowsAutostartService.DeleteShortcut();
+                Windows.ApplicationModel.StartupTask task =
+                    await Windows.ApplicationModel.StartupTask.GetAsync(HostPlatform.AppPackagePolicy.StartupTaskId);
+                if (enabled)
+                {
+                    // A task the user turned off in Task Manager or Settings (DisabledByUser) stays off: only they can undo it.
+                    _enabled = IsOn(await task.RequestEnableAsync());
+                }
+                else
+                {
+                    task.Disable();
+                    _enabled = false;
+                }
+            }
+            catch (Exception)
+            {
+                await RefreshAsync();
+            }
         }
     }
 }

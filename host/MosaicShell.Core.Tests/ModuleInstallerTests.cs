@@ -120,10 +120,8 @@ namespace MosaicShell.Core.Tests
             try
             {
                 _ = Directory.CreateDirectory(Path.Combine(bundle, "Host"));
-                _ = Directory.CreateDirectory(Path.Combine(bundle, "Mosaicist"));
                 _ = Directory.CreateDirectory(Path.Combine(bundle, "Tiles", "Canvas"));
                 File.WriteAllText(Path.Combine(bundle, "Host", "MosaicShell.Host.exe"), "stub");
-                File.WriteAllText(Path.Combine(bundle, "Mosaicist", "Mosaicist.exe"), "stub");
                 File.WriteAllText(
                     Path.Combine(bundle, "Tiles", "Canvas", "module.native.json"),
                                          /*lang=json,strict*/

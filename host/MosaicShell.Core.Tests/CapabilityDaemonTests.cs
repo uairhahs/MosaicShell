@@ -67,12 +67,12 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public async Task Uninstall_disarms()
+        public async Task Remove_disarms()
         {
             CapabilityDaemon daemon = CreateDaemon();
             _ = await daemon.ArmAsync("Tessera");
             _ = await daemon.DisarmAsync("Tessera");
-            _ = ModuleUninstaller.Uninstall("Tessera");
+            _ = ModuleUninstaller.Remove("Tessera");
             _ = ModuleCatalog.IsInstalled("Tessera").Should().BeFalse();
             _ = (await daemon.ArmAsync("Tessera")).Should().BeFalse();
         }

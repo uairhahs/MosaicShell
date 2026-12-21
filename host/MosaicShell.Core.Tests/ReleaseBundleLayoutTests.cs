@@ -62,6 +62,19 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public void The_solution_no_longer_builds_Mosaicist()
+        {
+            // The Host's first run adds the default modules, --install-package installs a package and the Hub does the
+            // rest, so nothing builds or ships the old console installer.
+            string host = SourceTree.HostRoot;
+
+            // A checkout that built it before keeps an untracked bin/ and obj/ there, so look for the project, not the folder.
+            _ = File.Exists(Path.Combine(host, "Mosaicist", "Mosaicist.csproj")).Should().BeFalse();
+            _ = File.ReadAllText(Path.Combine(host, "MosaicShell.sln")).Should().NotContain("Mosaicist");
+            _ = File.ReadAllText(Path.Combine(host, "MosaicShell.Host", "MosaicShell.Host.csproj")).Should().NotContain("Mosaicist");
+        }
+
+        [Fact]
         public void TryFindRoot_walks_up_from_Host_subdirectory()
         {
             string fromHost = Path.Combine(_root, "Host");
