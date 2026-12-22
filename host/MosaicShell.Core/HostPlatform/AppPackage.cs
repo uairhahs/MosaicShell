@@ -47,6 +47,9 @@ namespace MosaicShell.Core.HostPlatform
         /// <summary>Download and run the release's Setup.exe from GitHub.</summary>
         GitHubSetup,
 
+        /// <summary>Linux: the user runs the install script again; send them to its instructions.</summary>
+        InstallScript,
+
         /// <summary>The Store updates the package; send the user to its listing.</summary>
         Store,
     }
@@ -71,9 +74,14 @@ namespace MosaicShell.Core.HostPlatform
 
         public static string StoreProductPage => $"ms-windows-store://pdp/?ProductId={StoreProductId}";
 
-        public static UpdateRoute UpdateRouteFor(AppPackageInfo package)
+        /// <summary>The README's Linux section, which has the install command.</summary>
+        public const string LinuxInstallPage = "https://github.com/uairhahs/MosaicShell#linux";
+
+        public static UpdateRoute UpdateRouteFor(bool isWindows, AppPackageInfo package)
         {
-            return package.IsPackaged ? UpdateRoute.Store : UpdateRoute.GitHubSetup;
+            return package.IsPackaged ? UpdateRoute.Store
+                : isWindows ? UpdateRoute.GitHubSetup
+                : UpdateRoute.InstallScript;
         }
 
         public static AutostartRoute AutostartRouteFor(AppPackageInfo package)

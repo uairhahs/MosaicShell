@@ -99,11 +99,12 @@ namespace MosaicShell.Core.HubShell
 
         public static string UpdateHint(bool isWindows, AppPackageInfo package)
         {
-            return AppPackagePolicy.UpdateRouteFor(package) == UpdateRoute.Store
-                ? "The Microsoft Store keeps this copy up to date. Check for updates opens its Store page."
-                : isWindows
-                    ? "Checks GitHub for a newer release and installs it."
-                    : "Checks GitHub for a newer release. On Linux, install it the way you installed MosaicShell.";
+            return AppPackagePolicy.UpdateRouteFor(isWindows, package) switch
+            {
+                UpdateRoute.Store => "The Microsoft Store keeps this copy up to date. Check for updates opens its Store page.",
+                UpdateRoute.InstallScript => "Checks GitHub for a newer release and opens the install instructions. Run the install command again to update.",
+                _ => "Checks GitHub for a newer release and installs it.",
+            };
         }
     }
 }

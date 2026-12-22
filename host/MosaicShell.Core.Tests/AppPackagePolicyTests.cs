@@ -22,11 +22,18 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Only_the_unpackaged_copy_updates_itself_from_GitHub()
+        public void Only_the_unpackaged_Windows_copy_updates_itself_with_Setup()
         {
             // Running Setup from the Store copy would install a second MosaicShell beside the package.
-            _ = AppPackagePolicy.UpdateRouteFor(AppPackageInfo.Unpackaged).Should().Be(UpdateRoute.GitHubSetup);
-            _ = AppPackagePolicy.UpdateRouteFor(Packaged).Should().Be(UpdateRoute.Store);
+            _ = AppPackagePolicy.UpdateRouteFor(isWindows: true, AppPackageInfo.Unpackaged).Should().Be(UpdateRoute.GitHubSetup);
+            _ = AppPackagePolicy.UpdateRouteFor(isWindows: true, Packaged).Should().Be(UpdateRoute.Store);
+        }
+
+        [Fact]
+        public void Linux_is_never_offered_the_Windows_Setup()
+        {
+            _ = AppPackagePolicy.UpdateRouteFor(isWindows: false, AppPackageInfo.Unpackaged)
+                .Should().Be(UpdateRoute.InstallScript);
         }
 
         [Fact]
