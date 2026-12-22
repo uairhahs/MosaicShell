@@ -26,7 +26,7 @@ namespace MosaicShell.Core.Tests
             HostPlatformText windows = HostPlatformText.For(isWindows: true, xdgCurrentDesktop: null);
 
             _ = windows.About.Should().StartWith("MosaicShell is a native Windows desktop shell.");
-            _ = windows.Autostart.Should().Be("Opens in the background when you sign in to Windows.");
+            _ = windows.Autostart.Should().Be("Starts when you sign in to Windows.");
             _ = windows.AccentPlaceholder.Should().Be("Blank uses the system accent");
             _ = windows.ReservedShortcuts.Should().Be(
                 "Capture a shortcut (Ctrl/Alt/Shift/Win + key). Win+S / Win+A / Win+Q are reserved by Windows and will be replaced automatically.");
@@ -40,7 +40,7 @@ namespace MosaicShell.Core.Tests
             HostPlatformText gnome = HostPlatformText.For(isWindows: false, xdgCurrentDesktop: "GNOME");
 
             _ = gnome.About.Should().StartWith("MosaicShell is a native GNOME desktop shell.");
-            _ = gnome.Autostart.Should().Be("Opens in the background when you sign in to GNOME.");
+            _ = gnome.Autostart.Should().Be("Starts when you sign in to GNOME.");
             _ = gnome.AccentPlaceholder.Should().Be("Blank uses the system accent");
             _ = gnome.ReservedShortcut("Win+S").Should().Be("Win+S is reserved by GNOME. Pick Ctrl+Alt+Letter instead.");
             _ = gnome.ReservedShortcuts.Should().Contain("Super").And.NotContain("Windows");

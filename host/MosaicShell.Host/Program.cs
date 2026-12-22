@@ -31,6 +31,13 @@ namespace MosaicShell.Host
             DiagnosticLog.Start(
                 AppPaths.CacheDirectory,
                 DiagnosticLogLevels.Resolve(Environment.GetEnvironmentVariable(DiagnosticLogLevels.EnvironmentVariable), IsDebugBuild));
+#if WINDOWS
+            if (AppPackageInfo.Current.IsPackaged && WindowsStartupTaskAutostartService.StartedThisProcess())
+            {
+                Core.Capabilities.Platform.HostLaunchOptions.ApplyStartupTask(
+                    Core.Runtime.ModuleSettingsStore.Load("Hub", static () => new Core.Settings.HubSettings()).StartInTray);
+            }
+#endif
             HostSingleInstance? instance = HostSingleInstance.TryAcquire(AppPaths.RootDirectory);
             if (instance is null)
             {

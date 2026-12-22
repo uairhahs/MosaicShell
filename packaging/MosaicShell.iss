@@ -80,3 +80,6 @@ Filename: "{app}\Host\{#MyAppExeName}"; Description: "Launch MosaicShell"; Flags
 Type: files; Name: "{app}\MosaicShell-Setup.exe"
 Type: files; Name: "{userstartup}\MosaicShell.lnk"
 Type: files; Name: "{userstartup}\MosaicShell.url"
+; Written by the Hub's "Start MosaicShell when I sign in"
+Type: files; Name: "{userstartup}\MosaicShell.Host.lnk"
+Type: files; Name: "{userstartup}\MosaicShell.Host.url"

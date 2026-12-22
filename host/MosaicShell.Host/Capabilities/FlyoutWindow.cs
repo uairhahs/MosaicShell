@@ -351,6 +351,14 @@ namespace MosaicShell.Host.Capabilities
         /// <summary>Pointer entered or exited this flyout surface.</summary>
         public event Action? PointerHoverChanged;
 
+        /// <summary>Something in the flyout asked for the whole session to leave.</summary>
+        internal event Action? DismissRequested;
+
+        internal void RequestDismiss()
+        {
+            DismissRequested?.Invoke();
+        }
+
         public bool IsFlyoutHovered { get; private set; }
 
         /// <summary>The pointer is on the flyout's Dismiss link, which sits outside this window; it holds the flyout up as hover does.</summary>
@@ -572,6 +580,14 @@ namespace MosaicShell.Host.Capabilities
             if (TesseraFlyoutAnimationPolicy.MotionAnimatingMustClearOnSupersede)
             {
                 _motionAnimating = false;
+            }
+
+            // A cancelled exit never reaches its own cleanup. Left as it was, the flyout stayed in Exiting while it was
+            // showing: every later change rebuilt it, and the next dismiss hid it without the exit animation.
+            _exitAnimating = false;
+            if (wasShowing)
+            {
+                SetPhase(TesseraFlyoutPhase.Shown);
             }
 
             Win32WindowChrome.ClearWindowRegion(this);

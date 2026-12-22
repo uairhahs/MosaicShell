@@ -71,6 +71,11 @@ namespace MosaicShell.Core.Services
             return _smtc.SeekAsync(positionSeconds);
         }
 
+        public Task OpenAppAsync()
+        {
+            return _smtc.OpenAppAsync();
+        }
+
         public async Task ToggleShuffleAsync()
         {
             await _smtc.ToggleShuffleAsync();

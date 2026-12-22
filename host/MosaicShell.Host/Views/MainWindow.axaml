@@ -714,6 +714,11 @@
                 <TextBlock Classes="sectionHint" Margin="0" Text="{x:Static vm:PlatformTexts.Autostart}" />
               </StackPanel>
 
+              <StackPanel Spacing="4" Margin="24,0,0,0" IsEnabled="{Binding AutostartEnabled}">
+                <ToggleSwitch Content="{Binding StartInTrayText.Label}" IsChecked="{Binding StartInTray}" />
+                <TextBlock Classes="sectionHint" Margin="0" TextWrapping="Wrap" Text="{Binding StartInTrayText.Consequence}" />
+              </StackPanel>
+
               <StackPanel Spacing="4">
                 <ToggleSwitch Content="Reduce motion when my system does"
                               IsChecked="{Binding FollowSystemReducedMotion}" />
@@ -735,6 +740,11 @@
                 <Button Content="Check for updates" Command="{Binding CheckUpdatesCommand}" />
                 <TextBlock Text="{Binding UpdateStatus}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
                            TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding OffersUpdateCheckAtStart}">
+                <ToggleSwitch Content="Check when MosaicShell starts" IsChecked="{Binding CheckForUpdatesAtStart}" />
+                <TextBlock Classes="sectionHint" Margin="0" TextWrapping="Wrap"
+                           Text="Asks GitHub once at each start and shows a banner on Home when there is a newer release. Nothing is downloaded until you choose to install it." />
               </StackPanel>
             </StackPanel>
 

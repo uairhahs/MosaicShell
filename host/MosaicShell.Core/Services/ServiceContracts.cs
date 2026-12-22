@@ -66,6 +66,9 @@ namespace MosaicShell.Core.Services
         Task ToggleLikeAsync(bool wantLiked);
         /// <summary>Dislike or clear dislike (YouTube Music / like-dislike players only).</summary>
         Task ToggleDislikeAsync(bool wantDisliked);
+
+        /// <summary>Brings the app that is playing to the front; nothing when it cannot be found.</summary>
+        Task OpenAppAsync();
     }
 
     /// <summary>
@@ -120,7 +123,12 @@ namespace MosaicShell.Core.Services
     public interface IAutostartService
     {
         bool IsEnabled { get; }
-        void SetEnabled(bool enabled);
+
+        /// <summary>
+        /// Starts MosaicShell at sign-in, or stops doing so. <paramref name="inTray"/> starts it with the Hub window
+        /// closed (<see cref="Settings.HubSettings.StartInTray"/>).
+        /// </summary>
+        void SetEnabled(bool enabled, bool inTray);
     }
 
     /// <summary>Composition root for OS services used by tiles and hub.</summary>
@@ -277,7 +285,8 @@ namespace MosaicShell.Core.Services
 
             // One pactl subscription serves per-app audio and the output devices; disposing it twice is harmless.
             Linux.PulseAppAudioService streams = new();
-            Mpris.MprisMediaSessionService mpris = new(new Linux.DBusMprisBus(), new Mpris.MprisArtSource());
+            Mpris.MprisMediaSessionService mpris = new(new Linux.DBusMprisBus(), new Mpris.MprisArtSource(),
+                windows: Xdg.XdgCurrentDesktop.IsPlasma(desktop) ? new Linux.KWinAppWindowActivator() : null);
             IMediaSessionService media;
             List<IDisposable> companions = [];
             if (browserSources)

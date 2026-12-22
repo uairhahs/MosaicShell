@@ -550,12 +550,34 @@ namespace MosaicShell.Host.ViewModels
         private void ToggleAutostart()
         {
             AutostartEnabled = !AutostartEnabled;
-            _services.Autostart.SetEnabled(AutostartEnabled);
+            _services.Autostart.SetEnabled(AutostartEnabled, StartInTray);
             Hub.AutostartHost = AutostartEnabled;
             ModuleSettingsStore.Save("Hub", Hub);
             StatusMessage = AutostartEnabled
                 ? "MosaicShell will start when you sign in."
                 : "MosaicShell will not start when you sign in.";
+        }
+
+        /// <summary>The Settings switch: whether a start at sign-in leaves this window closed.</summary>
+        public bool StartInTray
+        {
+            get => Hub.StartInTray;
+            set
+            {
+                if (Hub.StartInTray == value)
+                {
+                    return;
+                }
+
+                Hub.StartInTray = value;
+                ModuleSettingsStore.Save("Hub", Hub);
+                if (AutostartEnabled)
+                {
+                    _services.Autostart.SetEnabled(true, value);
+                }
+
+                OnPropertyChanged();
+            }
         }
 
         [RelayCommand]
@@ -616,8 +638,7 @@ namespace MosaicShell.Host.ViewModels
         [RelayCommand]
         private async Task CheckUpdatesAsync()
         {
-            Core.HostPlatform.UpdateRoute route = Core.HostPlatform.AppPackagePolicy.UpdateRouteFor(
-                OperatingSystem.IsWindows(), Core.HostPlatform.AppPackageInfo.Current);
+            Core.HostPlatform.UpdateRoute route = CurrentUpdateRoute;
             if (route == Core.HostPlatform.UpdateRoute.Store)
             {
                 // Setup from GitHub would install a second MosaicShell beside the Store package.

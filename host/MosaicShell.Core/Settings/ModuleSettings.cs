@@ -151,6 +151,15 @@ namespace MosaicShell.Core.Settings
     public sealed class HubSettings
     {
         public bool AutostartHost { get; set; }
+
+        /// <summary>When true, a start at sign-in leaves the Hub window closed.</summary>
+        public bool StartInTray { get; set; }
+
+        /// <summary>
+        /// When true, each start asks GitHub once whether there is a newer release (<see cref="Update.StartupUpdateCheckPolicy"/>).
+        /// </summary>
+        public bool CheckForUpdatesAtStart { get; set; } = true;
+
         /// <summary>When true, window close hides to tray; when false, close exits the host.</summary>
         public bool CloseMinimizesToTray { get; set; } = true;
 

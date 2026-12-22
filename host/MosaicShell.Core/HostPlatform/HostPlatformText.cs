@@ -43,7 +43,7 @@ namespace MosaicShell.Core.HostPlatform
             return new HostPlatformText(
                 os,
                 $"MosaicShell is a native {os} desktop shell. Add modules for pop-ups, launchers, clocks and overlays, and turn them on: they keep working in the background while MosaicShell runs, with this window closed.",
-                $"Opens in the background when you sign in to {os}.",
+                $"Starts when you sign in to {os}.",
                 "Blank uses the system accent",
                 isWindows
                     ? "Capture a shortcut (Ctrl/Alt/Shift/Win + key). Win+S / Win+A / Win+Q are reserved by Windows and will be replaced automatically."

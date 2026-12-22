@@ -51,6 +51,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         }
 
         public static void RegisterMedia(
+            TesseraFlyoutViewModel vm,
             Border art,
             TextBlock title,
             TextBlock artist,
@@ -66,6 +67,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 return;
             }
 
+            TesseraOpenApp.OnClick(vm, art, title, artist);
             Current.MediaArt = art;
             Current.MediaTitle = title;
             Current.MediaArtist = artist;
@@ -77,13 +79,14 @@ namespace MosaicShell.Host.Tiles.Tessera
             Current.DislikeIcon = dislike;
         }
 
-        public static void RegisterPlainTextMedia(TextBlock titleState, TextBlock artist, TextBlock progressLine)
+        public static void RegisterPlainTextMedia(TesseraFlyoutViewModel vm, TextBlock titleState, TextBlock artist, TextBlock progressLine)
         {
             if (Current is null)
             {
                 return;
             }
 
+            TesseraOpenApp.OnClick(vm, art: null, titleState, artist);
             Current.PlainTextMedia = true;
             Current.MediaTitle = titleState;
             Current.MediaArtist = artist;

@@ -85,7 +85,8 @@ switches are in MosaicShell's top bar menu.
 3. Launch MosaicShell from the Start Menu. Its first start turns on the default modules (Tessera, Mixdeck) and shows
    them on one screen; see [The Hub](#the-hub).
 
-**Check for updates** (Settings, Updates) downloads the latest Setup and runs a silent upgrade.
+**Check for updates** (Settings, Updates) downloads the latest Setup and runs a silent upgrade. MosaicShell also looks for
+a newer release when it starts and shows a banner on Home; **Check when MosaicShell starts** turns that off.
 
 Release tags use date-build (`yyyy.M.d-bN`, e.g. `2026.8.23-b1`), not semver.
 
@@ -125,7 +126,8 @@ What to expect on Linux:
 - **Updates:** run the install command again. **Check for updates** in the Hub's Settings tells you when there is a newer
   release and opens these instructions; it does not install it for you.
 - **Start at login:** **Start MosaicShell when I sign in** in the Hub's Settings writes an entry to
-  `~/.config/autostart`, as it adds a Startup shortcut on Windows.
+  `~/.config/autostart`, as it adds a Startup shortcut on Windows. **Start minimized to the tray** below it
+  keeps the Hub window closed at sign-in.
 
 ### Portable zip (advanced)
 

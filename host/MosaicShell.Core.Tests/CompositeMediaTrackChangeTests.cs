@@ -147,6 +147,11 @@ namespace MosaicShell.Core.Tests
                 return Task.CompletedTask;
             }
 
+            public Task OpenAppAsync()
+            {
+                return Task.CompletedTask;
+            }
+
             public Task ToggleLikeAsync(bool wantLiked)
             {
                 return Task.CompletedTask;

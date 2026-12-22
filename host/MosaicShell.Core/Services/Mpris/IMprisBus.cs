@@ -35,6 +35,9 @@ namespace MosaicShell.Core.Services.Mpris
         Task SeekByAsync(string busName, long offsetMicros);
         Task SetShuffleAsync(string busName, bool shuffle);
         Task SetLoopStatusAsync(string busName, string loopStatus);
+
+        /// <summary>Asks the player to show itself (<c>Raise</c>); a browser integration also switches to the playing tab.</summary>
+        Task RaiseAsync(string busName);
     }
 
     /// <summary>Album art by <c>mpris:artUrl</c>.</summary>

@@ -36,6 +36,9 @@ namespace MosaicShell.Core.Services.Mpris
 
         public bool CanSeek { get; init; }
 
+        /// <summary>Whether the player answers <c>Raise</c>.</summary>
+        public bool CanRaise { get; init; }
+
         /// <summary>Process that owns the bus name, when the bus would say.</summary>
         public int? OwnerPid { get; init; }
 

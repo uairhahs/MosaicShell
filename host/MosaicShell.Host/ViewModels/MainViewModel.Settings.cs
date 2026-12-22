@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.Input;
 using MosaicShell.Core;
 using MosaicShell.Core.HubShell;
 using MosaicShell.Core.Services;
+using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Update;
 
 namespace MosaicShell.Host.ViewModels
 {
@@ -15,6 +17,56 @@ namespace MosaicShell.Host.ViewModels
         public CloseChoice KeepRunningChoice => HubSettingsLayout.CloseChoices(_services.Features)[0];
 
         public CloseChoice QuitChoice => HubSettingsLayout.CloseChoices(_services.Features)[1];
+
+        public StartInTrayText StartInTrayText => HubSettingsLayout.StartInTray(_services.Features);
+
+        /// <summary>The Settings switch: whether a start looks for a newer release.</summary>
+        public bool CheckForUpdatesAtStart
+        {
+            get => Hub.CheckForUpdatesAtStart;
+            set
+            {
+                if (Hub.CheckForUpdatesAtStart == value)
+                {
+                    return;
+                }
+
+                Hub.CheckForUpdatesAtStart = value;
+                ModuleSettingsStore.Save("Hub", Hub);
+                OnPropertyChanged();
+            }
+        }
+
+        public bool OffersUpdateCheckAtStart => StartupUpdateCheckPolicy.IsOffered(CurrentUpdateRoute);
+
+        /// <summary>The start's own check, when the switch is on and this copy updates from GitHub.</summary>
+        public async Task CheckForUpdatesAtStartAsync()
+        {
+            if (!StartupUpdateCheckPolicy.Runs(CheckForUpdatesAtStart, CurrentUpdateRoute, HostBuildLabel))
+            {
+                return;
+            }
+
+            using HttpClient http = new() { Timeout = TimeSpan.FromSeconds(30) };
+            await AnnounceUpdateAsync(http);
+        }
+
+        /// <summary>
+        /// Shows Home's banner when there is a newer release, and says nothing otherwise: nobody asked, so being up to date
+        /// or offline is not news.
+        /// </summary>
+        internal async Task AnnounceUpdateAsync(HttpClient http)
+        {
+            UpdateCheckResult result = await UpdateChecker.CheckGitHubAsync(http, currentVersion: HostBuildLabel);
+            if (result.UpdateAvailable)
+            {
+                UpdateStatus = result.Summary;
+                UpdateBanner = HubBanner.UpdateReady(result.LatestVersion ?? "");
+            }
+        }
+
+        private static Core.HostPlatform.UpdateRoute CurrentUpdateRoute => Core.HostPlatform.AppPackagePolicy.UpdateRouteFor(
+            OperatingSystem.IsWindows(), Core.HostPlatform.AppPackageInfo.Current);
 
         public string UpdateHint => HubSettingsLayout.UpdateHint(OperatingSystem.IsWindows(), Core.HostPlatform.AppPackageInfo.Current);
 

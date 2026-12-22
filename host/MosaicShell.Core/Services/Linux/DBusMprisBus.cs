@@ -233,6 +233,11 @@ namespace MosaicShell.Core.Services.Linux
             return PlayerCallAsync(busName, "Seek", "x", (ref w) => w.WriteInt64(offsetMicros));
         }
 
+        public Task RaiseAsync(string busName)
+        {
+            return CallAsync(busName, MprisPolicy.ObjectPath, MprisPolicy.RootInterface, "Raise", null, null, static (_, _) => true);
+        }
+
         public Task SetShuffleAsync(string busName, bool shuffle)
         {
             return SetPropertyAsync(busName, "Shuffle", (ref w) => w.WriteVariantBool(shuffle));

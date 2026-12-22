@@ -113,7 +113,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             TextBlock prog = TesseraChrome.Mono(
                 $"{FormatTime(vm.MediaPositionSeconds)} {TesseraChrome.SlashFill(vm.MediaProgress, 16)} {FormatTime(vm.MediaDurationSeconds)}",
                 12);
-            TesseraLiveAmbient.RegisterPlainTextMedia(title, artist, prog);
+            TesseraLiveAmbient.RegisterPlainTextMedia(vm, title, artist, prog);
             // Narrower than the card's own top width (340, minus 32 of content padding) on
             // purpose: the card's right edge is a slant, not a straight edge, and this row's
             // actual clearance depends on its vertical position within it. The extra margin here
