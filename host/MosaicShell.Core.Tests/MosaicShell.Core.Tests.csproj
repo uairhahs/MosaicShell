@@ -28,7 +28,6 @@
 
   <!-- Portable (non-Windows) build: these tests exercise the Windows service implementations. -->
   <ItemGroup Condition="'$(MosaicPortable)' == 'true'">
-    <Compile Remove="WindowsAudioEndpointPolicyTests.cs" />
     <Compile Remove="WindowsHotkeyServiceTests.cs" />
     <Compile Remove="WindowsLockKeysServiceTests.cs" />
   </ItemGroup>

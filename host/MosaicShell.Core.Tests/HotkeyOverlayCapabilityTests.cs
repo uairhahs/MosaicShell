@@ -7,8 +7,23 @@ using MosaicShell.Core.Settings;
 
 namespace MosaicShell.Core.Tests
 {
-    public class HotkeyOverlayCapabilityTests
+    public sealed class HotkeyOverlayCapabilityTests : IDisposable
     {
+        private readonly string _root;
+
+        public HotkeyOverlayCapabilityTests()
+        {
+            _root = Path.Combine(Path.GetTempPath(), "MosaicHotkeyOverlay_" + Guid.NewGuid().ToString("N"));
+            AppPaths.SetRootOverride(_root);
+            AppPaths.EnsureLayout();
+        }
+
+        public void Dispose()
+        {
+            AppPaths.ClearRootOverride();
+            try { Directory.Delete(_root, true); } catch { /* ignore */ }
+        }
+
         [Theory]
         [InlineData("Inlay")]
         [InlineData("Chord")]

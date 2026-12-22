@@ -5,8 +5,23 @@ using MosaicShell.Core.Settings;
 
 namespace MosaicShell.Core.Tests
 {
-    public class OverlayBehaviorTests
+    public sealed class OverlayBehaviorTests : IDisposable
     {
+        private readonly string _root;
+
+        public OverlayBehaviorTests()
+        {
+            _root = Path.Combine(Path.GetTempPath(), "MosaicOverlayBehavior_" + Guid.NewGuid().ToString("N"));
+            AppPaths.SetRootOverride(_root);
+            AppPaths.EnsureLayout();
+        }
+
+        public void Dispose()
+        {
+            AppPaths.ClearRootOverride();
+            try { Directory.Delete(_root, true); } catch { /* ignore */ }
+        }
+
         [Fact]
         public void Inlay_catalog_search_finds_builtins_and_pins()
         {
@@ -50,17 +65,9 @@ namespace MosaicShell.Core.Tests
         {
             ModuleSettingsStore.Save("Mixdeck", new MixdeckSettings { CloseOnEscape = false });
             ModuleSettingsStore.Save("Inlay", new InlaySettings { CloseOnEscape = false });
-            try
-            {
-                _ = ModuleOverlaySettings.CloseOnEscape("Mixdeck").Should().BeFalse();
-                _ = ModuleOverlaySettings.CloseOnEscape("Inlay").Should().BeFalse();
-                _ = ModuleOverlaySettings.CloseOnEscape("Chord").Should().BeTrue();
-            }
-            finally
-            {
-                ModuleSettingsStore.Save("Mixdeck", new MixdeckSettings());
-                ModuleSettingsStore.Save("Inlay", new InlaySettings());
-            }
+            _ = ModuleOverlaySettings.CloseOnEscape("Mixdeck").Should().BeFalse();
+            _ = ModuleOverlaySettings.CloseOnEscape("Inlay").Should().BeFalse();
+            _ = ModuleOverlaySettings.CloseOnEscape("Chord").Should().BeTrue();
         }
     }
 }
