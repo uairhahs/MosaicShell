@@ -330,6 +330,11 @@ namespace MosaicShell.DeadCode
                     if (m.GetAttributes().Any(static a => a.AttributeClass?.Name is "ModuleInitializerAttribute" or "UnmanagedCallersOnlyAttribute"))
                     {
                         node.Root = true;
+                        if (isTest)
+                        {
+                            // The runtime calls it when the test assembly loads; no test has to reach it.
+                            _ = _forcedRoots.Add(id);
+                        }
                     }
 
                     if (IsTestAttribute(m))

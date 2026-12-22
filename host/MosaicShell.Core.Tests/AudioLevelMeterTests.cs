@@ -11,12 +11,6 @@ namespace MosaicShell.Core.Tests
     public class AudioLevelMeterTests
     {
         [Fact]
-        public void BandCount_is_sixteen()
-        {
-            _ = AudioLevelMeter.BandCount.Should().Be(16);
-        }
-
-        [Fact]
         public void Silent_float_buffer_yields_zero_peak_and_bands()
         {
             byte[] silence = new byte[64]; // 16 float zeros

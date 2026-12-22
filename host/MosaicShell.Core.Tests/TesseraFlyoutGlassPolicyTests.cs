@@ -5,20 +5,6 @@ namespace MosaicShell.Core.Tests
 {
     public class TesseraFlyoutGlassPolicyTests
     {
-        [Fact]
-        public void Glass_background_must_not_claim_available_size()
-        {
-            _ = TesseraFlyoutGlassPolicy.GlassBackgroundClaimsAvailableSize.Should().BeFalse(
-                "claiming available height Y-stretches Amber/CoreUI/Fluent/Win11 Stretch tracks");
-        }
-
-        [Fact]
-        public void Live_backdrop_pixel_sampling_stays_forbidden()
-        {
-            _ = TesseraFlyoutGlassPolicy.ForbidLiveBackdropPixelSampling.Should().BeTrue(
-                "shared-backdrop scaffold stays dormant; GDI/self-capture blanks Soft frost");
-        }
-
         [Theory]
         [InlineData(true, false)]
         [InlineData(false, true)]

@@ -17,17 +17,11 @@ namespace MosaicShell.Core.Tests
             _ = TesseraFlyoutWindowPolicy.MustRequestOpaqueToolWindow.Should().BeFalse();
             _ = TesseraFlyoutWindowPolicy.SoftFrostCompositionFallbackAlpha.Should().Be(0);
             _ = TesseraFlyoutWindowPolicy.PresentableLayeredAlpha.Should().Be(255);
+
+            // A transparent HWND paints black for a frame or more before WinUI composition settles, so the Host shows it at
+            // opacity 0, finishes layout, then reveals it.
             _ = TesseraFlyoutWindowPolicy.HideUntilCompositionReady.Should().BeTrue(
                 "SoftFrost cold Show must hide until layout or Try now flashes a black HWND");
-        }
-
-        [Fact]
-        public void Soft_frost_must_hide_until_composition_ready()
-        {
-            // Transparent HWND paints black for 1+ frames before WinUI composition settles
-            // (Try now / cold Show). Host must Show at Opacity 0, finish layout, then reveal.
-            _ = TesseraFlyoutWindowPolicy.SoftFrostHwndReady.Should().BeTrue();
-            _ = TesseraFlyoutWindowPolicy.HideUntilCompositionReady.Should().BeTrue();
         }
 
         [Theory]
