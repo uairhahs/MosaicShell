@@ -170,6 +170,12 @@ namespace MosaicShell.Host.Tiles.Tessera
             return Services.Media.PreviousAsync();
         }
 
+        /// <summary>Brings the playing app to the front.</summary>
+        public Task OpenAppAsync()
+        {
+            return Services.Media.OpenAppAsync();
+        }
+
         public Task SeekAsync(double seconds)
         {
             return Services.Media.SeekAsync(seconds);

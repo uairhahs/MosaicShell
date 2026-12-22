@@ -58,7 +58,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             transport.Margin = new Thickness(0, 6, 0, 0);
             (StackPanel? scrubCol, TesseraTrack? scrub, TextBlock? pos, TextBlock? dur) = ScrubberStacked(vm, mediaW - 80);
             scrubCol.Margin = new Thickness(28, 4, 28, 10);
-            TesseraLiveAmbient.RegisterMedia(art, title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
 
             return new Border
             {
@@ -152,7 +152,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 transport.Children.Add(kid);
             }
 
-            TesseraLiveAmbient.RegisterMedia(art, title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
             return new Border
             {
                 Name = "TesseraMediaRoot",
@@ -204,7 +204,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
 
             (StackPanel? scrub, TesseraTrack? track, TextBlock? pos, TextBlock? dur) = ScrubberStacked(vm, 260);
-            TesseraLiveAmbient.RegisterMedia(art, title, artist, track, pos, dur, playIcon, likeIcon, dislikeIcon);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, track, pos, dur, playIcon, likeIcon, dislikeIcon);
             Grid top = new() { ColumnDefinitions = [with("*,Auto")] };
             StackPanel left = new()
             {
@@ -243,7 +243,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             time.Name = "TesseraMediaPos";
             Control heart = GlyphBtn(MaterialIconKind.Heart, () => { });
             heart.HorizontalAlignment = HorizontalAlignment.Left;
-            TesseraLiveAmbient.RegisterMedia(art, title, artist, null, time, null, null);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, null, time, null, null);
             StackPanel body = new()
             {
                 Orientation = Orientation.Horizontal,
@@ -282,7 +282,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             Control prev = GlyphBtn(MaterialIconKind.SkipPrevious, () => _ = vm.PreviousAsync(), size: 32);
             Control play = GlyphBtn(playIcon, () => _ = vm.PlayPauseAsync(playIcon), size: 32, playStyle: true);
             Control next = GlyphBtn(MaterialIconKind.SkipNext, () => _ = vm.NextAsync(), size: 32);
-            TesseraLiveAmbient.RegisterMedia(art, title, artist, null, null, null, playIcon);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, null, null, null, playIcon);
             StackPanel body = new()
             {
                 Orientation = Orientation.Horizontal,
@@ -343,7 +343,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 shuffleRepeat: false,
                 spacing: stacked ? 16 : 20,
                 btnSize: transportBtn);
-            TesseraLiveAmbient.RegisterMedia(art, title, artist, null, null, null, playIcon);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, null, null, null, playIcon);
 
             Control body;
             if (stacked)
@@ -440,7 +440,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             row.Children.Add(art);
             row.Children.Add(textCol);
 
-            TesseraLiveAmbient.RegisterMedia(art, title, artist, null, time, null, null);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, null, time, null, null);
             return TesseraChrome.CoreUiTile(row, h: height, pad: new Thickness(pad));
         }
 
@@ -501,6 +501,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             topIconKids.Add(GlyphBtn(repeatIcon, () => _ = vm.ToggleRepeatAsync(repeatIcon), size: 24));
             topIconKids.Add(GlyphBtn(shuffleIcon, () => _ = vm.ToggleShuffleAsync(shuffleIcon), size: 24));
             TesseraLiveAmbient.RegisterMedia(
+                vm,
                 new Border { Name = "TesseraMediaArt", Width = 1, Height = 1, IsVisible = false },
                 title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
 

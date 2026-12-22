@@ -18,3 +18,12 @@ GetWindowText
 GetWindowTextLength
 IsWindowVisible
 IUIAutomation2
+IsIconic
+ShowWindow
+SetForegroundWindow
+GetWindowThreadProcessId
+SHGetPropertyStoreForWindow
+IPropertyStore
+PropVariantToString
+PropVariantClear
+PKEY_AppUserModel_ID
