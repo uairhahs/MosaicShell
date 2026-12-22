@@ -72,6 +72,17 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public void Starting_out_of_the_way_names_the_place_the_desktop_has()
+        {
+            _ = HubSettingsLayout.StartInTray(Windows).Should().Be(new StartInTrayText(
+                "Start minimized to the tray", "At sign-in, this window stays closed. Open it from the tray icon."));
+            _ = HubSettingsLayout.StartInTray(Gnome).Should().Be(new StartInTrayText(
+                "Start minimized to the top bar", "At sign-in, this window stays closed. Open it from the MosaicShell icon in the top bar."));
+            _ = HubSettingsLayout.StartInTray(DesktopFeatures.Resolve(false, "Hyprland")).Should().Be(new StartInTrayText(
+                "Start in the background", "At sign-in, this window stays closed. Open MosaicShell from your apps to see it."));
+        }
+
+        [Fact]
         public void GNOMEs_tray_is_MosaicShells_icon_in_the_top_bar()
         {
             _ = Gnome.Has(DesktopFeature.Tray).Should().BeTrue();

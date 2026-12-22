@@ -197,31 +197,53 @@ namespace MosaicShell.Core.Services
 
     public sealed class WindowsAutostartService : IAutostartService
     {
-        internal static string ShortcutPath =>
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-                "MosaicShell.Host.url");
+        private static string ShortcutPath => InStartupFolder("MosaicShell.Host.lnk");
 
-        public bool IsEnabled => File.Exists(ShortcutPath);
+        /// <summary>What earlier releases wrote. A .url cannot pass arguments, so it is replaced on the next change.</summary>
+        private static string LegacyShortcutPath => InStartupFolder("MosaicShell.Host.url");
 
-        public void SetEnabled(bool enabled)
+        public bool IsEnabled => File.Exists(ShortcutPath) || File.Exists(LegacyShortcutPath);
+
+        public void SetEnabled(bool enabled, bool inTray)
         {
-            if (!enabled)
+            if (enabled)
             {
-                DeleteShortcut();
-                return;
+                string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "MosaicShell.Host.exe");
+                WriteShortcut(ShortcutPath, exe, inTray);
+                File.Delete(LegacyShortcutPath);
             }
-
-            string exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "MosaicShell.Host.exe");
-            Install.StartupShortcutPolicy.WriteHostShortcut(ShortcutPath, exe, trayOnly: false);
+            else
+            {
+                DeleteShortcuts();
+            }
         }
 
-        internal static void DeleteShortcut()
+        internal static void WriteShortcut(string shortcutPath, string exe, bool inTray)
         {
-            if (File.Exists(ShortcutPath))
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(shortcutPath)!);
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!)!;
+            dynamic link = shell.CreateShortcut(shortcutPath);
+            link.TargetPath = exe;
+            link.Arguments = inTray ? Capabilities.Platform.HostLaunchOptions.TrayOnlyFlag : "";
+            link.WorkingDirectory = Path.GetDirectoryName(exe);
+            link.Save();
+        }
+
+        internal static void DeleteShortcuts()
+        {
+            foreach (string path in new[] { ShortcutPath, LegacyShortcutPath })
             {
-                File.Delete(ShortcutPath);
+                // File.Delete throws when the Startup folder itself is missing.
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
             }
+        }
+
+        private static string InStartupFolder(string fileName)
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), fileName);
         }
     }
 
@@ -241,7 +263,26 @@ namespace MosaicShell.Core.Services
 
         public bool IsEnabled => _enabled;
 
-        public void SetEnabled(bool enabled)
+        /// <summary>
+        /// Whether the startup task started this process. It passes no arguments, so the Host asks here and then reads the
+        /// saved <see cref="Settings.HubSettings.StartInTray"/>. Only valid in a packaged process.
+        /// </summary>
+        public static bool StartedThisProcess()
+        {
+            try
+            {
+                return Windows.ApplicationModel.AppInstance.GetActivatedEventArgs()?.Kind
+                    == Windows.ApplicationModel.Activation.ActivationKind.StartupTask;
+            }
+            catch (Exception)
+            {
+                // Unknown activation: start as from the Start menu, with the Hub showing.
+                return false;
+            }
+        }
+
+        /// <summary><paramref name="inTray"/> is not used: the task cannot carry it (<see cref="StartedThisProcess"/>).</summary>
+        public void SetEnabled(bool enabled, bool inTray)
         {
             _enabled = enabled;
             _ = ApplyAsync(enabled);
@@ -272,7 +313,7 @@ namespace MosaicShell.Core.Services
             try
             {
                 // A shortcut written before this rule points into an old versioned package folder.
-                WindowsAutostartService.DeleteShortcut();
+                WindowsAutostartService.DeleteShortcuts();
                 Windows.ApplicationModel.StartupTask task =
                     await Windows.ApplicationModel.StartupTask.GetAsync(HostPlatform.AppPackagePolicy.StartupTaskId);
                 if (enabled)

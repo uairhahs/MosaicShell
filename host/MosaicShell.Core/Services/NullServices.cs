@@ -91,7 +91,7 @@ namespace MosaicShell.Core.Services
     public sealed class NullAutostartService : IAutostartService
     {
         public bool IsEnabled => false;
-        public void SetEnabled(bool enabled) { }
+        public void SetEnabled(bool enabled, bool inTray) { }
     }
 
     public sealed class NullNativeOsdSuppressor : INativeOsdSuppressor

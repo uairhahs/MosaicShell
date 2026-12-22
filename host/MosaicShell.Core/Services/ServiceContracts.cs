@@ -120,7 +120,12 @@ namespace MosaicShell.Core.Services
     public interface IAutostartService
     {
         bool IsEnabled { get; }
-        void SetEnabled(bool enabled);
+
+        /// <summary>
+        /// Starts MosaicShell at sign-in, or stops doing so. <paramref name="inTray"/> starts it with the Hub window
+        /// closed (<see cref="Settings.HubSettings.StartInTray"/>).
+        /// </summary>
+        void SetEnabled(bool enabled, bool inTray);
     }
 
     /// <summary>Composition root for OS services used by tiles and hub.</summary>

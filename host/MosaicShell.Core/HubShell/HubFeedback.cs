@@ -42,6 +42,9 @@ namespace MosaicShell.Core.HubShell
     /// <summary>One choice for what closing the Hub window does.</summary>
     public sealed record CloseChoice(bool KeepsRunning, string Label, string Consequence);
 
+    /// <summary>The start-minimized switch: its label and what it does.</summary>
+    public sealed record StartInTrayText(string Label, string Consequence);
+
     /// <summary>
     /// The Settings page: its sections in order, which start folded, and texts that differ by desktop. "When I close this
     /// window" is a real choice of two, each saying what happens, and never promises a tray the desktop does not have.
@@ -61,6 +64,16 @@ namespace MosaicShell.Core.HubShell
                     ? new CloseChoice(true, "Keep running in the top bar", "Closing hides this window. Open it again from the MosaicShell icon in the top bar.")
                     : new CloseChoice(true, "Keep running in the tray", "Closing hides this window. Open it again from the tray icon.");
             return [keep, new CloseChoice(false, "Quit MosaicShell", "Closing this window stops every module.")];
+        }
+
+        /// <summary>The switch that keeps the window closed at sign-in, naming the place this desktop has for it.</summary>
+        public static StartInTrayText StartInTray(DesktopFeatures features)
+        {
+            return !features.Has(DesktopFeature.Tray)
+                ? new StartInTrayText("Start in the background", "At sign-in, this window stays closed. Open MosaicShell from your apps to see it.")
+                : features.TrayIsTopBar
+                    ? new StartInTrayText("Start minimized to the top bar", "At sign-in, this window stays closed. Open it from the MosaicShell icon in the top bar.")
+                    : new StartInTrayText("Start minimized to the tray", "At sign-in, this window stays closed. Open it from the tray icon.");
         }
 
         /// <summary>Where to get Grout, MosaicShell's browser extension (the README links the same listing).</summary>

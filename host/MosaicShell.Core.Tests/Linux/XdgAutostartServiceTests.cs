@@ -32,19 +32,31 @@ namespace MosaicShell.Core.Tests.Linux
         {
             XdgAutostartService autostart = Service();
 
-            autostart.SetEnabled(true);
+            autostart.SetEnabled(true, inTray: false);
 
             _ = autostart.IsEnabled.Should().BeTrue();
             _ = File.ReadAllText(EntryPath).Should().Contain("\nExec=\"/opt/MosaicShell/MosaicShell.Host\"\n");
         }
 
         [Fact]
+        public void Starting_in_the_tray_is_written_into_the_entry_and_can_be_taken_back()
+        {
+            XdgAutostartService autostart = Service();
+
+            autostart.SetEnabled(true, inTray: true);
+            _ = File.ReadAllText(EntryPath).Should().Contain("\nExec=\"/opt/MosaicShell/MosaicShell.Host\" --tray-only\n");
+
+            autostart.SetEnabled(true, inTray: false);
+            _ = File.ReadAllText(EntryPath).Should().NotContain("--tray-only");
+        }
+
+        [Fact]
         public void Disabling_removes_the_entry()
         {
             XdgAutostartService autostart = Service();
-            autostart.SetEnabled(true);
+            autostart.SetEnabled(true, inTray: false);
 
-            autostart.SetEnabled(false);
+            autostart.SetEnabled(false, inTray: false);
 
             _ = autostart.IsEnabled.Should().BeFalse();
             _ = File.Exists(EntryPath).Should().BeFalse();
@@ -54,7 +66,7 @@ namespace MosaicShell.Core.Tests.Linux
         public void Disabling_when_off_is_harmless()
         {
             XdgAutostartService autostart = Service();
-            autostart.SetEnabled(false);
+            autostart.SetEnabled(false, inTray: false);
             _ = autostart.IsEnabled.Should().BeFalse();
         }
 
@@ -66,7 +78,7 @@ namespace MosaicShell.Core.Tests.Linux
             XdgAutostartService autostart = Service();
             _ = autostart.IsEnabled.Should().BeFalse();
 
-            autostart.SetEnabled(true);
+            autostart.SetEnabled(true, inTray: false);
 
             _ = autostart.IsEnabled.Should().BeTrue();
         }

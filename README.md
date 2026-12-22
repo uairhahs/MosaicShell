@@ -125,7 +125,8 @@ What to expect on Linux:
 - **Updates:** run the install command again. **Check for updates** in the Hub's Settings tells you when there is a newer
   release and opens these instructions; it does not install it for you.
 - **Start at login:** **Start MosaicShell when I sign in** in the Hub's Settings writes an entry to
-  `~/.config/autostart`, as it adds a Startup shortcut on Windows.
+  `~/.config/autostart`, as it adds a Startup shortcut on Windows. **Start minimized to the tray** below it
+  keeps the Hub window closed at sign-in.
 
 ### Portable zip (advanced)
 

@@ -83,6 +83,18 @@ namespace MosaicShell.Core.Capabilities.Platform
             }
         }
 
+        /// <summary>
+        /// The Store copy's startup task started this process. It cannot pass <see cref="TrayOnlyFlag"/>, so the saved
+        /// setting decides here instead.
+        /// </summary>
+        public static void ApplyStartupTask(bool startInTray)
+        {
+            if (startInTray)
+            {
+                Mode = HostLaunchMode.TrayOnly;
+            }
+        }
+
         internal static void ResetForTests()
         {
             Mode = HostLaunchMode.FullHub;

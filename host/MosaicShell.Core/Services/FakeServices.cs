@@ -234,9 +234,11 @@ namespace MosaicShell.Core.Services
     public sealed class FakeAutostartService : IAutostartService
     {
         public bool IsEnabled { get; private set; }
-        public void SetEnabled(bool enabled)
+        public bool InTray { get; private set; }
+        public void SetEnabled(bool enabled, bool inTray)
         {
             IsEnabled = enabled;
+            InTray = inTray;
         }
     }
 
