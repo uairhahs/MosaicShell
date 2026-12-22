@@ -638,8 +638,7 @@ namespace MosaicShell.Host.ViewModels
         [RelayCommand]
         private async Task CheckUpdatesAsync()
         {
-            Core.HostPlatform.UpdateRoute route = Core.HostPlatform.AppPackagePolicy.UpdateRouteFor(
-                OperatingSystem.IsWindows(), Core.HostPlatform.AppPackageInfo.Current);
+            Core.HostPlatform.UpdateRoute route = CurrentUpdateRoute;
             if (route == Core.HostPlatform.UpdateRoute.Store)
             {
                 // Setup from GitHub would install a second MosaicShell beside the Store package.
