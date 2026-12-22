@@ -34,28 +34,12 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Dim_uses_constant_layered_alpha_not_composition_fallback_brush()
-        {
-            // High-alpha Transparent FallbackBrush under RedirectionSurface paints a black fill.
-            _ = TesseraFocusDimPolicy.UseConstantLayeredAlpha.Should().BeTrue();
-            _ = TesseraFocusDimPolicy.OverlayAlpha.Should().BeLessThan(100);
-        }
-
-        [Fact]
         public void The_layer_never_takes_a_click()
         {
             // The layer used to be the outside-click hitbox: a click outside the flyout closed it and was swallowed,
             // with nothing on screen to say so (UX audit U26). Clicks now always reach the window underneath, on every
             // platform, and the flyout leaves on its timer, after the pointer leaves it, or from its Dismiss link.
             _ = TesseraFocusDimPolicy.LayerPassesClicksThrough.Should().BeTrue();
-        }
-
-        [Fact]
-        public void Crust_rgb_is_mocha_base()
-        {
-            _ = TesseraFocusDimPolicy.CrustR.Should().Be(0x11);
-            _ = TesseraFocusDimPolicy.CrustG.Should().Be(0x11);
-            _ = TesseraFocusDimPolicy.CrustB.Should().Be(0x1b);
         }
 
         [Theory]

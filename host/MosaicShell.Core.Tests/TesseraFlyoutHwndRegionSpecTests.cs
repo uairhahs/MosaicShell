@@ -7,11 +7,6 @@ namespace MosaicShell.Core.Tests
     public class TesseraFlyoutHwndRegionSpecTests
     {
         [Fact]
-        public void Phase2_animates_region_in_place_without_hwnd_resize()
-        {
-        }
-
-        [Fact]
         public void Only_win11_with_media_needs_strokeB_region()
         {
             _ = TesseraFlyoutHwndRegionSpec.StyleNeedsStrokeBRegion("Windows11", musicVisible: true)

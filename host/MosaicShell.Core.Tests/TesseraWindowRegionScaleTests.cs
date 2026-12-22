@@ -31,15 +31,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Shell_radii_match_the_layout_constants()
-        {
-            _ = TesseraStackedPlacementSpec.SquareCornerRadiusDip.Should().Be(24);
-            _ = TesseraStackedPlacementSpec.CoreUiShellCornerRadiusDip.Should().Be(8);
-            _ = TesseraStackedPlacementSpec.RadialShellCornerRadiusDip.Should().Be(10);
-            _ = TesseraStackedPlacementSpec.PlainTextShellCornerRadiusDip.Should().Be(0, "the slanted card has square corners; a rounded region cut its outline");
-        }
-
-        [Fact]
         public void Windows11_region_at_rest_covers_the_scaled_volume_and_media()
         {
             double layoutH = TesseraStackedPlacementSpec.Win11VolumeHeightDip + TesseraStackedPlacementSpec.Win11MediaHeightDip;

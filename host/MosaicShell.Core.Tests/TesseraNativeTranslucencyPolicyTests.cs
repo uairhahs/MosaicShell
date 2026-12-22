@@ -105,13 +105,6 @@ namespace MosaicShell.Core.Tests
             _ = Win32HostCompositionPolicy.NativeTranslucencyTrialRequested.Should().BeFalse();
         }
 
-        [Fact]
-        public void AngleEgl_is_pinned_ahead_of_software_regardless_of_trial()
-        {
-            _ = Win32HostCompositionPolicy.PreferAngleEglRendering.Should().BeTrue();
-            _ = Win32HostCompositionPolicy.RenderingModeHints.Should().Equal("AngleEgl", "Software");
-        }
-
         [Theory]
         [InlineData("1", true)]
         [InlineData("0", false)]

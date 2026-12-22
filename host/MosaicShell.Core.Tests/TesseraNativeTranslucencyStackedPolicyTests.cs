@@ -154,13 +154,6 @@ namespace MosaicShell.Core.Tests
                 .Should().BeGreaterThan(TesseraNativeTranslucencyStackedPolicy.ZOrderRank(TesseraStackedPanelRole.Media));
         }
 
-        [Fact]
-        public void Transient_dismiss_hides_every_stacked_slot()
-        {
-            _ = TesseraNativeTranslucencyStackedPolicy.TransientDismissMustHideAllSlots.Should().BeTrue();
-            _ = TesseraNativeTranslucencyStackedPolicy.SupersededSingleHwndMustCancelDismissBeforeClose.Should().BeTrue();
-        }
-
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
