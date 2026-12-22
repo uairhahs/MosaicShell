@@ -66,6 +66,9 @@ namespace MosaicShell.Core.Services
         Task ToggleLikeAsync(bool wantLiked);
         /// <summary>Dislike or clear dislike (YouTube Music / like-dislike players only).</summary>
         Task ToggleDislikeAsync(bool wantDisliked);
+
+        /// <summary>Brings the app that is playing to the front; nothing when it cannot be found.</summary>
+        Task OpenAppAsync();
     }
 
     /// <summary>
@@ -282,7 +285,8 @@ namespace MosaicShell.Core.Services
 
             // One pactl subscription serves per-app audio and the output devices; disposing it twice is harmless.
             Linux.PulseAppAudioService streams = new();
-            Mpris.MprisMediaSessionService mpris = new(new Linux.DBusMprisBus(), new Mpris.MprisArtSource());
+            Mpris.MprisMediaSessionService mpris = new(new Linux.DBusMprisBus(), new Mpris.MprisArtSource(),
+                windows: Xdg.XdgCurrentDesktop.IsPlasma(desktop) ? new Linux.KWinAppWindowActivator() : null);
             IMediaSessionService media;
             List<IDisposable> companions = [];
             if (browserSources)

@@ -48,6 +48,7 @@ namespace MosaicShell.Core.Services
         public Task SeekAsync(double positionSeconds) { return Task.CompletedTask; }
         public Task ToggleShuffleAsync() { return Task.CompletedTask; }
         public Task ToggleRepeatAsync() { return Task.CompletedTask; }
+        public Task OpenAppAsync() { return Task.CompletedTask; }
         public Task ToggleLikeAsync(bool wantLiked) { return Task.CompletedTask; }
         public Task ToggleDislikeAsync(bool wantDisliked) { return Task.CompletedTask; }
         public void Dispose() { }

@@ -37,6 +37,7 @@ namespace MosaicShell.Core.Services.Linux
                 Shuffle = Bool(player, "Shuffle"),
                 LoopStatus = String(player, "LoopStatus"),
                 CanSeek = Bool(player, "CanSeek") ?? false,
+                CanRaise = Bool(root, "CanRaise") ?? false,
                 OwnerPid = ownerPid,
                 MirroredPid = Integer(metadata, "kde:pid") is { } pid and > 0 and <= int.MaxValue ? (int)pid : null,
             };

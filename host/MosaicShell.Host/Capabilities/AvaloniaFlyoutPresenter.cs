@@ -881,6 +881,8 @@ namespace MosaicShell.Host.Capabilities
             window.PhaseChanged += OnFlyoutPhaseChanged;
             window.PointerHoverChanged -= OnTesseraHoverChanged;
             window.PointerHoverChanged += OnTesseraHoverChanged;
+            window.DismissRequested -= DismissTesseraSession;
+            window.DismissRequested += DismissTesseraSession;
         }
 
         private void OnFlyoutPhaseChanged(FlyoutWindow window, TesseraFlyoutPhase phase)

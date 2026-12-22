@@ -179,6 +179,11 @@ namespace MosaicShell.Host.Capabilities
         private void OnDismissLinkActivated()
         {
             Log("dismiss link clicked");
+            DismissTesseraSession();
+        }
+
+        private void DismissTesseraSession()
+        {
             HideDismissLink();
             if (_stackedSession is not null)
             {

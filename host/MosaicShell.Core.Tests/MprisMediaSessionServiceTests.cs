@@ -45,6 +45,58 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public async Task Opening_the_app_raises_the_player_and_brings_its_window_forward()
+        {
+            _bus.Add(Track(Spotify, "One") with { CanRaise = true, OwnerPid = 10, MirroredPid = 77, DesktopEntry = "vivaldi-stable" });
+            RecordingActivator windows = new();
+            using MprisMediaSessionService service = new(_bus, _art, _clock, windows);
+
+            await service.OpenAppAsync();
+
+            _ = _bus.Calls.Should().Contain($"Raise {Spotify}");
+            _ = windows.Asked.Should().Equal(new AppWindowTarget(77, "vivaldi-stable", "One"));
+        }
+
+        [Fact]
+        public async Task Opening_the_app_does_not_ask_a_player_that_cannot_be_raised()
+        {
+            _bus.Add(Track(Vlc, "One") with { OwnerPid = 10 });
+            RecordingActivator windows = new();
+            using MprisMediaSessionService service = new(_bus, _art, _clock, windows);
+
+            await service.OpenAppAsync();
+
+            _ = _bus.Calls.Should().NotContain(c => c.StartsWith("Raise"));
+            _ = windows.Asked.Should().Equal(new AppWindowTarget(10, "vlc", "One"));
+        }
+
+        [Fact]
+        public async Task With_nothing_playing_opening_the_app_does_nothing()
+        {
+            RecordingActivator windows = new();
+            using MprisMediaSessionService service = new(_bus, _art, _clock, windows);
+
+            await service.OpenAppAsync();
+
+            _ = windows.Asked.Should().BeEmpty();
+        }
+
+        private sealed class RecordingActivator : IAppWindowActivator
+        {
+            public List<AppWindowTarget> Asked { get; } = [];
+
+            public Task ActivateAsync(AppWindowTarget target)
+            {
+                Asked.Add(target);
+                return Task.CompletedTask;
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        [Fact]
         public void A_playing_player_becomes_the_session()
         {
             _bus.Add(Track(Spotify, "One"));
@@ -409,6 +461,7 @@ namespace MosaicShell.Core.Tests
             }
 
             public Task PlayPauseAsync(string busName) { return Record($"PlayPause {busName}"); }
+            public Task RaiseAsync(string busName) { return Record($"Raise {busName}"); }
             public Task NextAsync(string busName) { return Record($"Next {busName}"); }
             public Task PreviousAsync(string busName) { return Record($"Previous {busName}"); }
             public Task SetPositionAsync(string busName, string trackId, long positionMicros) { return Record($"SetPosition {busName} {trackId} {positionMicros}"); }

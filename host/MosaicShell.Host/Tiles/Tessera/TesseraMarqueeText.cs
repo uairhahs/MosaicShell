@@ -235,6 +235,12 @@ namespace MosaicShell.Host.Tiles.Tessera
             return viewport;
         }
 
+        /// <summary>Whether <paramref name="panel"/> is the viewport <see cref="Wrap"/> returned.</summary>
+        public static bool IsViewport(Panel panel)
+        {
+            return panel is MarqueeViewport;
+        }
+
         /// <summary>
         /// A <see cref="Grid"/> that records the width its parent offers in measure. That constraint
         /// already has <c>MaxWidth</c> applied and does not depend on the children, unlike the

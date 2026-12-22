@@ -351,6 +351,14 @@ namespace MosaicShell.Host.Capabilities
         /// <summary>Pointer entered or exited this flyout surface.</summary>
         public event Action? PointerHoverChanged;
 
+        /// <summary>Something in the flyout asked for the whole session to leave.</summary>
+        internal event Action? DismissRequested;
+
+        internal void RequestDismiss()
+        {
+            DismissRequested?.Invoke();
+        }
+
         public bool IsFlyoutHovered { get; private set; }
 
         /// <summary>The pointer is on the flyout's Dismiss link, which sits outside this window; it holds the flyout up as hover does.</summary>

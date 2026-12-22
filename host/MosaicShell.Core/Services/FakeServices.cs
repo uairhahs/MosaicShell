@@ -119,6 +119,15 @@ namespace MosaicShell.Core.Services
             return Task.CompletedTask;
         }
 
+        /// <summary>How often the playing app was asked to come to the front.</summary>
+        public int OpenAppCalls { get; private set; }
+
+        public Task OpenAppAsync()
+        {
+            OpenAppCalls++;
+            return Task.CompletedTask;
+        }
+
         public Task ToggleLikeAsync(bool wantLiked)
         {
             return Task.CompletedTask;

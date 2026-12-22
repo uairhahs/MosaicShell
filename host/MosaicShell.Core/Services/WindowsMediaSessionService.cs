@@ -604,6 +604,14 @@ namespace MosaicShell.Core.Services
             catch { /* repeat not supported */ }
         }
 
+        public Task OpenAppAsync()
+        {
+            // The media session's own title: a browser shows it in the window's title as is.
+            string? appId = _session?.SourceAppUserModelId;
+            string? title = Current?.Title;
+            return Task.Run(() => WindowsAppWindows.Activate(appId, title));
+        }
+
         public Task ToggleLikeAsync(bool wantLiked)
         {
             return Task.CompletedTask; // SMTC has no standard like API

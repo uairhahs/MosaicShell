@@ -15,6 +15,7 @@ namespace MosaicShell.Core.Services.Mpris
     {
         private readonly IMprisBus _bus;
         private readonly IMprisArtSource _art;
+        private readonly IAppWindowActivator? _windows;
         private readonly TimeProvider _clock;
         private readonly SemaphoreSlim _gate = new(1, 1);
         private readonly Dictionary<string, MprisPlayerState> _players = [with(StringComparer.Ordinal)];
@@ -26,8 +27,10 @@ namespace MosaicShell.Core.Services.Mpris
         private bool _hasLastApi;
         private bool _disposed;
 
-        public MprisMediaSessionService(IMprisBus bus, IMprisArtSource art, TimeProvider? clock = null)
+        /// <summary><paramref name="windows"/> brings the player's window to the front; null where the desktop has no way to.</summary>
+        public MprisMediaSessionService(IMprisBus bus, IMprisArtSource art, TimeProvider? clock = null, IAppWindowActivator? windows = null)
         {
+            _windows = windows;
             _bus = bus;
             _art = art;
             _clock = clock ?? TimeProvider.System;
@@ -332,6 +335,19 @@ namespace MosaicShell.Core.Services.Mpris
             return CommandAsync(player => _bus.SetLoopStatusAsync(player.BusName, MprisPolicy.NextLoopStatus(player.LoopStatus)));
         }
 
+        /// <summary>
+        /// Asks the player to raise itself where it can, then brings its window to the front: under Wayland a player may not
+        /// take the focus by itself, and most browsers do not offer Raise at all.
+        /// </summary>
+        public async Task OpenAppAsync()
+        {
+            await CommandAsync(player => player.CanRaise ? _bus.RaiseAsync(player.BusName) : Task.CompletedTask).ConfigureAwait(false);
+            if (_windows is not null && _active is { } active)
+            {
+                await _windows.ActivateAsync(new AppWindowTarget(ActiveProcessId, Current?.AppId, active.Title)).ConfigureAwait(false);
+            }
+        }
+
         /// <summary>MPRIS has no like API, as SMTC has none.</summary>
         public Task ToggleLikeAsync(bool wantLiked)
         {
@@ -430,6 +446,7 @@ namespace MosaicShell.Core.Services.Mpris
             _art.Fetched -= OnArtFetched;
             _bus.Dispose();
             _art.Dispose();
+            _windows?.Dispose();
         }
     }
 }
