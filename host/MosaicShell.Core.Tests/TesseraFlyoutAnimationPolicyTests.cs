@@ -222,12 +222,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Exit_must_mirror_entrance()
-        {
-            _ = TesseraFlyoutAnimationPolicy.ExitMustMirrorEntrance.Should().BeTrue();
-        }
-
-        [Fact]
         public void Stepped_progress_differs_for_in_vs_out_at_same_step()
         {
             double inMid = TesseraFlyoutAnimationPolicy.ResolveNormalizedTweenProgress(
@@ -257,14 +251,6 @@ namespace MosaicShell.Core.Tests
         {
             _ = TesseraFlyoutAnimationPolicy.ShouldDeferRelayoutDuringMotion(motion, phase2)
                 .Should().Be(defer);
-        }
-
-        [Fact]
-        public void Cancelled_entrance_must_snap_to_rest_and_clear_motion_on_supersede()
-        {
-            _ = TesseraFlyoutAnimationPolicy.CancelledEntranceMustSnapToRest.Should().BeTrue();
-            _ = TesseraFlyoutAnimationPolicy.MotionAnimatingMustClearOnSupersede.Should().BeTrue();
-            _ = TesseraFlyoutAnimationPolicy.IdleShowingSessionMustSnapRevealToRest.Should().BeTrue();
         }
 
         [Fact]

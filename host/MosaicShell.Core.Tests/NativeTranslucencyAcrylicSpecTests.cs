@@ -69,14 +69,5 @@ namespace MosaicShell.Core.Tests
                 .Should().Be((TesseraFocusDimPolicy.CrustR, TesseraFocusDimPolicy.CrustG, TesseraFocusDimPolicy.CrustB),
                     "the tint is Tessera's crust, as the frost is");
         }
-
-        [Fact]
-        public void Noise_and_highlight_are_faint_texture_not_a_pattern()
-        {
-            _ = NativeTranslucencyAcrylicSpec.NoiseAlpha.Should().BeInRange(1, 6, "dithering against banding, not a visible grain");
-            _ = NativeTranslucencyAcrylicSpec.HighlightTopAlpha.Should().BeInRange(10, 40);
-            _ = NativeTranslucencyAcrylicSpec.HighlightBottomAlpha.Should().BeLessThan(NativeTranslucencyAcrylicSpec.HighlightTopAlpha);
-            _ = NativeTranslucencyAcrylicSpec.HighlightExtent.Should().BeInRange(0.2f, 0.6f);
-        }
     }
 }

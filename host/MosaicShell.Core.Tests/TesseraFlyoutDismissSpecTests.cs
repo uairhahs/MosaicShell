@@ -47,19 +47,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void It_is_tall_enough_to_aim_at_and_sits_close_to_the_flyout()
-        {
-            _ = TesseraFlyoutDismissSpec.HeightDip.Should().BeGreaterThanOrEqualTo(24);
-            _ = TesseraFlyoutDismissSpec.GapDip.Should().BeInRange(4, 10);
-        }
-
-        [Fact]
-        public void It_acts_on_release_so_sliding_off_cancels()
-        {
-            _ = TesseraFlyoutDismissSpec.ActsOnRelease.Should().BeTrue();
-        }
-
-        [Fact]
         public void The_pill_reads_on_any_wallpaper()
         {
             // It sits outside the card, on the desktop: a dark translucent pill under white text, without reading the

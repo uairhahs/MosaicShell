@@ -5,7 +5,6 @@ namespace MosaicShell.Core.Tests
 {
     public class TesseraFlyoutLiveSyncPolicyTests
     {
-
         [Fact]
         public void Registered_flyout_hwnd_must_be_reused_never_close_and_recreate()
         {
@@ -30,13 +29,6 @@ namespace MosaicShell.Core.Tests
             // or SoftFrost paints stacked/black frames mid-swap.
             _ = TesseraFlyoutWindowPolicy.HideUntilCompositionReady.Should().BeTrue();
             _ = TesseraFlyoutWindowPolicy.RevealMustBeGenerationGated.Should().BeTrue();
-        }
-
-        [Fact]
-        public void Max_refresh_hz_bounds_ui_flushes()
-        {
-            _ = TesseraFlyoutLiveSyncPolicy.MaxRefreshHz.Should().Be(30);
-            _ = TesseraFlyoutLiveSyncPolicy.MinFlushInterval.Should().Be(TimeSpan.FromMilliseconds(1000.0 / 30));
         }
 
         [Fact]

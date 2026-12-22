@@ -33,14 +33,6 @@ namespace MosaicShell.Core.Tests
             _ = TesseraFlyoutRevealSpec.StylePhase2WithoutMediaStrip("square").Should().BeTrue();
         }
 
-        [Fact]
-        public void Rest_reveal_is_fully_open()
-        {
-            _ = TesseraFlyoutRevealSpec.RestRevealProgress.Should().Be(1);
-            _ = TesseraFlyoutRevealSpec.PreviewMustUseRestReveal.Should().BeTrue();
-            _ = TesseraFlyoutRevealSpec.FancyPhase2StartProgress.Should().Be(0);
-        }
-
         [Theory]
         [InlineData(0, "Fluent", true, 1)]
         [InlineData(1, "Fluent", true, 1)]

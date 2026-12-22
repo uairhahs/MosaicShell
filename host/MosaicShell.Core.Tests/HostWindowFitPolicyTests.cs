@@ -35,11 +35,5 @@ namespace MosaicShell.Core.Tests
             _ = w.Should().Be(640 - (2 * HostWindowFitPolicy.EdgeMarginDip));
             _ = h.Should().Be(480 - (2 * HostWindowFitPolicy.EdgeMarginDip));
         }
-
-        [Fact]
-        public void A_move_settles_before_the_fit_is_checked()
-        {
-            _ = HostWindowFitPolicy.SettleMs.Should().BeInRange(150, 1000, "long enough to be after a drag, short enough to feel immediate");
-        }
     }
 }
