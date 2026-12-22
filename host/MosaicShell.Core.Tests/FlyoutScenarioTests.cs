@@ -55,7 +55,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Only_the_exit_scenarios_let_a_flyout_dismiss_itself_and_only_on_the_first_request()
         {
-            string[] selfDismissing = ["dismiss-then-skip", "skip-during-exit", "dismiss-during-entrance"];
+            string[] selfDismissing = ["dismiss-then-skip", "dismiss-during-entrance"];
             foreach (FlyoutScenario scenario in FlyoutScenarios.All("Fluent"))
             {
                 FlyoutRequest[] requests = [.. scenario.Steps.Where(s => s.Request is not null).Select(s => s.Request!)];
@@ -74,10 +74,14 @@ namespace MosaicShell.Core.Tests
             FlyoutScenario exit = FlyoutScenarios.All("Fluent").Single(s => s.Name == "skip-during-exit");
             FlyoutScenario entrance = FlyoutScenarios.All("Fluent").Single(s => s.Name == "dismiss-during-entrance");
 
-            // The skip is sent once the exit motion is seen to have begun.
-            _ = exit.Steps.Select(s => s.Kind).Take(3).Should().Equal(
-                FlyoutScenarioStepKind.Show, FlyoutScenarioStepKind.WaitTrace, FlyoutScenarioStepKind.Show);
-            _ = exit.Steps[1].TracePrefix.Should().Be("motion plan entrance=False");
+            // The skip follows the dismissal with no wait between them, so the exit has begun and cannot have ended.
+            _ = exit.Steps.Select(s => s.Kind).Take(5).Should().Equal(
+                FlyoutScenarioStepKind.Show,
+                FlyoutScenarioStepKind.WaitTrace,
+                FlyoutScenarioStepKind.WaitTrace,
+                FlyoutScenarioStepKind.Dismiss,
+                FlyoutScenarioStepKind.Show);
+            _ = exit.Steps[1].TracePrefix.Should().Be("motion complete entrance=True");
 
             // The flyout is asked to dismiss almost at once, so the exit begins while it is still entering.
             _ = entrance.Steps[0].Request!.AutoDismissMs.Should().BeLessThan(100);

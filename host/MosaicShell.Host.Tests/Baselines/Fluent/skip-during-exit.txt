@@ -2,5 +2,5 @@ calls: show=2 update=0 softRefresh=0
 decisions: ColdBuild,RebuildInPlace
 pipeline: presents=2 patches=0 rebuilds=1 revives=0
 motion: enter,exit
-restarts: motion=1 superseded=0 marquee=2
+restarts: motion=0 superseded=1 marquee=4
 maxVisibleProcessWindows: 0
