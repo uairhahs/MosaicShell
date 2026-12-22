@@ -19,6 +19,8 @@ Only what its modules need, and only while they are switched on:
   reads the playing browser window's accessibility information to find YouTube Music's like and dislike buttons, and
   presses one only when you ask it to. What Grout itself reads is described in
   [Grout's privacy policy](https://github.com/uairhahs/Grout/blob/main/PRIVACY.md).
+- **Open windows, when you open the player:** clicking the cover, title or artist in the media flyout looks through the
+  titles and program names of your open windows once, to bring the playing app to the front. Nothing about them is kept.
 - **Sound:** your audio devices and their volume; for Mixdeck, which apps are playing sound, with their names and
   volumes; for Pulse, the sound level of what is playing (to draw the visualizer, never recorded).
 - **Display:** screen brightness, and whether a full-screen app is in front (so flyouts can stay out of its way).

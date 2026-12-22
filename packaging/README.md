@@ -55,6 +55,25 @@ the `msix-store-upload` workflow artifact. Needs the Windows SDK (MakeAppx).
 - The Host knows when it runs packaged (`AppPackageInfo`): Check for updates opens the Store listing instead of
   downloading Setup, start at sign-in uses the startup task, and browsers are pointed at the relay alias.
 
+### Store disclosures
+
+The Store listing makes promises about what the app does, so a code change can make it wrong. Every PR says in its
+description, under **Store disclosure**, whether it needs a new or changed disclosure, or "None". It needs one when it
+changes:
+
+- **What MosaicShell reads:** a new kind of data about the person, their apps, windows, devices or input, even if it never
+  leaves the computer.
+- **What goes over the network:** a new request, a new server, or more in an existing request.
+- **What it keeps or registers:** new files outside its own folder, registry values, startup entries.
+- **What the package declares:** capabilities, extensions, aliases or startup tasks in `msix/AppxManifest.xml`.
+  Restricted capabilities need a written reason in Partner Center.
+- **What the listing says:** a feature it describes is added, removed or works differently, or the age rating answers
+  change.
+
+Say whether the Store copy is affected: some features, such as the update check, never run there. Update
+[`PRIVACY.md`](../PRIVACY.md) and its date in the same PR. The PR from `dev` to `main` gathers the disclosures of every PR
+it carries, so whoever submits the package to Partner Center has one list to work from.
+
 ## Linux
 
 A per-user tarball and an install script, modeled on SyncLens's.
