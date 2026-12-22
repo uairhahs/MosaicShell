@@ -574,6 +574,14 @@ namespace MosaicShell.Host.Capabilities
                 _motionAnimating = false;
             }
 
+            // A cancelled exit never reaches its own cleanup. Left as it was, the flyout stayed in Exiting while it was
+            // showing: every later change rebuilt it, and the next dismiss hid it without the exit animation.
+            _exitAnimating = false;
+            if (wasShowing)
+            {
+                SetPhase(TesseraFlyoutPhase.Shown);
+            }
+
             Win32WindowChrome.ClearWindowRegion(this);
             PresenterDrivesMotion = false;
             RenderTransform = null;

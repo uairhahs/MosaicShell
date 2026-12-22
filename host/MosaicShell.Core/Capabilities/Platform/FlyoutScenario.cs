@@ -10,6 +10,9 @@ namespace MosaicShell.Core.Capabilities.Platform
         SoftRefresh,
         Hide,
 
+        /// <summary>Start leaving as the auto-dismiss timer would, whatever the pointer is over.</summary>
+        Dismiss,
+
         /// <summary>Wait until the flyout is effectively showing.</summary>
         WaitShown,
 
@@ -47,6 +50,11 @@ namespace MosaicShell.Core.Capabilities.Platform
         public static FlyoutScenarioStep Hide()
         {
             return new(FlyoutScenarioStepKind.Hide);
+        }
+
+        public static FlyoutScenarioStep Dismiss()
+        {
+            return new(FlyoutScenarioStepKind.Dismiss);
         }
 
         public static FlyoutScenarioStep WaitPhase(TesseraFlyoutPhase phase)

@@ -28,7 +28,7 @@ namespace MosaicShell.Host.Capabilities
         }
 
         /// <summary>The Tessera windows of the session that is up: the stacked slots, or the single window.</summary>
-        private List<FlyoutWindow> TesseraSessionWindows()
+        internal List<FlyoutWindow> TesseraSessionWindows()
         {
             if (_stackedSession is not null)
             {
