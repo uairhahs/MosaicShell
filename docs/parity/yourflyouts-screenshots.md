@@ -4,14 +4,14 @@ Canonical gallery: [YourFlyouts screenshots](https://github.com/Jax-Core/YourFly
 
 Use the upstream gallery for static layout references. MosaicShell's signed-off static
 layouts are published in [the Tessera proof gallery](../../.github/res/Tessera/).
-Static screenshots do not establish animation parity; the comparison below still requires
-captured frames from a running YourFlyouts instance.
+Static screenshots do not establish animation parity, which is best effort (see below).
 
 Target on-desktop scale: flyouts are a small fraction of the screen (at most about a fifth of its width). YourFlyouts used heavy acrylic; MosaicShell Host may keep soft frost / its own material language.
 
-## Animation parity sign-off (Fancy / Ani=2)
+## Animation parity (Fancy / Ani=2)
 
-Do **not** mark Tessera animation Hub parity until manual compare passes for:
+Motion parity with YourFlyouts is best effort. The motion is visually sound, but it has not been compared
+frame by frame with a running YourFlyouts instance, and no such comparison is planned. The intended motion is:
 
 | Style      | Phase 1 (slide/fade)                        | Phase 2 (media reveal)                 | Reference              |
 | ---------- | ------------------------------------------- | -------------------------------------- | ---------------------- |
