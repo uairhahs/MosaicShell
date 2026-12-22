@@ -714,6 +714,11 @@
                 <TextBlock Classes="sectionHint" Margin="0" Text="{x:Static vm:PlatformTexts.Autostart}" />
               </StackPanel>
 
+              <StackPanel Spacing="4" Margin="24,0,0,0" IsEnabled="{Binding AutostartEnabled}">
+                <ToggleSwitch Content="{Binding StartInTrayText.Label}" IsChecked="{Binding StartInTray}" />
+                <TextBlock Classes="sectionHint" Margin="0" TextWrapping="Wrap" Text="{Binding StartInTrayText.Consequence}" />
+              </StackPanel>
+
               <StackPanel Spacing="4">
                 <ToggleSwitch Content="Reduce motion when my system does"
                               IsChecked="{Binding FollowSystemReducedMotion}" />

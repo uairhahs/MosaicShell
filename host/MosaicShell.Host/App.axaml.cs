@@ -188,7 +188,12 @@ namespace MosaicShell.Host
 
                 _mainWindow.Closing += OnMainWindowClosing;
 
-                desktop.MainWindow = _mainWindow;
+                // Avalonia shows MainWindow as soon as the app starts, so a start in the tray sets it only afterwards:
+                // the window never flashes up at sign-in.
+                if (!HostLaunchOptions.IsTrayOnly)
+                {
+                    desktop.MainWindow = _mainWindow;
+                }
 
 
 
@@ -196,6 +201,7 @@ namespace MosaicShell.Host
 
                 {
 
+                    desktop.MainWindow = _mainWindow;
                     if (_localDaemon is not null)
                     {
                         await _localDaemon.RestoreAsync();
@@ -207,9 +213,9 @@ namespace MosaicShell.Host
                     await _vm.RunFirstRunIfDueAsync(Program.SettingsSavedAtStart);
 
                     // The first run screen shows even when started for the tray: it is how a new install says it is ready.
-                    if (HostLaunchOptions.IsTrayOnly && !_vm.IsFirstRunPage)
+                    if (HostLaunchOptions.IsTrayOnly && _vm.IsFirstRunPage)
                     {
-                        _mainWindow.Hide();
+                        _mainWindow.Show();
                     }
                 });
 

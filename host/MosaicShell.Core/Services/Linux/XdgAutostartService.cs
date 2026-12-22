@@ -1,4 +1,5 @@
 using System.Reflection;
+using MosaicShell.Core.Capabilities.Platform;
 using MosaicShell.Core.Services.Xdg;
 
 namespace MosaicShell.Core.Services.Linux
@@ -24,7 +25,7 @@ namespace MosaicShell.Core.Services.Linux
 
         public bool IsEnabled => XdgAutostartPolicy.IsEnabledEntry(ReadEntry());
 
-        public void SetEnabled(bool enabled)
+        public void SetEnabled(bool enabled, bool inTray)
         {
             if (!enabled)
             {
@@ -37,7 +38,7 @@ namespace MosaicShell.Core.Services.Linux
             }
 
             _ = Directory.CreateDirectory(Path.GetDirectoryName(EntryPath)!);
-            File.WriteAllText(EntryPath, XdgAutostartPolicy.EntryText(Exec));
+            File.WriteAllText(EntryPath, XdgAutostartPolicy.EntryText(inTray ? $"{Exec} {HostLaunchOptions.TrayOnlyFlag}" : Exec));
         }
 
         private string? ReadEntry()

@@ -82,7 +82,8 @@ Widgets, then Settings and About, and folds to icons on a narrow window. There i
 - **A module's page**: its on switch (`ModuleOnSwitch`: arm or disarm a capability, open or close a widget), then its
   settings, which apply as they change; there is no Save. Remove sits at the foot of the page
   (`ModuleRemovalPolicy`).
-- **Settings**: General (what closing the window does, as a radio group; start at sign-in; reduce motion), Updates,
+- **Settings**: General (what closing the window does, as a radio group; start at sign-in, and
+  whether that start stays in the tray; reduce motion), Updates,
   Browser media (Grout's status light, `GroutLight`) and Diagnostics, folded.
 - **First run** (`Install/FirstRunPolicy`, `MainViewModel.FirstRun`): on a new install the Host adds the default
   modules (`Install/DefaultModulesPolicy`), turns them on, and shows one screen with them, each with its switch and,
