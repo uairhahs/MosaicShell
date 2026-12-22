@@ -85,7 +85,7 @@ namespace MosaicShell.Core.Tests
         public void On_Linux_the_update_hint_says_how_updating_works_there()
         {
             _ = HubSettingsLayout.UpdateHint(isWindows: false, AppPackageInfo.Unpackaged)
-                .Should().Be("Checks GitHub for a newer release. On Linux, install it the way you installed MosaicShell.");
+                .Should().Be("Checks GitHub for a newer release and opens the install instructions. Run the install command again to update.");
         }
 
         [Fact]
