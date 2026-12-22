@@ -10,6 +10,9 @@ namespace MosaicShell.Core.Capabilities.Platform
         SoftRefresh,
         Hide,
 
+        /// <summary>Start leaving as the auto-dismiss timer would, whatever the pointer is over.</summary>
+        Dismiss,
+
         /// <summary>Wait until the flyout is effectively showing.</summary>
         WaitShown,
 
@@ -49,6 +52,11 @@ namespace MosaicShell.Core.Capabilities.Platform
             return new(FlyoutScenarioStepKind.Hide);
         }
 
+        public static FlyoutScenarioStep Dismiss()
+        {
+            return new(FlyoutScenarioStepKind.Dismiss);
+        }
+
         public static FlyoutScenarioStep WaitPhase(TesseraFlyoutPhase phase)
         {
             return new(FlyoutScenarioStepKind.WaitPhase, Phase: phase);
@@ -78,16 +86,23 @@ namespace MosaicShell.Core.Capabilities.Platform
         /// <summary>Long enough that no scenario is cut short by the flyout dismissing itself.</summary>
         private const int NoAutoDismissMs = 60_000;
 
-        /// <summary>Trace lines the presenter writes when an exit motion starts and when it finishes.</summary>
-        private const string ExitBegan = "motion plan entrance=False";
+        /// <summary>Trace lines the presenter writes when a motion finishes and when a new one replaces it.</summary>
+        private const string EntranceEnded = "motion complete entrance=True";
+
+        private const string ExitSuperseded = "motion superseded entrance=False";
+
+        /// <summary>
+        /// The first live refresh after a present put the media session's own title in. It comes on a timer, so a scenario
+        /// that could end around then waits for it, or its marquee count would vary.
+        /// </summary>
+        private const string TitleRefreshed = "marquee restart n=2 ";
 
         private const string ExitEnded = "motion complete entrance=False";
 
         /// <summary>
         /// The flyout dismisses itself this soon after it is shown, which starts the exit motion while the entrance
-        /// is still running. A later dismissal cannot be scripted headless: the dismiss timer is skipped while the
-        /// pointer is over the window, and the headless pointer sits over it once it has settled. An early one does
-        /// not depend on how long the entrance takes on this machine.
+        /// is still running. For a later dismissal use <see cref="FlyoutScenarioStep.Dismiss"/>: the dismiss timer is
+        /// skipped while the pointer is over the window, and the headless pointer sits over it once it has settled.
         /// </summary>
         private const int EarlyDismissMs = 30;
 
@@ -120,9 +135,14 @@ namespace MosaicShell.Core.Capabilities.Platform
                 ]),
                 new("skip-during-exit",
                 [
-                    FlyoutScenarioStep.Show(Media(styleId, "Humid", EarlyDismissMs)),
-                    FlyoutScenarioStep.WaitTrace(ExitBegan),
+                    // Dismissed once fully open and changed in the same breath, so the exit has begun and cannot have ended.
+                    FlyoutScenarioStep.Show(Media(styleId, "Humid")),
+                    FlyoutScenarioStep.WaitTrace(EntranceEnded),
+                    FlyoutScenarioStep.WaitTrace(TitleRefreshed),
+                    FlyoutScenarioStep.Dismiss(),
                     FlyoutScenarioStep.Show(Media(styleId, "Flamingo")),
+                    FlyoutScenarioStep.WaitTrace(ExitSuperseded),
+                    FlyoutScenarioStep.WaitTrace(TitleRefreshed),
                     FlyoutScenarioStep.WaitPhase(TesseraFlyoutPhase.Shown),
                     FlyoutScenarioStep.Hide(),
                     FlyoutScenarioStep.WaitHidden(),

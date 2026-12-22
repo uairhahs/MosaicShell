@@ -102,6 +102,9 @@ namespace MosaicShell.Host.Tests
                 case FlyoutScenarioStepKind.Hide:
                     presenter.Hide(ModuleIds.Tessera);
                     break;
+                case FlyoutScenarioStepKind.Dismiss:
+                    presenter.TesseraSessionWindows().ForEach(static w => w.TransientDismiss());
+                    break;
                 case FlyoutScenarioStepKind.WaitShown:
                     WaitFor(presenter, scenario, step, () => presenter.IsVisible(ModuleIds.Tessera));
                     break;
