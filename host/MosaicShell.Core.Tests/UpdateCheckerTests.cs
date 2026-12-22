@@ -32,6 +32,23 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public async Task A_check_that_got_no_answer_does_not_claim_to_be_up_to_date()
+        {
+            using HttpClient http = new(new StubHandler("not json"));
+            UpdateCheckResult result = await UpdateChecker.CheckGitHubAsync(http, currentVersion: "2026.8.21-b13");
+            _ = result.Summary.Should().Be("Could not check for updates. Check your connection and try again.");
+        }
+
+        [Fact]
+        public void The_summary_names_the_versions()
+        {
+            _ = new UpdateCheckResult(false, "2026.9.1-b2", "2026.9.1-b2", null).Summary
+                .Should().Be("Up to date (2026.9.1-b2).");
+            _ = new UpdateCheckResult(true, "2026.9.1-b2", "2026.8.21-b13", null).Summary
+                .Should().Be("Update available: 2026.9.1-b2 (you have 2026.8.21-b13)");
+        }
+
+        [Fact]
         public async Task Check_uses_stamped_assembly_version_when_current_not_passed()
         {
             StubHandler handler = new(/*lang=json,strict*/ """{"tag_name":"2026.8.21-b13","html_url":"https://example.test/r","assets":[]}""");

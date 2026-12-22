@@ -10,7 +10,15 @@ namespace MosaicShell.Core.Update
         string? ReleaseUrl,
         string? SetupDownloadUrl = null,
         string? SetupFileName = null,
-        string? SetupSha256 = null);
+        string? SetupSha256 = null)
+    {
+        /// <summary>The check's outcome for the Settings page. No latest version means GitHub gave no usable answer.</summary>
+        public string Summary => UpdateAvailable
+            ? $"Update available: {LatestVersion} (you have {CurrentVersion})"
+            : LatestVersion is null
+                ? "Could not check for updates. Check your connection and try again."
+                : $"Up to date ({CurrentVersion}).";
+    }
 
     public static class UpdateChecker
     {

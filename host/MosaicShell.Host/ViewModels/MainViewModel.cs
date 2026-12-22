@@ -616,8 +616,9 @@ namespace MosaicShell.Host.ViewModels
         [RelayCommand]
         private async Task CheckUpdatesAsync()
         {
-            if (Core.HostPlatform.AppPackagePolicy.UpdateRouteFor(Core.HostPlatform.AppPackageInfo.Current)
-                == Core.HostPlatform.UpdateRoute.Store)
+            Core.HostPlatform.UpdateRoute route = Core.HostPlatform.AppPackagePolicy.UpdateRouteFor(
+                OperatingSystem.IsWindows(), Core.HostPlatform.AppPackageInfo.Current);
+            if (route == Core.HostPlatform.UpdateRoute.Store)
             {
                 // Setup from GitHub would install a second MosaicShell beside the Store package.
                 UpdateStatus = "The Microsoft Store keeps this copy up to date. Opened its Store page.";
@@ -632,16 +633,22 @@ namespace MosaicShell.Host.ViewModels
             {
                 using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(5) };
                 UpdateCheckResult result = await UpdateChecker.CheckGitHubAsync(http, currentVersion: HostBuildLabel);
+                UpdateStatus = result.Summary;
+                StatusMessage = UpdateStatus;
                 if (!result.UpdateAvailable)
                 {
-                    UpdateStatus = $"Up to date ({result.CurrentVersion}).";
-                    StatusMessage = UpdateStatus;
                     return;
                 }
 
-                UpdateStatus = $"Update available: {result.LatestVersion} (you have {result.CurrentVersion})";
-                StatusMessage = UpdateStatus;
                 UpdateBanner = HubBanner.UpdateReady(result.LatestVersion ?? "");
+
+                if (route == Core.HostPlatform.UpdateRoute.InstallScript)
+                {
+                    UpdateStatus += ". Opened the install instructions.";
+                    StatusMessage = UpdateStatus;
+                    TryOpenUrl(Core.HostPlatform.AppPackagePolicy.LinuxInstallPage);
+                    return;
+                }
 
                 if (string.IsNullOrWhiteSpace(result.SetupDownloadUrl))
                 {
