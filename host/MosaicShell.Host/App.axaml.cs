@@ -217,6 +217,8 @@ namespace MosaicShell.Host
                     {
                         _mainWindow.Show();
                     }
+
+                    await _vm.CheckForUpdatesAtStartAsync();
                 });
 
 

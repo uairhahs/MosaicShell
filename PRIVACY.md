@@ -1,6 +1,6 @@
 # MosaicShell privacy policy
 
-_Last updated 20 December 2026._
+_Last updated 22 December 2026._
 
 MosaicShell is a desktop shell that runs on your own computer. It has no account, no server of its own, no analytics
 and no advertising. What it reads to show its flyouts and widgets stays on your computer, apart from the two network
@@ -34,9 +34,11 @@ Only what its modules need, and only while they are switched on:
 - **Cover art.** When a media app or Grout reports a cover by its web address, MosaicShell downloads that image to show
   it. It connects only to public addresses, sends no cookies or credentials, and keeps the image in memory (on Linux,
   the current cover is also saved in MosaicShell's own folder so other apps can show it).
-- **Updates, outside the Store.** Setup and the portable zip check GitHub's releases for a newer version when you press
-  Check for updates in the Hub, and download Setup if you choose to install it. The Microsoft Store copy never does
-  this; the Store updates it. The Linux build updates by running its installer again.
+- **Updates, outside the Store.** Setup, the portable zip and the Linux build ask GitHub's releases for a newer version
+  once at each start, and when you press Check for updates in the Hub. The request says only which MosaicShell version
+  is asking. Turn off **Check when MosaicShell starts** (Settings, Updates) to stop the check at start. On Windows,
+  Setup is downloaded if you choose to install it; the Linux build updates by running its installer again. The Microsoft
+  Store copy never does this; the Store updates it.
 
 Nothing MosaicShell reads about your music, apps, devices or keys is sent anywhere.
 
