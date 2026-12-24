@@ -1,5 +1,8 @@
 namespace MosaicShell.Core.Services.Mpris
 {
+    /// <summary>A mirror's track and the browser player found to be playing it.</summary>
+    public sealed record MprisTimelineMatch(string? Title, string BusName, long LengthMicros);
+
     /// <summary>
     /// Decisions about MPRIS players that need no bus: which names are players, which player is "the" session, and how
     /// one maps onto <see cref="MediaSessionInfo"/>. Kept pure so they are tested on every OS.
@@ -15,6 +18,9 @@ namespace MosaicShell.Core.Services.Mpris
         public const string NoTrackId = "/org/mpris/MediaPlayer2/TrackList/NoTrack";
 
         private const double MicrosPerSecond = 1_000_000.0;
+
+        /// <summary>How far apart two readings of one track's time left may be: the players are read one after the other.</summary>
+        private const long SameTimeLeftMicros = 2_000_000;
 
         /// <summary>An MPRIS player to read; never the Host's own published player (<see cref="MprisExportPolicy"/>).</summary>
         public static bool IsPlayerBusName(string? name)
@@ -74,6 +80,30 @@ namespace MosaicShell.Core.Services.Mpris
         }
 
         /// <summary>
+        /// The player whose position and length are the track's own. A mirror reports the page's media element, and a site
+        /// that plays track after track on one element (YouTube Music) leaves every earlier track on that clock; the
+        /// browser's own player reports the track. It is used only while it plays the same track, since a browser with
+        /// several tabs may be showing another one: it names the track, or has the same time left (a paused page can drop
+        /// the track from its title, and both clocks end with the track), or was already matched to this track and still
+        /// has the same length (the media element's length is only what is buffered, so the time left often disagrees).
+        /// </summary>
+        /// <param name="shown">The player picked to show.</param>
+        /// <param name="players">Every player, mirrored ones included.</param>
+        /// <param name="matched">The last match made, if any.</param>
+        public static MprisPlayerState TimelineSource(
+            MprisPlayerState shown, IEnumerable<MprisPlayerState> players, MprisTimelineMatch? matched)
+        {
+            return shown.MirroredPid is not { } pid || string.IsNullOrWhiteSpace(shown.Title)
+                ? shown
+                : players.FirstOrDefault(p => p.MirroredPid is null
+                    && p.OwnerPid == pid
+                    && p.LengthMicros > 0
+                    && (p.Title?.Contains(shown.Title.Trim(), StringComparison.OrdinalIgnoreCase) == true
+                        || matched == new MprisTimelineMatch(shown.Title, p.BusName, p.LengthMicros)
+                        || (shown.LengthMicros > 0 && Math.Abs(MicrosLeft(p) - MicrosLeft(shown)) <= SameTimeLeftMicros))) ?? shown;
+        }
+
+        /// <summary>
         /// The player to show, in the spirit of Windows' "current session":
         /// the player that most recently started playing; else, when nothing plays, the one already shown; else the one
         /// that played last. A stopped player with no track is not a session at all.
@@ -116,6 +146,11 @@ namespace MosaicShell.Core.Services.Mpris
         public static bool CanSeekAbsolute(string? trackId)
         {
             return !string.IsNullOrEmpty(trackId) && !string.Equals(trackId, NoTrackId, StringComparison.Ordinal);
+        }
+
+        private static long MicrosLeft(MprisPlayerState player)
+        {
+            return player.LengthMicros - player.PositionMicros;
         }
 
         private static bool IsSession(MprisPlayerState player)
