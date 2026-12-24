@@ -21,6 +21,11 @@ namespace MosaicShell.Core.Services.Mpris
         private readonly Dictionary<string, MprisPlayerState> _players = [with(StringComparer.Ordinal)];
         private readonly Dictionary<string, DateTimeOffset> _playingSince = [with(StringComparer.Ordinal)];
         private MprisPlayerState? _active;
+
+        /// <summary>Where the length and the track's start come from, and where seeks go (<see cref="MprisPolicy.TimelineSource"/>).</summary>
+        private MprisPlayerState? _timeline;
+        private MprisTimelineMatch? _timelineMatch;
+        private readonly MprisTrackClock _trackClock = new();
         private ITimer? _timelinePoll;
         private ITimer? _nullSessionGrace;
         private double _lastApiPos;
@@ -120,8 +125,32 @@ namespace MosaicShell.Core.Services.Mpris
             return RunExclusiveAsync(async () =>
             {
                 await ReadIntoAsync(busName).ConfigureAwait(false);
+                if (_players.TryGetValue(busName, out MprisPlayerState? read))
+                {
+                    // Either one can announce a change first, and they are compared, so both are read at the same moment.
+                    foreach (string counterpart in _players.Values.Where(p => IsMirrorPair(p, read)).Select(p => p.BusName).ToList())
+                    {
+                        await ReadIntoAsync(counterpart).ConfigureAwait(false);
+                    }
+                }
+
                 Recompute(raiseProgress: seeked);
             });
+        }
+
+        private long ReadTrackClock(MprisPlayerState mirror, MprisPlayerState browser)
+        {
+            return _trackClock.Read(
+                new MprisTimelineMatch(mirror.Title, browser.BusName, browser.LengthMicros),
+                mirror.PositionMicros,
+                browser.PositionMicros,
+                _clock.GetUtcNow());
+        }
+
+        private static bool IsMirrorPair(MprisPlayerState a, MprisPlayerState b)
+        {
+            return (a.MirroredPid is { } mirrored && b.MirroredPid is null && b.OwnerPid == mirrored)
+                || (b.MirroredPid is { } other && a.MirroredPid is null && a.OwnerPid == other);
         }
 
         /// <summary>Reads one player into <c>_players</c> (removing it when gone). Call under the gate.</summary>
@@ -163,6 +192,7 @@ namespace MosaicShell.Core.Services.Mpris
             if (active is null)
             {
                 _active = null;
+                _timeline = null;
                 _hasLastApi = false;
                 if (Current is not null)
                 {
@@ -173,18 +203,29 @@ namespace MosaicShell.Core.Services.Mpris
             }
 
             CancelNullSession();
-            if (!string.Equals(_active?.BusName, active.BusName, StringComparison.Ordinal))
+            MprisPlayerState timeline = MprisPolicy.TimelineSource(active, _players.Values, _timelineMatch);
+            if (timeline.BusName != active.BusName)
+            {
+                _timelineMatch = new MprisTimelineMatch(active.Title, timeline.BusName, timeline.LengthMicros);
+            }
+
+            bool mirrored = timeline.BusName != active.BusName;
+            bool sameClock = string.Equals(_timeline?.BusName, timeline.BusName, StringComparison.Ordinal);
+            if (!sameClock)
             {
                 _hasLastApi = false;
             }
 
             _active = active;
+            _timeline = timeline;
             byte[]? thumb = active.ArtUrl is { Length: > 0 } url ? _art.TryGet(url) : null;
-            MediaSessionInfo next = MprisPolicy.ToSessionInfo(active, thumb);
+            MediaSessionInfo next = MprisPolicy.ToSessionInfo(
+                active with { PositionMicros = mirrored ? ReadTrackClock(active, timeline) : timeline.PositionMicros, LengthMicros = timeline.LengthMicros }, thumb);
             MediaSessionInfo? prev = Current;
 
             double apiPos = next.PositionSeconds;
-            if (next.IsPlaying && prev is not null && MediaSessionChangePolicy.MustNotRewindPlayingScrubber && !raiseProgress
+            if (next.IsPlaying && prev is not null && MediaSessionChangePolicy.MustNotRewindPlayingScrubber && !raiseProgress && sameClock
+                && !(mirrored && _trackClock.Corrected)
                 && string.Equals(prev.Title, next.Title, StringComparison.Ordinal))
             {
                 bool apiMoved = !_hasLastApi
@@ -261,35 +302,42 @@ namespace MosaicShell.Core.Services.Mpris
         {
             return RunExclusiveAsync(async () =>
             {
-                if (_active is not { } active || Current is not { } prev)
+                if (_active is not { } active || _timeline is not { } timeline || Current is not { } prev)
                 {
                     return;
                 }
 
+                bool mirrored = timeline.BusName != active.BusName;
+                long? mirrorMicros = null;
                 long? micros;
                 try
                 {
-                    micros = await _bus.ReadPositionAsync(active.BusName).ConfigureAwait(false);
+                    micros = await _bus.ReadPositionAsync(timeline.BusName).ConfigureAwait(false);
+                    mirrorMicros = mirrored ? await _bus.ReadPositionAsync(active.BusName).ConfigureAwait(false) : micros;
                 }
                 catch
                 {
                     micros = null;
                 }
 
-                if (micros is null)
+                if (micros is null || mirrorMicros is null)
                 {
                     return;
                 }
 
-                double apiPos = Math.Max(0, micros.Value) / 1_000_000.0;
+                _timeline = timeline with { PositionMicros = micros.Value };
+                _players[timeline.BusName] = _timeline;
+                _active = active with { PositionMicros = mirrorMicros.Value };
+                _players[active.BusName] = _active;
+
+                long track = mirrored ? ReadTrackClock(_active, _timeline) : micros.Value;
+                double apiPos = Math.Max(0, track) / 1_000_000.0;
                 bool apiMoved = !_hasLastApi
                     || Math.Abs(apiPos - _lastApiPos) >= MediaSessionChangePolicy.PlayingPositionJitterSeconds;
                 _lastApiPos = apiPos;
                 _hasLastApi = true;
-                _players[active.BusName] = active with { PositionMicros = micros.Value };
-                _active = _players[active.BusName];
 
-                double pos = prev.IsPlaying
+                double pos = prev.IsPlaying && !(mirrored && _trackClock.Corrected)
                     ? MediaSessionChangePolicy.ResolvePlayingPosition(prev.PositionSeconds, apiPos, playing: true, incomingReportedChange: apiMoved)
                     : apiPos;
                 if (Math.Abs(prev.PositionSeconds - pos) < 0.05)
@@ -320,9 +368,13 @@ namespace MosaicShell.Core.Services.Mpris
         public Task SeekAsync(double positionSeconds)
         {
             long target = (long)Math.Round(Math.Max(0, positionSeconds) * 1_000_000.0);
-            return CommandAsync(player => MprisPolicy.CanSeekAbsolute(player.TrackId)
-                ? _bus.SetPositionAsync(player.BusName, player.TrackId!, target)
-                : _bus.SeekByAsync(player.BusName, target - player.PositionMicros));
+            return CommandAsync(shown =>
+            {
+                MprisPlayerState player = _timeline ?? shown;
+                return MprisPolicy.CanSeekAbsolute(player.TrackId)
+                    ? _bus.SetPositionAsync(player.BusName, player.TrackId!, target)
+                    : _bus.SeekByAsync(player.BusName, target - player.PositionMicros);
+            });
         }
 
         public Task ToggleShuffleAsync()

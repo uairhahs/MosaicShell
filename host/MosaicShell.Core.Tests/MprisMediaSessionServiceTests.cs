@@ -245,6 +245,173 @@ namespace MosaicShell.Core.Tests
             _ = service.Current.AppId.Should().Be("microsoft-edge");
         }
 
+        private const string Browser = "org.mpris.MediaPlayer2.vivaldi.instance13707";
+        private const string Mirror = "org.mpris.MediaPlayer2.plasma-browser-integration";
+
+        /// <summary>
+        /// YouTube Music plays track after track on one media element. The mirror publishes that element's clock, which
+        /// carries every earlier track; the browser's own player publishes the track's.
+        /// </summary>
+        private void AddContinuousPlayback(
+            string browserTitle = "Song | YouTube Music", long browserPosition = 116_000_000, MprisPlaybackStatus status = MprisPlaybackStatus.Playing)
+        {
+            _bus.Add(Track(Browser, browserTitle, status) with { Artists = [""], OwnerPid = 13707, LengthMicros = 186_000_000, PositionMicros = browserPosition, TrackId = "/browser/track" });
+            _bus.Add(Track(Mirror, "Song", status) with { OwnerPid = 5000, MirroredPid = 13707, LengthMicros = 1_139_000_000, PositionMicros = 1_069_000_000, TrackId = "/mirror/track" });
+        }
+
+        [Fact]
+        public void A_mirrored_track_takes_its_timeline_from_the_browser_player()
+        {
+            AddContinuousPlayback();
+
+            using MprisMediaSessionService service = Start();
+
+            _ = service.Current!.Title.Should().Be("Song");
+            _ = service.Current.Artist.Should().Be("Artist");
+            _ = service.Current.PositionSeconds.Should().Be(116);
+            _ = service.Current.DurationSeconds.Should().Be(186);
+        }
+
+        [Fact]
+        public void The_timeline_poll_of_a_mirrored_track_reads_the_browser_player()
+        {
+            AddContinuousPlayback();
+            using MprisMediaSessionService service = Start();
+
+            _bus.Positions[Browser] = 117_000_000;
+            _bus.Positions[Mirror] = 1_070_000_000;
+            _clock.Advance(TimeSpan.FromMilliseconds(MediaSessionChangePolicy.TimelinePollMs));
+
+            _ = service.Current!.PositionSeconds.Should().Be(117);
+        }
+
+        [Fact]
+        public async Task Seeking_a_mirrored_track_goes_to_the_browser_player_and_transport_to_the_mirror()
+        {
+            AddContinuousPlayback();
+            using MprisMediaSessionService service = Start();
+
+            await service.SeekAsync(42.5);
+            await service.NextAsync();
+
+            _ = _bus.Calls.Should().Equal($"SetPosition {Browser} /browser/track 42500000", $"Next {Mirror}");
+        }
+
+        [Fact]
+        public void A_seek_the_mirror_announces_shows_the_browser_players_new_position()
+        {
+            AddContinuousPlayback();
+            using MprisMediaSessionService service = Start();
+
+            _bus.Positions[Browser] = 60_000_000;
+            _bus.Update(Track(Mirror, "Song") with { OwnerPid = 5000, MirroredPid = 13707, LengthMicros = 1_139_000_000, PositionMicros = 1_013_000_000 }, seeked: true);
+
+            _ = service.Current!.PositionSeconds.Should().Be(60);
+        }
+
+        /// <summary>YouTube Music drops the track from the page title while paused; both clocks still end together.</summary>
+        [Fact]
+        public void A_paused_page_that_names_no_track_is_matched_by_the_time_left()
+        {
+            AddContinuousPlayback(browserTitle: "YouTube Music", status: MprisPlaybackStatus.Paused);
+
+            using MprisMediaSessionService service = Start();
+
+            _ = service.Current!.PositionSeconds.Should().Be(116);
+            _ = service.Current.DurationSeconds.Should().Be(186);
+        }
+
+        [Fact]
+        public void Pausing_after_a_while_keeps_the_browser_players_timeline()
+        {
+            AddContinuousPlayback();
+            using MprisMediaSessionService service = Start();
+            _bus.Positions[Browser] = 146_000_000;
+            _bus.Positions[Mirror] = 1_099_000_000;
+
+            _bus.Update(Track(Browser, "YouTube Music", MprisPlaybackStatus.Paused) with { Artists = [""], OwnerPid = 13707, LengthMicros = 186_000_000, PositionMicros = 146_000_000 });
+
+            _ = service.Current!.PositionSeconds.Should().Be(146);
+            _ = service.Current.DurationSeconds.Should().Be(186);
+        }
+
+        /// <summary>The media element's length is what is buffered so far, so early in a track the time left does not agree.</summary>
+        [Fact]
+        public void Pausing_a_partly_buffered_track_keeps_the_browser_player_already_matched()
+        {
+            AddContinuousPlayback(browserPosition: 20_000_000);
+            using MprisMediaSessionService service = Start();
+
+            _bus.Update(Track(Browser, "YouTube Music", MprisPlaybackStatus.Paused) with { Artists = [""], OwnerPid = 13707, LengthMicros = 186_000_000, PositionMicros = 21_000_000 });
+
+            _ = service.Current!.PositionSeconds.Should().Be(21);
+            _ = service.Current.DurationSeconds.Should().Be(186);
+        }
+
+        [Fact]
+        public void A_matched_browser_player_is_dropped_when_it_moves_to_another_track()
+        {
+            AddContinuousPlayback(browserPosition: 20_000_000);
+            using MprisMediaSessionService service = Start();
+
+            _bus.Update(Track(Browser, "Some video | YouTube") with { Artists = [""], OwnerPid = 13707, LengthMicros = 300_000_000, PositionMicros = 5_000_000 });
+
+            _ = service.Current!.DurationSeconds.Should().Be(1139);
+        }
+
+        /// <summary>The browser's own clock counts the pause once playback resumes; the mirror's does not.</summary>
+        [Fact]
+        public void Resuming_after_a_long_pause_continues_from_where_it_stopped()
+        {
+            AddContinuousPlayback();
+            using MprisMediaSessionService service = Start();
+            _clock.Advance(TimeSpan.FromSeconds(20));
+
+            _bus.Positions[Browser] = 137_000_000;
+            _bus.Positions[Mirror] = 1_070_000_000;
+            _clock.Advance(TimeSpan.FromMilliseconds(MediaSessionChangePolicy.TimelinePollMs));
+
+            _ = service.Current!.PositionSeconds.Should().Be(117);
+        }
+
+        [Fact]
+        public void Art_arriving_late_keeps_the_browser_players_timeline_on_a_page_that_names_no_track()
+        {
+            AddContinuousPlayback(browserTitle: "YouTube Music");
+            using MprisMediaSessionService service = Start();
+            _bus.Positions[Browser] = 146_000_000;
+            _bus.Positions[Mirror] = 1_099_000_000;
+            _clock.Advance(TimeSpan.FromMilliseconds(MediaSessionChangePolicy.TimelinePollMs));
+
+            _art.Arrive("file:///cover.jpg", new byte[64]);
+
+            _ = service.Current!.PositionSeconds.Should().Be(146);
+            _ = service.Current.DurationSeconds.Should().Be(186);
+        }
+
+        [Fact]
+        public void The_mirrors_own_timeline_stays_while_the_browser_player_shows_another_tab()
+        {
+            AddContinuousPlayback(browserTitle: "Some video | YouTube", browserPosition: 20_000_000);
+
+            using MprisMediaSessionService service = Start();
+
+            _ = service.Current!.PositionSeconds.Should().Be(1069);
+            _ = service.Current.DurationSeconds.Should().Be(1139);
+        }
+
+        [Fact]
+        public void A_browser_title_that_catches_up_moves_the_playing_timeline_back_to_the_track()
+        {
+            AddContinuousPlayback(browserTitle: "Previous | YouTube Music", browserPosition: 180_000_000);
+            using MprisMediaSessionService service = Start();
+
+            _bus.Update(Track(Browser, "Song | YouTube Music") with { Artists = [""], OwnerPid = 13707, LengthMicros = 186_000_000, PositionMicros = 116_000_000 });
+
+            _ = service.Current!.PositionSeconds.Should().Be(116);
+            _ = service.Current.DurationSeconds.Should().Be(186);
+        }
+
         [Fact]
         public void The_browser_process_is_the_one_a_mirror_names()
         {
