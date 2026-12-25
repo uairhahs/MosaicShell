@@ -37,6 +37,8 @@ namespace MosaicShell.Host.Capabilities
         private bool _relayouting;
         private PixelPoint _restPosition;
         private bool _motionAnimating;
+        /// <summary>A live patch moved the flyout and it has not been placed since.</summary>
+        private bool _placementStale;
         private bool _motionEntrance;
         private bool _syncingRevealRegion;
         private double _signedRevealRestWidthDip;
@@ -462,9 +464,12 @@ namespace MosaicShell.Host.Capabilities
             return true;
         }
 
+        /// <summary>
+        /// The periodic refresh. It stays on its monitor: a preview shows on the Hub's, which the settings may not name.
+        /// </summary>
         public void ApplyLiveOnly(FlyoutRequest request, HostServices services)
         {
-            FlyoutRequest = request;
+            AdoptRequest(request with { MonitorIndex = FlyoutRequest.MonitorIndex });
             if (MediaFlyoutRouter.IsStatusKind(FlyoutRequest.Kind))
             {
                 RefreshStatusFromServices();
@@ -473,6 +478,21 @@ namespace MosaicShell.Host.Capabilities
             if (Content is Control root && TesseraLiveHost.FindIn(root) is { } host)
             {
                 host.ApplyLive(services, FlyoutRequest);
+            }
+        }
+
+        /// <summary>
+        /// Takes a live request and moves the flyout when the request puts it somewhere else. Every live path comes through
+        /// here: one that took the request without moving would hide the change from the next.
+        /// </summary>
+        private void AdoptRequest(FlyoutRequest request)
+        {
+            _placementStale |= !FlyoutAnchor.SamePlacement(FlyoutRequest, request);
+            FlyoutRequest = request;
+            if (_placementStale)
+            {
+                // Does nothing mid-motion; CompleteMotion places it then.
+                RelayoutImmediate();
             }
         }
 
@@ -544,7 +564,7 @@ namespace MosaicShell.Host.Capabilities
                 TesseraPalette.ApplyAccentFromSettings(nextAccent);
             }
 
-            FlyoutRequest = request;
+            AdoptRequest(request);
             if (resetDismiss)
             {
                 ResetDismissTimer();
@@ -775,6 +795,7 @@ namespace MosaicShell.Host.Capabilities
             }
 
             _relayouting = true;
+            _placementStale = false;
             long relayoutSpan = TesseraFlyoutDiagnostics.BeginSpan();
             try
             {
@@ -867,9 +888,6 @@ namespace MosaicShell.Host.Capabilities
                         (requestedShowMedia != _builtShowMedia ? " DIVERGED" : ""));
                 }
 
-                int xPad = Math.Clamp(FlyoutRequest.XPad, 0, 200);
-                int yPad = Math.Clamp(FlyoutRequest.YPad, 0, 200);
-
                 if (ClusterOriginX is int clusterX && ClusterOriginY is int clusterY)
                 {
                     PixelPoint pt = new(
@@ -887,8 +905,8 @@ namespace MosaicShell.Host.Capabilities
                     area.X, area.Y, area.Width, area.Height,
                     w, h,
                     FlyoutRequest.Anchor ?? "TL",
-                    xPad,
-                    yPad);
+                    FlyoutAnchor.PadPx(FlyoutRequest.XPad, scale),
+                    FlyoutAnchor.PadPx(FlyoutRequest.YPad, scale));
                 RestBoundsPx = new PixelRect(x, y, w, h);
                 CommitRestPosition(new PixelPoint(x, y));
                 ApplyStackedBackdropClip(w, h, scale);
@@ -1284,6 +1302,10 @@ namespace MosaicShell.Host.Capabilities
                 Position = _restPosition;
                 // An aborted entrance snaps the reveal to rest.
                 ApplyPhase2Reveal(TesseraFlyoutRevealSpec.RestRevealProgress);
+                if (_placementStale)
+                {
+                    RelayoutImmediate();
+                }
             }
             else
             {

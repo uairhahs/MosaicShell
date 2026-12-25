@@ -676,9 +676,15 @@ namespace MosaicShell.Host.Capabilities
 
         private bool TryPatchLive(FlyoutWindow existing, FlyoutRequest request, bool resetDismiss)
         {
+            int priorMonitor = existing.FlyoutRequest.MonitorIndex;
             if (!existing.TryApplyLive(request, _services, resetDismiss))
             {
                 return false;
+            }
+
+            if (priorMonitor != request.MonitorIndex)
+            {
+                _focusDim?.PlaceOnMonitor(request.MonitorIndex);
             }
 
             Log($"patch kind={request.Kind} style={request.StyleId}");

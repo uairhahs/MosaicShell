@@ -15,6 +15,18 @@ with(StringComparer.OrdinalIgnoreCase),                 "TL", "TC", "TR", "CL", 
             return Known.Contains(p) ? p : "TL";
         }
 
+        /// <summary>The largest distance from the edge the settings offer, before display scaling.</summary>
+        public const int MaxPad = 200;
+
+        /// <summary>
+        /// A distance from the edge in physical pixels, so it looks the same at every display scaling. Out-of-range values
+        /// from an edited settings file are clamped.
+        /// </summary>
+        public static int PadPx(int pad, double scale)
+        {
+            return (int)Math.Round(Math.Clamp(pad, 0, MaxPad) * scale);
+        }
+
         /// <summary>
         /// Place a window of size (windowW×windowH) inside the work area.
         /// All arguments must be in the same unit (typically physical pixels).
@@ -48,6 +60,15 @@ with(StringComparer.OrdinalIgnoreCase),                 "TL", "TC", "TR", "CL", 
             };
 
             return ClampToWorkArea(workX, workY, workW, workH, windowW, windowH, x, y);
+        }
+
+        /// <summary>Whether two requests put the flyout in the same place.</summary>
+        public static bool SamePlacement(FlyoutRequest a, FlyoutRequest b)
+        {
+            return a.MonitorIndex == b.MonitorIndex
+                   && a.XPad == b.XPad
+                   && a.YPad == b.YPad
+                   && Normalize(a.Anchor) == Normalize(b.Anchor);
         }
 
         /// <summary>Keep the window rectangle inside the work area when possible.</summary>
