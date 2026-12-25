@@ -18,60 +18,16 @@ namespace MosaicShell.Core.Modules.Tessera
     /// </summary>
     public static class TesseraFlyoutHwndRegionSpec
     {
-
         /// <summary>
-        /// Win32 CreateRoundRectRgn / Host ApplyRoundRectRegion no-op below 2px. A 1x1
-        /// HideChrome call leaves the rest-sized Relayout region in place, so show unhides
-        /// a finished acrylic card. Collapsed media must be a renderable strip that can grow.
+        /// Win32 CreateRoundRectRgn and the Host's ApplyRoundRectRegion do nothing below 2px, which would leave the
+        /// rest-sized region in place and show a finished acrylic card. Collapsed media must be a renderable strip
+        /// that can grow.
         /// </summary>
         public const int MinRenderableRegionPx = 2;
 
         public const double MinRenderableRegionDip = 2;
 
-        /// <summary>
-        /// Hide shrinks HRGN over a client that was already painted at rest. Growing HRGN
-        /// as the only interpolator (layout frozen at rest) is a second clock from the
-        /// volume divider. Clip and region both follow reveal progress instead.
-        /// </summary>
-        public const bool ShowStackedMediaMustWipeRegionOverRestLayout = false;
-
-        /// <summary>
-        /// Stacked media layout TweenNode1 must track the same p as HWND region and the
-        /// volume divider. Do not freeze layout at rest while only HRGN wipes.
-        /// </summary>
-        public const bool ShowLayoutMustFollowRevealProgress = true;
-
-        /// <summary>
-        /// SetWindowRgn bRedraw on a growing wipe discards the rest-sized backing store.
-        /// Hide may redraw; show wipe must not.
-        /// </summary>
-        public const bool ShowRegionWipeMustNotRedrawClient = true;
-
-        // entrance/stackedRole/willRunPhase2 are unused only while ShowLayoutMustFollowRevealProgress
-        // is true; the whole condition is gated on !ShowLayoutMustFollowRevealProgress first, so
-        // flipping that flag back off makes them live again.
-#pragma warning disable IDE0060
-        public static bool ShouldWipeShowRegionOverRestLayout(
-            bool entrance,
-            TesseraStackedPanelRole? stackedRole,
-            bool willRunPhase2)
-#pragma warning restore IDE0060
-        {
-            return ShowStackedMediaMustWipeRegionOverRestLayout
-            && !ShowLayoutMustFollowRevealProgress
-            && entrance
-            && willRunPhase2
-            && stackedRole == TesseraStackedPanelRole.Media;
-        }
-
-        public static double ResolveShowLayoutRevealProgress(bool wipeRegionOverRest)
-        {
-            return wipeRegionOverRest
-                ? TesseraFlyoutRevealSpec.RestRevealProgress
-                : TesseraFlyoutRevealSpec.FancyPhase2StartProgress;
-        }
-
-        public readonly record struct RevealRegionDip(double WidthDip, double HeightDip, bool HideChrome);
+        public readonly record struct RevealRegionDip(double WidthDip, double HeightDip);
 
         public static bool IsRestRevealProgress(double progress)
         {
@@ -83,8 +39,9 @@ namespace MosaicShell.Core.Modules.Tessera
             bool phase2Animating,
             bool sessionShowing)
         {
-            return TesseraFlyoutAnimationPolicy.IdleShowingSessionMustSnapRevealToRest
-            && sessionShowing
+            // A visible session that is not running motion must keep TweenNode1 and the HWND region at rest.
+            // Cancelled/superseded Fancy must not leave a partial media clip (art column only, jumping scrubber).
+            return sessionShowing
             && !motionAnimating
             && !phase2Animating;
         }
@@ -236,14 +193,14 @@ namespace MosaicShell.Core.Modules.Tessera
                         return HorizontalMediaRegion(clipW, restH);
                     }
 
-                    return new RevealRegionDip(restW, restH, HideChrome: false);
+                    return new RevealRegionDip(restW, restH);
 
                 default:
                     return stackedRole == TesseraStackedPanelRole.Volume
-                        ? new RevealRegionDip(restW, restH, HideChrome: false)
+                        ? new RevealRegionDip(restW, restH)
                         : stackedRole is TesseraStackedPanelRole.Media or null
                         ? ResolveScaledMediaRegion(p, musicVisible, restW, restH)
-                        : new RevealRegionDip(restW, restH, HideChrome: false);
+                        : new RevealRegionDip(restW, restH);
             }
         }
 
@@ -365,14 +322,14 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             double h = restHeightDip > 1 ? restHeightDip : MinRenderableRegionDip;
             double w = widthDip < MinRenderableRegionDip ? MinRenderableRegionDip : widthDip;
-            return new RevealRegionDip(w, h, HideChrome: false);
+            return new RevealRegionDip(w, h);
         }
 
         private static RevealRegionDip VerticalMediaRegion(double restWidthDip, double heightDip)
         {
             double w = restWidthDip > 1 ? restWidthDip : MinRenderableRegionDip;
             double h = heightDip < MinRenderableRegionDip ? MinRenderableRegionDip : heightDip;
-            return new RevealRegionDip(w, h, HideChrome: false);
+            return new RevealRegionDip(w, h);
         }
 
         private static RevealRegionDip ResolveWin11Region(
@@ -386,7 +343,7 @@ namespace MosaicShell.Core.Modules.Tessera
             double media = TesseraStackedPlacementSpec.Win11MediaHeightDip;
             if (role == TesseraStackedPanelRole.Volume)
             {
-                return new RevealRegionDip(restWidthDip, volume, HideChrome: false);
+                return new RevealRegionDip(restWidthDip, volume);
             }
 
             if (role == TesseraStackedPanelRole.Media)
@@ -397,7 +354,7 @@ namespace MosaicShell.Core.Modules.Tessera
             }
 
             double shellH = ResolveRegionHeightDip(progress, phase2Engaged, musicVisible);
-            return new RevealRegionDip(restWidthDip, shellH, HideChrome: false);
+            return new RevealRegionDip(restWidthDip, shellH);
         }
 
         private static RevealRegionDip ResolveFluentRegion(
@@ -412,8 +369,7 @@ namespace MosaicShell.Core.Modules.Tessera
             {
                 return new RevealRegionDip(
                     restWidthDip > 1 ? restWidthDip : TesseraFluentLayoutSpec.VolumeWidthDip,
-                    h,
-                    HideChrome: false);
+                    h);
             }
 
             if (role == TesseraStackedPanelRole.Media)
@@ -428,7 +384,7 @@ namespace MosaicShell.Core.Modules.Tessera
                 ? restWidthDip
                 : TesseraFlyoutAnimatedTargetSpec.ResolveFluentVisibleShellWidthDip(1, musicVisible);
             double shellW = collapsed + ((rest - collapsed) * progress);
-            return new RevealRegionDip(shellW, h, HideChrome: false);
+            return new RevealRegionDip(shellW, h);
         }
 
         private static RevealRegionDip ResolveClipHeightRegion(
@@ -439,7 +395,7 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             if (role == TesseraStackedPanelRole.Volume)
             {
-                return new RevealRegionDip(restWidthDip, volumeHeightDip, HideChrome: false);
+                return new RevealRegionDip(restWidthDip, volumeHeightDip);
             }
 
             if (role == TesseraStackedPanelRole.Media)
@@ -448,7 +404,7 @@ namespace MosaicShell.Core.Modules.Tessera
             }
 
             double h = volumeHeightDip + mediaClipHeightDip;
-            return new RevealRegionDip(restWidthDip, h, HideChrome: false);
+            return new RevealRegionDip(restWidthDip, h);
         }
 
         private static RevealRegionDip ResolveScaledMediaRegion(

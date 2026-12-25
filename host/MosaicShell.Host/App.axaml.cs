@@ -1,60 +1,34 @@
 using Avalonia;
-
 using Avalonia.Controls;
-
 using Avalonia.Controls.ApplicationLifetimes;
-
 using Avalonia.Markup.Xaml;
-
 using Avalonia.Threading;
-
 using MosaicShell.Core.Capabilities;
-
 using MosaicShell.Core.Capabilities.BuiltIn;
-
 using MosaicShell.Core.Capabilities.Ipc;
-
 using MosaicShell.Core.Capabilities.Platform;
 
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.HubShell;
 
 using MosaicShell.Core.Runtime;
-
 using MosaicShell.Core.Services;
-
 using MosaicShell.Host.Capabilities;
-
 using MosaicShell.Host.Tiles;
-
 using MosaicShell.Host.ViewModels;
-
 using MosaicShell.Host.Views;
-
-
 
 namespace MosaicShell.Host
 {
-
-
     public partial class App : Application
-
     {
-
         private MainWindow? _mainWindow;
-
         private TileRuntime? _tileRuntime;
-
         private AvaloniaTileSurfaceHost? _tileHost;
-
         private HostServices? _services;
-
         private ICapabilityHost? _capabilityHost;
-
         private CapabilityDaemon? _localDaemon;
-
         private RemoteCapabilityHost? _remoteCapabilityHost;
-
         private CapabilityDaemonCoordinator? _daemonCoordinator;
 
         private CapabilityIpcFlyoutServer? _ipcFlyoutServer;
@@ -72,89 +46,46 @@ namespace MosaicShell.Host
         private NativeMenu? _trayMenu;
 
         private readonly OrderedDictionary<string, NativeMenuItem> _trayItems = [with(StringComparer.OrdinalIgnoreCase)];
-
         private MainViewModel? _vm;
-
         private IHostUiBridge? _hostUi;
 
-
-
         public override void Initialize()
-
         {
-
             AvaloniaXamlLoader.Load(this);
-
         }
 
-
-
         public override void OnFrameworkInitializationCompleted()
-
         {
-
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-
             {
-
                 desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-
                 _services = HostServices.CreatePlatformDefaults(browserSources: true);
 
-
-
                 AvaloniaFlyoutPresenter flyouts = new(_services);
-
                 _hostUi = new AvaloniaHostUiBridge(
-
                     () => _tileRuntime!,
-
                     () => _tileHost!,
-
                     flyouts,
-
-                    _services,
-
                     id =>
-
                     {
-
                         _mainWindow?.Show();
-
                         _mainWindow?.Activate();
-
                         _vm?.OpenModuleConfigById(id);
-
                     });
-
                 flyouts.AttachHostUi(_hostUi);
 
-
-
                 AvaloniaCapabilityUiBridge uiBridge = new(flyouts, _hostUi);
-
                 CapabilityRegistry registry = new();
-
                 BuiltInCapabilityFactories.RegisterAll(registry);
 
-
-
                 _daemonCoordinator = new CapabilityDaemonCoordinator();
-
                 if (_daemonCoordinator.TryAcquireOwner())
-
                 {
-
                     _localDaemon = new CapabilityDaemon(registry, _services, uiBridge);
-
                     _capabilityHost = _localDaemon;
-
                 }
-
                 else
-
                 {
-
                     _remoteCapabilityHost = new RemoteCapabilityHost();
 
                     if (_remoteCapabilityHost.TryConnect())
@@ -163,21 +94,12 @@ namespace MosaicShell.Host
                     }
                 }
 
-
-
                 _ipcFlyoutServer = new CapabilityIpcFlyoutServer(flyouts, uiBridge.RunOnHostThread);
-
                 _ipcFlyoutServer.Start();
 
-
-
                 _tileHost = new AvaloniaTileSurfaceHost(_services, _hostUi, id =>
-
                     _tileRuntime?.NotifySurfaceClosed(id));
-
                 _tileRuntime = new TileRuntime(new RestoringSurfaceHost(_tileHost));
-
-
 
                 _vm = new MainViewModel(_tileRuntime, _services, _tileHost, _capabilityHost, _hostUi);
 
@@ -195,12 +117,8 @@ namespace MosaicShell.Host
                     desktop.MainWindow = _mainWindow;
                 }
 
-
-
                 Dispatcher.UIThread.Post(async () =>
-
                 {
-
                     desktop.MainWindow = _mainWindow;
                     if (_localDaemon is not null)
                     {
@@ -221,8 +139,6 @@ namespace MosaicShell.Host
                     await _vm.CheckForUpdatesAtStartAsync();
                 });
 
-
-
                 // GNOME has no tray: MosaicShell's icon in its top bar opens the Hub, switches modules or quits instead.
                 // The bus calls come on a bus thread: the module list is the snapshot RebuildTrayMenu keeps, and a switch is
                 // posted to the UI thread, where the Hub's rows live.
@@ -239,30 +155,18 @@ namespace MosaicShell.Host
                     }));
 
                 desktop.Exit += async (_, _) =>
-
                 {
-
                     _hubPresence?.Dispose();
                     await TeardownCapabilitiesAsync();
-
                 };
-
             }
 
-
-
             base.OnFrameworkInitializationCompleted();
-
         }
 
-
-
         private async Task TeardownCapabilitiesAsync()
-
         {
-
             _tileHost?.PersistAll();
-
             _tileRuntime?.StopAll();
 
             if (_localDaemon is not null)
@@ -272,23 +176,14 @@ namespace MosaicShell.Host
             }
 
             _ipcFlyoutServer?.Dispose();
-
             _localDaemon?.Dispose();
-
             _remoteCapabilityHost?.Dispose();
-
             _daemonCoordinator?.Dispose();
-
             _services?.Dispose();
-
         }
 
-
-
         private void OnMainWindowClosing(object? sender, WindowClosingEventArgs e)
-
         {
-
             if (Equals(_mainWindow?.Tag, "force-close"))
             {
                 return;
@@ -314,47 +209,26 @@ namespace MosaicShell.Host
             }
 
             if (action == MainWindowCloseAction.HideToTray)
-
             {
-
                 e.Cancel = true;
-
                 _mainWindow?.Hide();
-
                 _tileHost?.PersistAll();
-
                 _capabilityHost?.Persist();
-
                 return;
-
             }
 
-
-
             e.Cancel = true;
-
             _ = ExitApplicationAsync();
-
         }
 
-
-
         private async Task ExitApplicationAsync()
-
         {
-
             await TeardownCapabilitiesAsync();
-
             if (_mainWindow is not null)
-
             {
-
                 _mainWindow.Tag = "force-close";
-
                 _mainWindow.Closing -= OnMainWindowClosing;
-
                 _mainWindow.Close();
-
             }
 
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -362,8 +236,6 @@ namespace MosaicShell.Host
                 desktop.Shutdown();
             }
         }
-
-
 
         /// <summary>Left-click: the quick panel, which stays open while modules are switched. Right-click: the menu.</summary>
         private void TrayIcon_OnClicked(object? sender, EventArgs e)
@@ -385,7 +257,7 @@ namespace MosaicShell.Host
         }
 
         /// <summary>
-        /// The tray menu (U24): a switch per installed module, so it turns on and off without the Hub, then Open and
+        /// The tray menu: a switch per installed module, so it turns on and off without the Hub, then Open and
         /// Quit; GNOME's top bar menu reads the same list. One menu for the Host's life: a change ticks its items in
         /// place, and only a change in which modules are installed lists them again. Replacing the whole menu on every
         /// toggle, from inside the click that caused it, made it disappear.
@@ -455,9 +327,7 @@ namespace MosaicShell.Host
         }
 
         private void ShowMainWindow()
-
         {
-
             if (_mainWindow is null)
             {
                 return;
@@ -469,30 +339,17 @@ namespace MosaicShell.Host
             }
 
             _mainWindow.WindowState = WindowState.Normal;
-
             _mainWindow.Activate();
-
         }
 
-
-
         private sealed class RestoringSurfaceHost(AvaloniaTileSurfaceHost inner) : ITileSurfaceHost
-
         {
-
             public bool Show(string moduleId, out string? error)
-
             {
-
                 TileSessionState? prior = SessionStore.Load()
-
                     .FirstOrDefault(s => s.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));
-
                 return inner.Show(moduleId, prior, out error);
-
             }
-
-
 
             public void Focus(string moduleId)
             {
@@ -504,8 +361,5 @@ namespace MosaicShell.Host
                 inner.Close(moduleId);
             }
         }
-
     }
-
-
 }

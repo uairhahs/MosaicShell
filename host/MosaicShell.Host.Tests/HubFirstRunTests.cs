@@ -12,18 +12,21 @@ using MosaicShell.Host.ViewModels;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// First run (U25): the Host adds the default modules, turns them on and shows one screen with them, then Done lands
+    /// First run: the Host adds the default modules, turns them on and shows one screen with them, then Done lands
     /// on Home. An existing install (any saved settings) never sees it, so an update does not turn modules back on.
     /// </summary>
     public sealed class HubFirstRunTests : HeadlessHostTest
     {
         private sealed class ArmsEverything : ICapabilityHost
         {
-            private readonly HashSet<string> _armed = new(StringComparer.OrdinalIgnoreCase);
+            private readonly HashSet<string> _armed = [with(StringComparer.OrdinalIgnoreCase)];
 
             public IReadOnlyList<string> ArmedModuleIds => [.. _armed];
 
-            public bool IsArmed(string moduleId) => _armed.Contains(moduleId);
+            public bool IsArmed(string moduleId)
+            {
+                return _armed.Contains(moduleId);
+            }
 
             public Task<bool> ArmAsync(string moduleId, bool persist = true, CancellationToken cancellationToken = default)
             {
@@ -37,11 +40,20 @@ namespace MosaicShell.Host.Tests
                 return Task.FromResult(true);
             }
 
-            public Task<bool> ReArmAsync(string moduleId, CancellationToken cancellationToken = default) => Task.FromResult(true);
+            public Task<bool> ReArmAsync(string moduleId, CancellationToken cancellationToken = default)
+            {
+                return Task.FromResult(true);
+            }
 
-            public string? GetHotkeyError(string moduleId) => null;
+            public string? GetHotkeyError(string moduleId)
+            {
+                return null;
+            }
 
-            public Task RestoreAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+            public Task RestoreAsync(CancellationToken cancellationToken = default)
+            {
+                return Task.CompletedTask;
+            }
 
             public Task DisarmAllAsync(bool persist = true, CancellationToken cancellationToken = default)
             {

@@ -7,7 +7,7 @@ using MosaicShell.Core.Runtime;
 namespace MosaicShell.Host.ViewModels
 {
     /// <summary>
-    /// First run (U25): the Host adds the default modules (<see cref="DefaultModulesPolicy"/>), turns them on, and shows one
+    /// First run: the Host adds the default modules (<see cref="DefaultModulesPolicy"/>), turns them on, and shows one
     /// screen with them, each with its switch, then Done lands on Home. Never after an update (<see cref="FirstRunPolicy"/>).
     /// </summary>
     public partial class MainViewModel

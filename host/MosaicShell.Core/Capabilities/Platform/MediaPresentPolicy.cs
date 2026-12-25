@@ -5,7 +5,6 @@ namespace MosaicShell.Core.Capabilities.Platform
     /// </summary>
     public static class MediaPresentPolicy
     {
-        public const bool MustPumpBeforeMediaPresent = true;
         public const int PresentSettleMs = 450;
 
         public static bool ShouldSchedulePresentSettle(string kind, FlyoutSyncAction action)
@@ -13,7 +12,5 @@ namespace MosaicShell.Core.Capabilities.Platform
             return FlyoutKinds.Is(kind, FlyoutKinds.Media)
             && action == FlyoutSyncAction.Present;
         }
-
-        public static bool ShouldPumpBeforeShellMediaPresent => MustPumpBeforeMediaPresent;
     }
 }

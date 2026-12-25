@@ -20,7 +20,7 @@ namespace MosaicShell.Core.Services
         void SuppressBurst(int durationMs = 1500);
     }
 
-    /// <summary>Optional steal of Volume_Up/Down/Mute (LegacyVol path).</summary>
+    /// <summary>Optional steal of Volume_Up/Down/Mute (<c>UseLegacyVolumeHooks</c>).</summary>
     public interface ILegacyMediaKeyHook : IDisposable
     {
         bool IsActive { get; }

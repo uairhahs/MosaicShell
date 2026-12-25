@@ -15,19 +15,7 @@ namespace MosaicShell.Core.Services
         /// <summary>Large backward seek without title change still counts as a track boundary.</summary>
         public const double MinBackwardJumpSeconds = 8.0;
 
-        /// <summary>
-        /// SMTC often skips MediaPropertiesChanged on skip (YTM/Chrome). Poll timeline even
-        /// when no Tessera flyout is pumping.
-        /// </summary>
-        public const bool MustPollTimelineIndependentlyOfFlyout = true;
-
         public const int TimelinePollMs = 500;
-
-        /// <summary>
-        /// Sticky SMTC repeats must not pull a playing scrubber backward.
-        /// Hide/show tween overlap is a separate Host cancel; this is the timeline clock.
-        /// </summary>
-        public const bool MustNotRewindPlayingScrubber = true;
 
         /// <summary>Ignore source jitter smaller than this when deciding whether the API moved.</summary>
         public const double PlayingPositionJitterSeconds = 0.35;
@@ -107,7 +95,9 @@ namespace MosaicShell.Core.Services
             bool playing,
             bool incomingReportedChange)
         {
-            return !MustNotRewindPlayingScrubber || !playing
+            // Sticky SMTC repeats must not pull a playing scrubber backward. Hide/show tween overlap is a separate
+            // Host cancel; this is the timeline clock.
+            return !playing
                 ? incomingSeconds
                 : !incomingReportedChange
                 ? incomingSeconds + PlayingPositionJitterSeconds < committedSeconds ? committedSeconds : incomingSeconds

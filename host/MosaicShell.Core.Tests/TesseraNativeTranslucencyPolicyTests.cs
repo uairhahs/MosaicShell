@@ -174,20 +174,5 @@ namespace MosaicShell.Core.Tests
             _ = m.TransparencyHints.Should().Equal("Transparent");
             _ = m.TransparencyHints.Should().NotContain("AcrylicBlur");
         }
-
-        [Fact]
-        public void Hide_until_composition_ready_stays_on_during_trial()
-        {
-            _ = TesseraFlyoutWindowPolicy.HideUntilCompositionReady.Should().BeTrue();
-            _ = TesseraFlyoutWindowPolicy.RevealMustBeGenerationGated.Should().BeTrue(
-                "AcrylicBlur brush attach is a second async composition step; reuse SoftFrost settle");
-        }
-
-        [Fact]
-        public void BitBlt_sampling_stays_forbidden_during_trial()
-        {
-            _ = TesseraFlyoutGlassPolicy.ForbidLiveBackdropPixelSampling.Should().BeTrue();
-            _ = TesseraFlyoutGlassPolicy.ShouldAllowGdiScreenCapture(true, true).Should().BeFalse();
-        }
     }
 }

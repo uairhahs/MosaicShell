@@ -30,9 +30,7 @@ namespace MosaicShell.Core.Capabilities.Ipc
             SendRequest(new CapabilityControlMessage(CapabilityControlMessageType.GetArmedIds, NextId()))
                 .StringList?.ToList() ?? [];
 
-        public bool TryConnect(
-            CancellationToken cancellationToken = default,
-            string pipeName = CapabilityIpcControlPolicy.PipeName)
+        public bool TryConnect(string pipeName = CapabilityIpcControlPolicy.PipeName)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             try
@@ -43,9 +41,8 @@ namespace MosaicShell.Core.Capabilities.Ipc
                     PipeDirection.InOut,
                     PipeOptions.Asynchronous);
 
-                using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                linked.CancelAfter(CapabilityIpcControlPolicy.ConnectTimeoutMs);
-                pipe.ConnectAsync(linked.Token).GetAwaiter().GetResult();
+                using CancellationTokenSource timeout = new(CapabilityIpcControlPolicy.ConnectTimeoutMs);
+                pipe.ConnectAsync(timeout.Token).GetAwaiter().GetResult();
 
                 lock (_sendGate)
                 {

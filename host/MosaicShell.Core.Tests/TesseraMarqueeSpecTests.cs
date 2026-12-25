@@ -4,7 +4,7 @@ using MosaicShell.Core.Modules.Tessera;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// F01: after a track skip the title went blank because the marquee measured the viewport while
+    /// After a track skip the title went blank because the marquee measured the viewport while
     /// it still held the previous title. SMTC clears the title between tracks, so the viewport had
     /// shrunk to about the width of a space; a 300 dip title then scrolled 296 dip, almost entirely
     /// out of view. The distance must depend only on the new text width and the width the layout
@@ -103,7 +103,7 @@ namespace MosaicShell.Core.Tests
             string[] code = [.. File.ReadAllLines(file).Where(static l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal))];
 
             _ = code.Should().NotContain(static l => l.Contains("Bounds.Width", StringComparison.Ordinal),
-                "the viewport's arranged width follows the previous title (F01)");
+                "the viewport's arranged width follows the previous title");
             _ = code.Should().NotContain(static l => l.Contains("LayoutUpdated", StringComparison.Ordinal),
                 "LayoutUpdated restarts fed back into layout and looped");
             _ = code.Should().NotContain(static l => l.Contains(" const ", StringComparison.Ordinal),

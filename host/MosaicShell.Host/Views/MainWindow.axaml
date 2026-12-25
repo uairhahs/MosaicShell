@@ -395,7 +395,7 @@
             </StackPanel>
           </ScrollViewer>
 
-          <!-- First run (U25): the modules that were set up, already on, each with its switch, then Done. -->
+          <!-- First run: the modules that were set up, already on, each with its switch, then Done. -->
           <ScrollViewer IsVisible="{Binding IsFirstRunPage}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="12" MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,8,8">
               <StackPanel Orientation="Horizontal" Spacing="14">

@@ -42,53 +42,11 @@ namespace MosaicShell.Core.Modules.Tessera
             return IsStatusKind(kind);
         }
 
-        /// <summary>
-        /// Status→volume handoff: Host must cancel the status dismiss timer before Close so a
-        /// late Tick cannot dismiss the replacement volume/media session.
-        /// </summary>
-        public static bool SupersededStatusMustCancelDismissBeforeClose =>
-            TesseraNativeTranslucencyStackedPolicy.SupersededSingleHwndMustCancelDismissBeforeClose;
-
-        /// <summary>
-        /// Status chips must measure to content. Forcing volume Width×Height leaves a square
-        /// AcrylicBlur / Transparent HWND with black corners around the pill.
-        /// </summary>
-        public static bool ForbidFixedVolumeShellSize => true;
-
-        /// <summary>
-        /// Under native translucency, skip nested Skia Glass (edge-only / transparent chrome) and clip
-        /// the HWND to <see cref="ResolveChipCornerRadiusDip"/>.
-        /// </summary>
-        public static bool PreferNativeTranslucencyEdgeOnlyChrome => true;
-
-        /// <summary>
-        /// SoftFrost Transparent and AcrylicBlur status HWNDs are rectangular. Composition clears
-        /// corners to black until (or unless) Win32 round-clips before Opacity reveal.
-        /// </summary>
-        public const bool MustRoundClipHwndBeforeReveal = true;
-
-        /// <summary>
-        /// Round-clip SoftFrost status too (not only AcrylicBlur). Nested Skia Glass is rounded;
-        /// unclipped HWND corners paint solid black on first frames.
-        /// </summary>
-        public const bool SoftFrostMustRoundClipHwnd = true;
-
-        /// <summary>
-        /// Stacked volume/media→status: Opacity-hide slots before status Present. Close()-only
-        /// leaves dying AcrylicBlur HWNDs that flash black under the CapsLock chip.
-        /// </summary>
-        public const bool StackedToStatusMustHideSlotsBeforeStatusReveal = true;
-
-        /// <summary>
-        /// Media/volume single-shell → status: SoftFrost/media HWND must not ApplyRequest in place.
-        /// Stale Bounds + cleared Win32 region leaves a full-screen black acrylic plate.
-        /// </summary>
-        public const bool MustRecreateHwndAfterMediaShell = true;
-
         public static bool MustRecreateHwndAfterMediaShellKind(string? openKind, string? nextKind)
         {
-            return MustRecreateHwndAfterMediaShell
-            && IsStatusKind(nextKind)
+            // A media or volume HWND must not take a status request in place: stale Bounds and a cleared Win32 region
+            // leave a full-screen black acrylic plate.
+            return IsStatusKind(nextKind)
             && openKind is not null
             && !IsStatusKind(openKind);
         }

@@ -81,10 +81,8 @@ namespace MosaicShell.Host.Capabilities
                 return;
             }
 
-            if (TesseraFlyoutAnimationPolicy.Phase2MustSyncRevealRegionBeforeTweenBothWays)
-            {
-                ctx.Window.SyncRevealRegion();
-            }
+            // Before the first tick, or a hide starts from a stale clip.
+            ctx.Window.SyncRevealRegion();
 
             await RunPhase2Async(ctx, entrance).ConfigureAwait(true);
         }
@@ -103,8 +101,7 @@ namespace MosaicShell.Host.Capabilities
             FlyoutRequest request = window.FlyoutRequest;
             Panel surface = window.MotionSurface;
             int ms = TesseraFlyoutAnimationPolicy.ResolvePhaseDurationMs(request.AniSteps);
-            string ease = TesseraFlyoutAnimationPolicy.ResolvePhase1MotionEase(request.AniEase, entrance);
-            string opacityEase = TesseraFlyoutAnimationPolicy.ResolvePhase1OpacityEase(request.AniEase, entrance);
+            string ease = TesseraFlyoutAnimationPolicy.NormalizeEase(request.AniEase);
             int steps = TesseraFlyoutAnimationPolicy.NormalizeAniSteps(request.AniSteps);
             bool slide = TesseraFlyoutAnimationPolicy.ShouldSlide(request.Ani);
 
@@ -138,7 +135,7 @@ namespace MosaicShell.Host.Capabilities
             List<Task> tasks =
             [
                 AnimateSteppedAsync(
-                    surface, Visual.OpacityProperty, opFrom, opTo, ms, opacityEase, steps, entrance,
+                    surface, Visual.OpacityProperty, opFrom, opTo, ms, ease, steps, entrance,
                     cancellationToken: ctx.MotionToken),
             ];
 
@@ -217,17 +214,13 @@ namespace MosaicShell.Host.Capabilities
         private static async Task RunPhase2Async(MotionContext ctx, bool entrance)
         {
             FlyoutRequest request = ctx.Window.FlyoutRequest;
-            string ease = TesseraFlyoutAnimationPolicy.ResolvePhase2MotionEase(request.AniEase, entrance);
+            string ease = TesseraFlyoutAnimationPolicy.NormalizeEase(request.AniEase);
             int steps = TesseraFlyoutAnimationPolicy.NormalizeAniSteps(request.AniSteps);
 
             List<TesseraRevealHost> hosts = await CollectRevealHostsOrYieldAsync(ctx.Window).ConfigureAwait(true);
             if (hosts.Count == 0)
             {
-                if (TesseraFlyoutAnimationPolicy.ShouldSnapMissingPhase2HostsToRest(entrance))
-                {
-                    EnsurePhase2Rest(ctx);
-                }
-
+                // Not snapped to rest: on hide that would pop media back open while it dissolves.
                 return;
             }
 
@@ -274,19 +267,11 @@ namespace MosaicShell.Host.Capabilities
                         continue;
                     }
 
-                    if (TesseraFlyoutAnimationPolicy.Phase2MustSyncRevealRegionBeforeTweenBothWays)
-                    {
-                        window.SyncRevealRegion();
-                    }
+                    window.SyncRevealRegion();
 
                     List<TesseraRevealHost> hosts = await CollectRevealHostsOrYieldAsync(window).ConfigureAwait(true);
                     if (hosts.Count == 0)
                     {
-                        if (TesseraFlyoutAnimationPolicy.ShouldSnapMissingPhase2HostsToRest(entrance))
-                        {
-                            EnsurePhase2Rest(ctx);
-                        }
-
                         continue;
                     }
 
@@ -305,7 +290,7 @@ namespace MosaicShell.Host.Capabilities
                 }
 
                 FlyoutRequest request = armed[0].Ctx.Window.FlyoutRequest;
-                string ease = TesseraFlyoutAnimationPolicy.ResolvePhase2MotionEase(request.AniEase, entrance);
+                string ease = TesseraFlyoutAnimationPolicy.NormalizeEase(request.AniEase);
                 int steps = TesseraFlyoutAnimationPolicy.NormalizeAniSteps(request.AniSteps);
                 await PumpPhase2StepsAsync(armed, ease, steps, entrance).ConfigureAwait(true);
             }
@@ -319,8 +304,8 @@ namespace MosaicShell.Host.Capabilities
         }
 
         /// <summary>
-        /// Runs the reveal against elapsed time. It used to apply one lump per 16 ms <c>Task.Delay</c> and count steps, so a
-        /// late wake-up stretched the run (714 ms against 384 planned, audit F05) and the reveal moved in visible jumps. Now
+        /// Runs the reveal against elapsed time. Counting one step per 16 ms <c>Task.Delay</c> lets a late wake-up stretch the
+        /// run (714 ms against 384 planned) and move the reveal in visible jumps. Instead
         /// every wake-up reads the clock, takes the interpolated progress for that moment and applies it, so a late tick
         /// catches up and the duration is the planned one. Each value waits for the layout and render work it queued, so
         /// updates run as fast as the UI thread can draw them and never pile up (asking every 8 ms made the cadence worse,
@@ -362,7 +347,7 @@ namespace MosaicShell.Host.Capabilities
                     long applyStart = Stopwatch.GetTimestamp();
                     foreach ((MotionContext? ctx, List<TesseraRevealHost>? hosts) in slots)
                     {
-                        ApplyPhase2Progress(ctx, hosts, progress, entrance);
+                        ApplyPhase2Progress(ctx, hosts, progress);
                     }
 
                     applyCostMs?.Add(Stopwatch.GetElapsedTime(applyStart).TotalMilliseconds);
@@ -409,29 +394,16 @@ namespace MosaicShell.Host.Capabilities
         private static void ApplyPhase2Progress(
             MotionContext ctx,
             List<TesseraRevealHost> hosts,
-            double progress,
-            bool entrance)
+            double progress)
         {
-            bool wipeRegion = TesseraFlyoutHwndRegionSpec.ShouldWipeShowRegionOverRestLayout(
-                entrance, ctx.Window.StackedRole, ctx.RunPhase2);
             foreach (TesseraRevealHost host in hosts)
             {
                 host.Phase2Engaged = true;
-                host.RevealProgress = wipeRegion
-                    ? TesseraFlyoutHwndRegionSpec.ResolveShowLayoutRevealProgress(true)
-                    : progress;
-            }
-
-            if (wipeRegion)
-            {
-                ctx.Window.SetMotionRegionProgress(progress);
+                host.RevealProgress = progress;
             }
 
             ctx.Window.SyncRevealRegion();
-            if (!wipeRegion)
-            {
-                ctx.Window.InvalidateVisual();
-            }
+            ctx.Window.InvalidateVisual();
         }
 
         private static void FinishPhase2(FlyoutWindow window, List<TesseraRevealHost> hosts, bool entrance)
@@ -474,7 +446,7 @@ namespace MosaicShell.Host.Capabilities
                     from,
                     to,
                     ms,
-                    TesseraFlyoutAnimationPolicy.ResolvePhase1OpacityEase(request.AniEase, entrance),
+                    TesseraFlyoutAnimationPolicy.NormalizeEase(request.AniEase),
                     TesseraFlyoutAnimationPolicy.ResolveFadeSampleCount(),
                     entrance,
                     cancellationToken: ctx.MotionToken)

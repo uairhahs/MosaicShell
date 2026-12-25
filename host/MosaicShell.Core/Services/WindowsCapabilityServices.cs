@@ -132,7 +132,7 @@ namespace MosaicShell.Core.Services
             }
 
             _burstUntil = DateTimeOffset.UtcNow.AddMilliseconds(Math.Clamp(durationMs, 200, 8000));
-            // Re-resolve often - explorer can recreate the OSD HWND between volume ticks
+            // Re-resolve often: explorer can recreate the OSD HWND between volume ticks
             _resolved = TryResolveNativeFlyout();
             HideNativeFlyout(permanent: false);
             _burst?.Dispose();
@@ -249,7 +249,7 @@ namespace MosaicShell.Core.Services
 
         private static void ResolveClassNames(out string outerClass, out string? outerName, out string innerClass, out string? innerName)
         {
-            // Win11 22H2+ (build >= 22620): XAML island OSD - ModernFlyouts NativeFlyoutHandler
+            // Win11 22H2+ (build >= 22620): XAML island OSD, as in ModernFlyouts'  NativeFlyoutHandler
             int build = GetOsBuild();
             if (build >= 22620)
             {
@@ -470,7 +470,7 @@ namespace MosaicShell.Core.Services
         private static extern bool GetWindowBand(IntPtr hWnd, out UIntPtr pdwBand);
     }
 
-    /// <summary>Low-level WH_KEYBOARD_LL hook for volume keys when LegacyVol is enabled.</summary>
+    /// <summary>Low-level WH_KEYBOARD_LL hook for volume keys when <c>UseLegacyVolumeHooks</c> is on.</summary>
     public sealed class WindowsLegacyMediaKeyHook : ILegacyMediaKeyHook
     {
         private IntPtr _hook;

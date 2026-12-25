@@ -6,7 +6,7 @@ namespace MosaicShell.Core.Tests
 {
     /// <summary>
     /// Windows acrylic is blur plus tint, luminosity and noise, done by the OS. KWin's blur is only the blur, so on KDE
-    /// the card paints the rest itself, or it reads as a flat dark fill (reported 2026-11-22).
+    /// the card paints the rest itself, or it reads as a flat dark fill.
     /// </summary>
     public sealed class NativeTranslucencyAcrylicSpecTests
     {
@@ -27,7 +27,7 @@ namespace MosaicShell.Core.Tests
         public void Only_KWin_gets_the_plain_veil_and_edge_Windows_shows_its_acrylic_bare(
             NativeTranslucencyBackend backend, bool expected)
         {
-            // Asked 2026-11-28: Native Translucency on Windows is Windows' own material, with no shade painted over it.
+            // Native Translucency on Windows is Windows' own material, with no shade painted over it.
             _ = NativeTranslucencyAcrylicSpec.PaintsPlainVeil(backend).Should().Be(expected);
         }
 
@@ -37,14 +37,14 @@ namespace MosaicShell.Core.Tests
         public void Frosted_has_its_light_edge_on_KWin_only(NativeTranslucencyBackend backend, bool expected)
         {
             // Windows cuts the window with a hard-edged region and the flyout scale puts the line between pixels: at one
-            // unit it smeared over two or three, at one pixel it still read harsh. Asked 2026-11-28: no edge on Windows.
+            // unit it smears over two or three, at one pixel it still reads harsh. So no edge on Windows.
             _ = NativeTranslucencyAcrylicSpec.FrostedHasEdge(backend).Should().Be(expected);
         }
 
         [Fact]
         public void Frosted_text_shadow_is_lighter_and_tighter_than_the_plain_glass_one()
         {
-            // At the plain glass's 0.6 and 6 the frosted text wore a dark halo that read as an old Aero glow (2026-11-28).
+            // At the plain glass's 0.6 and 6 the frosted text wears a dark halo that reads as an old Aero glow.
             // Frosted has its shade under the text, so it needs less.
             _ = NativeTranslucencyAcrylicSpec.ContentShadowOpacityFor(frosted: true).Should().BeInRange(0.2, 0.4);
             _ = NativeTranslucencyAcrylicSpec.ContentShadowBlurFor(frosted: true).Should().BeInRange(2, 4);

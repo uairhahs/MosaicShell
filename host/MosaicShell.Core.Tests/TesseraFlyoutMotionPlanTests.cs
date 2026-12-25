@@ -14,10 +14,6 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Host_must_execute_one_plan_for_single_and_stacked()
         {
-            _ = TesseraFlyoutMotionPlan.HostMustExecuteMotionPlanBothTopologies.Should().BeTrue();
-            _ = TesseraFlyoutMotionPlan.MotionPlanMustClusterStackedSlots.Should().BeTrue();
-            _ = TesseraFlyoutMotionPlan.HostMustPumpSharedPhase2Progress.Should().BeTrue();
-            _ = TesseraFlyoutAnimationPolicy.Phase2MustShareOneVsyncProgressAcrossStackedSlots.Should().BeTrue();
             _ = TesseraFlyoutMotionPlan.ShouldPumpSharedPhase2Progress(slotCount: 2).Should().BeTrue();
             _ = TesseraFlyoutMotionPlan.ShouldPumpSharedPhase2Progress(slotCount: 1).Should().BeFalse();
         }
@@ -28,8 +24,6 @@ namespace MosaicShell.Core.Tests
             TesseraFlyoutMotionPlan plan = TesseraFlyoutMotionPlan.ResolveShow(
                 ani: 2, "Fluent", showMediaStrip: true, stacked: true);
 
-            _ = plan.Entrance.Should().BeTrue();
-            _ = plan.Clustered.Should().BeTrue();
             _ = plan.Steps.Select(s => s.Kind).Should().Equal([
                 TesseraFlyoutMotionStepKind.Begin,
                 TesseraFlyoutMotionStepKind.Phase1,
@@ -66,8 +60,6 @@ namespace MosaicShell.Core.Tests
             TesseraFlyoutMotionPlan hide = TesseraFlyoutMotionPlan.ResolveHide(
                 ani: 2, "Fluent", showMediaStrip: true, stacked: true);
 
-            _ = hide.Entrance.Should().BeFalse();
-            _ = hide.Clustered.Should().BeTrue();
             _ = hide.Steps.Select(s => s.Kind).Should().Equal([
                 TesseraFlyoutMotionStepKind.Begin,
                 TesseraFlyoutMotionStepKind.Phase2,
@@ -104,7 +96,6 @@ namespace MosaicShell.Core.Tests
             TesseraFlyoutMotionPlan show = TesseraFlyoutMotionPlan.ResolveShow(
                 ani: 2, "Fluent", showMediaStrip: true, stacked: false);
 
-            _ = show.Clustered.Should().BeFalse();
             _ = show.Steps.Select(s => s.Kind).Should().Equal([
                 TesseraFlyoutMotionStepKind.Begin,
                 TesseraFlyoutMotionStepKind.Phase1,

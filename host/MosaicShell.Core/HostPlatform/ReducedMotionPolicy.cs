@@ -3,7 +3,7 @@ using MosaicShell.Core.Capabilities;
 namespace MosaicShell.Core.HostPlatform
 {
     /// <summary>
-    /// The OS "reduce motion" setting (audit U30), read once at start: Windows "Animation effects", GNOME
+    /// The OS "reduce motion" setting, read once at start: Windows "Animation effects", GNOME
     /// <c>enable-animations</c>, Plasma's animation speed set to instant. When it is on, flyouts fade instead of sliding,
     /// the Hub's motion previews hold still unless the pointer is over them, and flyout buttons do not sink when pressed
     /// (the pressed fill still shows).

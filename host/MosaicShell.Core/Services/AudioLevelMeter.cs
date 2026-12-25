@@ -1,7 +1,7 @@
 namespace MosaicShell.Core.Services
 {
     /// <summary>
-    /// Pure IEEE-float loopback sample → peak/band metering used by <see cref="WindowsAudioLevelService"/>.
+    /// Pure IEEE-float loopback sample to peak and band metering, used by <c>WindowsAudioLevelService</c>.
     /// </summary>
     public static class AudioLevelMeter
     {

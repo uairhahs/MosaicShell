@@ -185,10 +185,10 @@ namespace MosaicShell.Host.Tiles.Surfaces
             StackPanel body = new() { Children = { title, sessionCount, masterRow, _list } };
             Content = new Border
             {
-                Background = Brush(bg),
+                Background = WidgetChrome.Brush(bg),
                 CornerRadius = new CornerRadius(radius),
                 Padding = new Thickness(16),
-                BorderBrush = Brush(border),
+                BorderBrush = WidgetChrome.Brush(border),
                 BorderThickness = new Thickness(1),
                 MinWidth = 340,
                 Child = new ScrollViewer { Content = body, Height = 320 }
@@ -303,11 +303,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 _ => (bg, border, radius)
             };
         }
-
-        private static IBrush Brush(string hex)
-        {
-            return new SolidColorBrush(Color.Parse(hex));
-        }
     }
 
     public sealed class InlayTileView : UserControl
@@ -384,7 +379,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 : _settings.Style.Equals("Flat", StringComparison.OrdinalIgnoreCase) ? 4 : 8;
             Content = new Border
             {
-                Background = Brush("#E6181825"),
+                Background = WidgetChrome.Brush("#E6181825"),
                 BorderBrush = ThemeTokens.Brush(ThemeTokens.ControlStroke),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(radius),
@@ -486,11 +481,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
             catch { /* ignore */ }
         }
-
-        private static IBrush Brush(string hex)
-        {
-            return new SolidColorBrush(Color.Parse(hex));
-        }
     }
 
     public sealed class ChordTileView : UserControl
@@ -541,7 +531,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             };
             _shell = new Border
             {
-                Background = Brush("#E6181825"),
+                Background = WidgetChrome.Brush("#E6181825"),
                 BorderBrush = ThemeTokens.Brush(ThemeTokens.ControlStroke),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(_settings.Style.Equals("Bottom", StringComparison.OrdinalIgnoreCase) ? 16 : 10),
@@ -621,11 +611,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
         {
             try { _ = Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true }); }
             catch { /* ignore */ }
-        }
-
-        private static IBrush Brush(string hex)
-        {
-            return new SolidColorBrush(Color.Parse(hex));
         }
     }
 
@@ -739,7 +724,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             Content = new Border
             {
-                Background = Brush("#E6181825"),
+                Background = WidgetChrome.Brush("#E6181825"),
                 BorderBrush = ThemeTokens.Brush(ThemeTokens.ControlStroke),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(14),
@@ -766,11 +751,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             };
             b.Click += (_, _) => act();
             return b;
-        }
-
-        private static IBrush Brush(string hex)
-        {
-            return new SolidColorBrush(Color.Parse(hex));
         }
     }
 
@@ -803,7 +783,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             Content = new Border
             {
-                Background = Brush("#CC0a0a12"),
+                Background = WidgetChrome.Brush("#CC0a0a12"),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(32, 24),
                 MinWidth = 280,
@@ -840,11 +820,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             DateTime now = DateTime.Now;
             _clock.Text = now.ToString("HH:mm");
             _date.Text = now.ToString("dddd, MMMM d");
-        }
-
-        private static IBrush Brush(string hex)
-        {
-            return new SolidColorBrush(Color.Parse(hex));
         }
     }
 

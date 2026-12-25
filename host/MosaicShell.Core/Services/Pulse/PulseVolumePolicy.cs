@@ -18,7 +18,7 @@ namespace MosaicShell.Core.Services.Pulse
         /// <summary>
         /// Reads one sink's volume and mute from <c>pactl -f json list sinks</c>: [{"name":"...","mute":false,
         /// "volume":{"front-left":{"value":20972,...},...},...},...]. Used for the default output because pactl 17.0 as
-        /// some distributions ship it (NixOS, 2026-11-23) prints text for <c>get-sink-volume</c> and
+        /// some distributions ship it prints text for <c>get-sink-volume</c> and
         /// <c>get-sink-mute</c> even with <c>-f json</c>, while <c>list sinks</c> is JSON everywhere.
         /// </summary>
         public static bool TryParseSink(string? listJson, string sinkName, out IReadOnlyList<PulseChannel> channels, out bool muted)

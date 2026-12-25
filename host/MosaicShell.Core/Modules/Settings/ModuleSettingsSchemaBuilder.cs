@@ -90,8 +90,7 @@ namespace MosaicShell.Core.Modules.Settings
             string? unit,
             Func<TSettings, int> get,
             Action<TSettings, int> set,
-            SettingApplyEffect apply,
-            string? description = null)
+            SettingApplyEffect apply)
         {
             return Add(
                 new SettingRow(
@@ -102,7 +101,6 @@ namespace MosaicShell.Core.Modules.Settings
                     (s, v) => set((TSettings)s, Math.Clamp((int)Math.Round((double)v), min, max)))
                 {
                     Apply = apply,
-                    Description = description,
                     Min = min,
                     Max = max,
                     Step = step,
@@ -218,7 +216,7 @@ namespace MosaicShell.Core.Modules.Settings
 
         /// <summary>A slot the Hub fills with the control named <paramref name="customId"/>.</summary>
         public ModuleSettingsSchemaBuilder<TSettings> Custom(
-            string key, string customId, string label, SettingApplyEffect apply, string? description = null)
+            string key, string customId, string label, SettingApplyEffect apply)
         {
             return Add(
                 new SettingRow(
@@ -229,7 +227,6 @@ namespace MosaicShell.Core.Modules.Settings
                     (_, _) => throw new InvalidOperationException($"{key} is a custom slot; change it with Update."))
                 {
                     Apply = apply,
-                    Description = description,
                     CustomId = customId,
                 });
         }

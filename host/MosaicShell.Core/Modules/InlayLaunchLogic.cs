@@ -3,10 +3,10 @@ namespace MosaicShell.Core.Modules
     /// <summary>Search/filter logic for Inlay overlay (shared with Host + tests).</summary>
     public static class InlayLaunchLogic
     {
-        public static IReadOnlyList<LaunchTarget> BuildTargets(
-            string? filter,
-            IReadOnlyList<string> pins,
-            int maxResults = 28)
+        private const int MaxResults = 28;
+        private const string PinnedGroup = "Pinned";
+
+        public static IReadOnlyList<LaunchTarget> BuildTargets(string? filter, IReadOnlyList<string> pins)
         {
             string q = filter?.Trim() ?? "";
             HashSet<string> seen = [with(StringComparer.OrdinalIgnoreCase)];
@@ -21,26 +21,26 @@ namespace MosaicShell.Core.Modules
 
                 if (LaunchTargetCatalog.TryResolveLabel(pin, out string? target, out string? display))
                 {
-                    if (!MatchesQuery(q, display, target, "Pinned"))
+                    if (!MatchesQuery(q, display, target))
                     {
                         continue;
                     }
 
                     if (seen.Add(target))
                     {
-                        results.Add(new LaunchTarget(display, target, "Pinned"));
+                        results.Add(new LaunchTarget(display, target, PinnedGroup));
                     }
                 }
             }
 
-            foreach (LaunchTarget t in LaunchTargetCatalog.Search(q, maxResults * 2))
+            foreach (LaunchTarget t in LaunchTargetCatalog.Search(q, MaxResults * 2))
             {
                 if (seen.Add(t.Target))
                 {
                     results.Add(t);
                 }
 
-                if (results.Count >= maxResults)
+                if (results.Count >= MaxResults)
                 {
                     break;
                 }
@@ -76,11 +76,11 @@ namespace MosaicShell.Core.Modules
             }
         }
 
-        private static bool MatchesQuery(string q, string display, string target, string group)
+        private static bool MatchesQuery(string q, string display, string target)
         {
             return string.IsNullOrEmpty(q) || display.Contains(q, StringComparison.OrdinalIgnoreCase)
                    || target.Contains(q, StringComparison.OrdinalIgnoreCase)
-                   || group.Contains(q, StringComparison.OrdinalIgnoreCase);
+                   || PinnedGroup.Contains(q, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

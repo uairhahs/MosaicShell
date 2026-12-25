@@ -45,7 +45,7 @@ namespace MosaicShell.Core.Capabilities
 
     public interface IFlyoutPresenter
     {
-        /// <summary>Auto-dismiss or outside-click hide (SoftFrost transient dismiss, not Disarm Hide).</summary>
+        /// <summary>Auto-dismiss or outside-click hide (a transient dismiss, not the hide on Disarm).</summary>
         event Action<string>? TransientDismissed;
 
         void Show(FlyoutRequest request);

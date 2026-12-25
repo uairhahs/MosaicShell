@@ -40,7 +40,7 @@ namespace MosaicShell.Core.Tests
         /// <summary>
         /// ShowMediaStripOnVolume is a "vol"-kind preference (does the volume flyout also
         /// show media); it must not gate a standalone "media" flyout's own phase-2 reveal.
-        /// A media card is always itself a media presentation - if showMediaStrip reads
+        /// A media card is always itself a media presentation: if showMediaStrip reads
         /// false here, FlyoutMotionSession.Filter finds nothing phase-2-eligible and the
         /// card's internal reveal is skipped entirely while phase 1 (window slide/fade)
         /// still runs, which looks like a partial, broken entrance/exit.

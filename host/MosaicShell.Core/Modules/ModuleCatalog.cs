@@ -10,8 +10,6 @@ namespace MosaicShell.Core.Modules
         Widget = 1,
         /// <summary>Both armed host and optional overlay.</summary>
         Hybrid = 2,
-        /// <summary>Legacy alias for Capability (catalog / older callers).</summary>
-        Module = Capability,
     }
 
     public sealed record ModuleInfo(

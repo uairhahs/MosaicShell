@@ -92,10 +92,10 @@ namespace MosaicShell.Core.Modules.Tessera
         }
 
         /// <summary>
-        /// What the phase 1 slide moves. YourFlyouts moves the skin window. An native translucency window's
+        /// What the phase 1 slide moves. YourFlyouts moves the skin window. A native translucency window's
         /// blur belongs to the HWND, so sliding only its content (RenderTransform) moved the card's
         /// border across a still blurred pane; that window moves as a whole. A window that paints
-        /// its own background (SoftFrost) slides its content, which carries the background with it.
+        /// its own background slides its content, which carries the background with it.
         /// </summary>
         public static TesseraSlideTarget ResolvePhase1SlideTarget(bool nativeTranslucencyBackdrop)
         {
@@ -106,7 +106,7 @@ namespace MosaicShell.Core.Modules.Tessera
         /// Where a window that slides as a whole starts its entrance, relative to its rest position,
         /// in physical pixels; (0, 0) when the window does not slide. The window must already be
         /// there when it is shown: shown at rest, it jumped to this offset when phase 1 began and
-        /// slid back (the Modern Flyouts jiggle, 2026-10-04).
+        /// slid back (a jiggle, seen on Modern Flyouts).
         /// </summary>
         public static (int Dx, int Dy) ResolveWindowEntranceStartOffsetPx(
             int ani, string? aniDir, int displacementPx, bool nativeTranslucencyBackdrop)
@@ -130,28 +130,6 @@ namespace MosaicShell.Core.Modules.Tessera
             double a = InterpolateStepped(from, to, k, steps, ease, entrance);
             double b = InterpolateStepped(from, to, k + 1, steps, ease, entrance);
             return a + ((b - a) * (t - k));
-        }
-
-        /// <summary>Host must not relayout mid-motion (prevents anchor snap).</summary>
-        public const bool RelayoutMustDeferDuringMotion = true;
-
-        /// <summary>Aborted Fancy entrance on the owning generation must snap TweenNode1 to rest.</summary>
-        public const bool CancelledEntranceMustSnapToRest = true;
-
-        /// <summary>
-        /// A visible session that is not running motion must keep TweenNode1 and the HWND
-        /// region at rest. Cancelled/superseded Fancy must not leave a partial media clip
-        /// (art column only, jumping scrubber).
-        /// </summary>
-        public const bool IdleShowingSessionMustSnapRevealToRest = true;
-
-        /// <summary>ApplyRequest supersedes in-flight motion and must clear the Host motion flag.</summary>
-        public const bool MotionAnimatingMustClearOnSupersede = true;
-
-        public static bool ShouldDeferRelayoutDuringMotion(bool motionAnimating, bool phase2Animating)
-        {
-            _ = phase2Animating;
-            return motionAnimating && RelayoutMustDeferDuringMotion;
         }
 
         public static readonly IReadOnlyList<string> AllEaseTypes =
@@ -211,6 +189,11 @@ namespace MosaicShell.Core.Modules.Tessera
             return NormalizeDisplacementPx(displacementPx);
         }
 
+        /// <summary>
+        /// The curve both phases play, entering and leaving: exactly the one chosen. The Hub preview draws the same curve,
+        /// so what you pick is what you see. Do not remap by direction: the InOut form of a family plays every Out* curve
+        /// as the same symmetric S.
+        /// </summary>
         public static string NormalizeEase(string? ease)
         {
             if (string.IsNullOrWhiteSpace(ease))
@@ -355,46 +338,20 @@ namespace MosaicShell.Core.Modules.Tessera
             return (px / scale, py / scale);
         }
 
-        /// <summary>
-        /// The curve phase 1 plays: exactly the one chosen, entering and leaving. The Hub preview draws the same curve, so
-        /// what you pick is what you see. (Entrances used to be remapped to the InOut form of the chosen family, which made
-        /// every Out* curve play as the same symmetric S and the settings look identical.)
-        /// </summary>
-        public static string ResolvePhase1MotionEase(string? ease, bool entrance)
-        {
-            _ = entrance;
-            return NormalizeEase(ease);
-        }
-
-        public static string ResolvePhase1OpacityEase(string? ease, bool entrance)
-        {
-            return ResolvePhase1MotionEase(ease, entrance);
-        }
-
         /// <summary>Show progress band that must be occupied for a fraction of phase 2.</summary>
         public const double Phase2ShowMidBandMin = 0.15;
 
-        /// <summary>
-        /// Show InOut sits near 0 for a long time. Stacking FancyPause on top of that is the
-        /// empty gap after volume rests. Hide keeps the pause after the dissolve.
-        /// </summary>
-        public const bool ShowMustSkipFancyPauseBeforePhase2 = true;
-
-        /// <summary>
-        /// Start show phase 2 early enough that clip reaches <see cref="Phase2ShowMidBandMin"/>
-        /// as phase 1 finishes. Otherwise InOutQuint is still ~0.005 after 80 ms of phase 2.
-        /// </summary>
-        public const bool ShowPhase2MustOverlapUntilMidBand = true;
-
         public static int ResolveInterPhaseWaitMs(bool entrance)
         {
-            return entrance && ShowMustSkipFancyPauseBeforePhase2 ? 0 : FancyPauseMs;
+            // Show InOut sits near 0 for a long time. Stacking FancyPause on top of that is the empty gap after
+            // volume rests. Hide keeps the pause after the dissolve.
+            return entrance ? 0 : FancyPauseMs;
         }
 
         public static int ResolvePhase2ShowOverlapMs(string? ease, int aniSteps)
         {
             int steps = NormalizeAniSteps(aniSteps);
-            string showEase = ResolvePhase2MotionEase(ease, entrance: true);
+            string showEase = NormalizeEase(ease);
             for (int s = 0; s <= steps; s++)
             {
                 double p = ResolvePhase2RevealProgress(true, s, steps, showEase);
@@ -412,76 +369,6 @@ namespace MosaicShell.Core.Modules.Tessera
             int phaseMs = ResolvePhaseDurationMs(aniSteps);
             int overlap = ResolvePhase2ShowOverlapMs(ease, aniSteps);
             return Math.Max(0, phaseMs - overlap);
-        }
-
-        /// <summary>
-        /// Stacked volume divider and media clip/region must sample the same vsync p.
-        /// Independent per-HWND pumps plus HRGN-only media wipe are two clocks.
-        /// </summary>
-        public const bool Phase2MustShareOneVsyncProgressAcrossStackedSlots = true;
-
-        /// <summary>
-        /// Stacked Host splits YourFlyouts' one skin into Volume/Media HWNDs. Show phase 1
-        /// is the volume card only; media stays fully hidden until TweenNode1 (phase 2).
-        /// Hide still fades every slot after the dissolve (YourFlyouts phase 1 out).
-        /// </summary>
-        public const bool StackedMediaMustSkipPhase1OnShow = true;
-
-        /// <summary>
-        /// Skip-phase-1 leaves stacked media at Opacity 0. Host must unhide that HWND
-        /// in the collapsed pose (clip 0 / 1px region) before phase 2. If it stays
-        /// invisible, TweenNode1 never paints and CompleteMotion is a rest-frame pop.
-        /// </summary>
-        public const bool PreparePhase2ShowMustUnhideStackedMedia = true;
-
-        /// <summary>
-        /// Cluster show must not WhenAll each HWND through phase 1 then phase 2 independently:
-        /// media phase 2 would start during the 100 ms pause while volume is still arriving,
-        /// or worse, media would fade in as a finished card in phase 1.
-        /// </summary>
-        public const bool StackedShowMustFinishVolumePhase1BeforeMediaPhase2 = true;
-
-        /// <summary>
-        /// Cluster hide must not WhenAll each HWND through the full exit. A volume slot
-        /// without a phase-2 host would start sliding while media is still dissolving.
-        /// Reverse of show: all phase 2, then pause, then all phase 1.
-        /// </summary>
-        public const bool StackedHideMustFinishPhase2BeforeAnySlotPhase1 = true;
-
-        /// <summary>
-        /// Show and hide must SyncRevealRegion before TweenNode1 ticks. Skipping it on
-        /// hide leaves a stale clip while phase 2 starts from rest progress.
-        /// </summary>
-        public const bool Phase2MustSyncRevealRegionBeforeTweenBothWays = true;
-
-        /// <summary>
-        /// Hide phase 2 must start at rest reveal (progress 1). Show starts at 0.
-        /// A stuck partial clip would otherwise dissolve from the wrong width.
-        /// </summary>
-        public const bool Phase2HideMustStartFromRestReveal = true;
-
-        /// <summary>
-        /// A slot with no TesseraRevealHost (volume without a meter) must not snap
-        /// TweenNode1 to rest on hide. That would pop media back open while it dissolves.
-        /// </summary>
-        public const bool Phase2HideMustNotSnapMissingHostsToRest = true;
-
-        /// <summary>
-        /// Unhiding collapsed media must reach the compositor before phase 2 ticks.
-        /// Applying Opacity 1 and TweenNode1 0 in the same turn as the first rest
-        /// frame still pops.
-        /// </summary>
-        public const bool PreparePhase2ShowMustYieldForRender = true;
-
-        /// <summary>
-        /// Stacked media must compose at rest (opacity 0 is OK) before the HRGN wipe
-        /// arms. Clipping first leaves WM_PAINT with nothing to reveal.
-        /// </summary>
-        public const bool PreparePhase2ShowMustPaintRestClientBeforeWipe = true;
-
-        public static bool ShouldSnapMissingPhase2HostsToRest(bool entrance)
-        {
-            return entrance && !Phase2HideMustNotSnapMissingHostsToRest;
         }
 
         public static double ResolvePhase2RevealProgress(
@@ -506,13 +393,6 @@ namespace MosaicShell.Core.Modules.Tessera
             double from = entrance ? 0d : 1d;
             double to = entrance ? 1d : 0d;
             return SampleSteppedAt(from, to, linearT, aniSteps, ease, entrance);
-        }
-
-        /// <summary>The curve phase 2 plays: the chosen one, as in phase 1.</summary>
-        public static string ResolvePhase2MotionEase(string? ease, bool entrance)
-        {
-            _ = entrance;
-            return NormalizeEase(ease);
         }
 
         public static bool Phase2RequiresAnimatedLayout(int ani, string? styleId, bool showMediaStrip)
@@ -557,9 +437,11 @@ namespace MosaicShell.Core.Modules.Tessera
             TesseraStackedPanelRole? stackedRole,
             bool entrance)
         {
+            // Stacked Host splits YourFlyouts' one skin into Volume/Media HWNDs. Show phase 1 is the volume card
+            // only; media stays fully hidden until TweenNode1 (phase 2). Hide still fades every slot after the
+            // dissolve (YourFlyouts phase 1 out).
             return ShouldAnimateOpacity(ani) && (!entrance
-                || stackedRole != TesseraStackedPanelRole.Media
-                || !StackedMediaMustSkipPhase1OnShow || !Phase2RequiresAnimatedLayout(ani, styleId, showMediaStrip));
+                || stackedRole != TesseraStackedPanelRole.Media || !Phase2RequiresAnimatedLayout(ani, styleId, showMediaStrip));
         }
 
         public static bool ShouldHoldStackedMediaHiddenThroughShowPhase1(
@@ -570,8 +452,6 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             return !ShouldRunPhase1(ani, styleId, showMediaStrip, stackedRole, entrance: true);
         }
-
-        public static bool ExitMustMirrorEntrance => true;
     }
 
     /// <summary>What the phase 1 slide moves (<see cref="TesseraFlyoutAnimationPolicy.ResolvePhase1SlideTarget"/>).</summary>

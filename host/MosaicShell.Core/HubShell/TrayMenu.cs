@@ -6,7 +6,7 @@ namespace MosaicShell.Core.HubShell
     public sealed record TrayModule(string Id, string Label, bool IsOn);
 
     /// <summary>
-    /// The tray menu (U24): a switch per installed module, so it turns on and off without the Hub, then Open and Quit.
+    /// The tray menu: a switch per installed module, so it turns on and off without the Hub, then Open and Quit.
     /// The same list fills GNOME's top bar menu, which the Host answers over D-Bus.
     /// </summary>
     public static class TrayMenu

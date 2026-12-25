@@ -23,6 +23,11 @@
 *.py text eol=lf
 *.toml text eol=lf
 
+# Linux runs or reads these: a carriage return breaks them.
+*.sh text eol=lf
+*.desktop text eol=lf
+.shellcheckrc text eol=lf
+
 *.png binary
 *.jpg binary
 *.ico binary

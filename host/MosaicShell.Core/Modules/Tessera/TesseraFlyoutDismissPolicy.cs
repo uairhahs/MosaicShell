@@ -14,7 +14,7 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>
         /// The dismiss timer to restart when the pointer leaves the flyout: <see cref="PointerLeaveDismissMs"/>, or the
         /// flyout's own timer when that is shorter. Zero (or less) means the flyout never leaves on its own, and that
-        /// still holds after a leave. Clicks outside pass through (<see cref="TesseraFocusDimPolicy.LayerPassesClicksThrough"/>),
+        /// still holds after a leave. Clicks outside pass through (<see cref="TesseraFocusDimPolicy"/>),
         /// so moving away is how most people send a flyout off once they have used it.
         /// </summary>
         public static int ResolvePointerLeaveDismissMs(int autoDismissMs)

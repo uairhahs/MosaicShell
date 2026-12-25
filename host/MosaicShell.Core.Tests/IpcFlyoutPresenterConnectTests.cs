@@ -5,8 +5,7 @@ using MosaicShell.Core.Capabilities.Ipc;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// The Worker used to give up if Host's flyout pipe was not there within one 4 s attempt, so the
-    /// two had to be started in a hurry and in the right order. It now keeps trying for a window.
+    /// The Worker keeps trying for Host's flyout pipe, so the two can start in any order.
     /// </summary>
     public sealed class IpcFlyoutPresenterConnectTests
     {

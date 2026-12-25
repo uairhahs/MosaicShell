@@ -68,11 +68,11 @@ namespace MosaicShell.Core.Services.Linux
         }
 
         /// <summary>The executable a process runs, or null when it cannot be read.</summary>
-        public static string? ExecutablePath(int pid, string procRoot = "/proc")
+        public static string? ExecutablePath(int pid)
         {
             try
             {
-                return new FileInfo(Path.Combine(procRoot, pid.ToString(System.Globalization.CultureInfo.InvariantCulture), "exe")).LinkTarget;
+                return new FileInfo(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"/proc/{pid}/exe")).LinkTarget;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

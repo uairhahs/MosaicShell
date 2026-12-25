@@ -1,7 +1,7 @@
 namespace MosaicShell.Core.Modules.Tessera
 {
     /// <summary>
-    /// How a flyout button answers a press (audit U31, research 6.5): it sinks by a fixed inset toward the press point
+    /// How a flyout button answers a press: it sinks by a fixed inset toward the press point
     /// and takes a stronger fill than hover, and it acts when released inside itself, so sliding off cancels. The volume
     /// track is not a button and keeps acting on press.
     /// </summary>
@@ -122,7 +122,7 @@ namespace MosaicShell.Core.Modules.Tessera
     }
 
     /// <summary>
-    /// A toggle that shows its new state as soon as it is pressed (play/pause, audit U31) and holds it against reports
+    /// A toggle that shows its new state as soon as it is pressed (play/pause) and holds it against reports
     /// of the old state for <see cref="HoldMs"/>: a slow player reports the old state once or twice before it flips. A
     /// report of the expected state, or the hold running out, hands the icon back to the player.
     /// </summary>

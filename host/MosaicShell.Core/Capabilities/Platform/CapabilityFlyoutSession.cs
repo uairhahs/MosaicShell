@@ -23,7 +23,7 @@ namespace MosaicShell.Core.Capabilities.Platform
 
         /// <summary>
         /// The kind the presenter has open: the session's own kind when it has one, else the last delivered kind
-        /// while something is visible, else empty. It is not "last requested" (audit F18): a suppressed present or a
+        /// while something is visible, else empty. It is not "last requested": a suppressed present or a
         /// dismissed flyout has no open kind.
         /// </summary>
         public string OpenKind => Open().Kind;

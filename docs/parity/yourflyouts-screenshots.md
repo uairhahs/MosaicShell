@@ -21,23 +21,23 @@ frame by frame with a running YourFlyouts instance, and no such comparison is pl
 | PlainText  | Same                                        | Media block fades/clips in place       | layout gallery         |
 | Radial     | Same                                        | Ring arc sweeps to level; media fades  | layout gallery         |
 
-Media reveal is fade/clip only across every style; none of them run an independent slide on the media content. An earlier PlainText/Meter/MaterialYou/Radial revision _did_ slide the media panel on top of the phase-1 window motion, but that was a bug (the two motions disagreed in direction whenever the window's own slide wasn't "from the right"), not a deliberate parity choice, and was removed. Radial (upstream Smouti) is no longer a phase-2 no-op: Host addresses its volume ring and side media directly even though Smouti.inc comments its own TweenNode1 binders out. Its row above still needs its own manual compare pass before it can be marked signed off, same as any other style.
+Media reveal is fade/clip only across every style; none of them run an independent slide on the media content. For Radial (upstream Smouti) Host addresses its volume ring and side media directly even though Smouti.inc comments its own TweenNode1 binders out. Its row above still needs its own manual compare pass before it can be marked signed off, same as any other style.
 
 Core contracts: `TesseraFlyoutAnimationPolicy`, `TesseraFlyoutTweenEngine`, `TesseraFlyoutRevealSpec`, `TesseraFlyoutHwndRegionSpec`, `TesseraFlyoutTweenTargetCatalog` (single source of truth for which styles/targets phase 2 addresses).
 
-Single-HWND Win11 Fancy applies a Win32 region whose height follows StrokeB (`ResolveWin11BorderHeightDip`) so the Transparent HWND hit-band matches the visible card. The client size stays rest-tall (`Phase2MustNotResizeHwnd`). Stacked native translucency (split HWNDs) is unchanged.
+Single-HWND Win11 Fancy applies a Win32 region whose height follows StrokeB (`ResolveWin11BorderHeightDip`) so the Transparent HWND hit-band matches the visible card. The client size stays rest-tall: phase 2 never resizes the HWND. Stacked native translucency (split HWNDs) is unchanged.
 
 ## Stacked native translucency (Fancy) known delta
 
 When Hub **Stacked native translucency** is enabled, Tessera uses **split HWNDs** (volume + media slots). This path intentionally differs from YourFlyouts single-surface Fancy:
 
-| Aspect               | YourFlyouts (single skin)                              | MosaicShell stacked acrylic                                                                            |
-| -------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Phase 1              | Whole card slide/fade                                  | Both HWNDs animate in parallel (`PresenterDrivesMotion`)                                               |
-| Phase 2              | Shell border/XOR clip grows with media                 | Media HWND only: `TesseraRevealHost` clip on media panel                                               |
-| Win11 XOR / StrokeB  | One border height tracks `(VolumeH+MediaH)*TweenNode1` | Volume HWND static; media HWND vertical clip only                                                      |
-| Fluent StrokeB width | Static full width when music visible                   | Volume + media shells stay separate; no shared border growth                                           |
-| Dismiss              | Single meter hide                                      | `PrepareExitMotion` + parallel exit per slot; `Hide()` after fade (`TransientDismissMustHideAllSlots`) |
+| Aspect               | YourFlyouts (single skin)                              | MosaicShell stacked acrylic                                  |
+| -------------------- | ------------------------------------------------------ | ------------------------------------------------------------ |
+| Phase 1              | Whole card slide/fade                                  | Both HWNDs animate in parallel (`PresenterDrivesMotion`)     |
+| Phase 2              | Shell border/XOR clip grows with media                 | Media HWND only: `TesseraRevealHost` clip on media panel     |
+| Win11 XOR / StrokeB  | One border height tracks `(VolumeH+MediaH)*TweenNode1` | Volume HWND static; media HWND vertical clip only            |
+| Fluent StrokeB width | Static full width when music visible                   | Volume + media shells stay separate; no shared border growth |
+| Dismiss              | Single meter hide                                      | Parallel exit per slot, then every slot hides after the fade |
 
 Do **not** expect stacked Fancy to match single-HWND shell clip parity. Single-HWND paths (Fluent, Win11, CoreUI without stacked acrylic) carry the P1-P3 binders in `TesseraRevealHost`.
 

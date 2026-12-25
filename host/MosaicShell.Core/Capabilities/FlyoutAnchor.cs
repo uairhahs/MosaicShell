@@ -8,7 +8,7 @@ namespace MosaicShell.Core.Capabilities
 with(StringComparer.OrdinalIgnoreCase),                 "TL", "TC", "TR", "CL", "CC", "CR", "BL", "BC", "BR"
             ];
 
-        /// <summary>Normalize to a known code; unknown/empty → TL (JaxCore default).</summary>
+        /// <summary>Normalize to a known code; unknown or empty is TL (JaxCore default).</summary>
         public static string Normalize(string? position)
         {
             string p = (position ?? "").Trim().ToUpperInvariant();
@@ -28,7 +28,7 @@ with(StringComparer.OrdinalIgnoreCase),                 "TL", "TC", "TR", "CL", 
             int yPad)
         {
             string p = Normalize(position);
-            // Treat negative/oversized pads as 0 - stale JSON sometimes stores junk
+            // Treat negative/oversized pads as 0: stale JSON sometimes stores junk
             xPad = Math.Clamp(xPad, 0, Math.Max(0, workW / 2));
             yPad = Math.Clamp(yPad, 0, Math.Max(0, workH / 2));
             windowW = Math.Max(1, windowW);

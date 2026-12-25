@@ -35,7 +35,7 @@ namespace MosaicShell.Core.Tests
         {
             // A same-kind request re-presented the slots mid-exit without a new session (generation 4 both times);
             // only their motion generations moved. The stale exit then hid them anyway and the flyout vanished
-            // despite the request (KDE, 2026-11-23).
+            // despite the request (KDE).
             _ = TesseraFlyoutDismissPolicy.ShouldFinishStackedTransientDismiss(
                 4, 4, [7, 9], [8, 10], TesseraFlyoutPhase.Exiting, anyWindowVisible: true).Should().BeFalse();
         }
@@ -74,7 +74,7 @@ namespace MosaicShell.Core.Tests
         public void A_dismiss_during_the_running_stacked_exit_leaves_that_exit_alone()
         {
             // The session auto-dismiss timer outlived an outside-click dismiss and fired 0.87 s into the exit; the second
-            // dismiss restarted the motion at 22% opacity and replayed the media card's collapse (Windows, 2026-11-23).
+            // dismiss restarted the motion at 22% opacity and replayed the media card's collapse (Windows).
             _ = TesseraFlyoutDismissPolicy.ShouldBeginStackedDismiss([7, 9], [7, 9]).Should().BeFalse();
         }
 
@@ -109,7 +109,7 @@ namespace MosaicShell.Core.Tests
         [InlineData(-1, 0)]
         public void After_the_pointer_leaves_the_flyout_goes_soon_but_never_later_than_its_own_timer(int autoDismissMs, int expected)
         {
-            // With clicks no longer swallowed, moving away is how most people send the flyout off. Waiting out the full
+            // Clicks outside pass through, so moving away is how most people send the flyout off. Waiting out the full
             // timer after that felt slow; a flyout set never to leave on its own (0) still stays.
             _ = TesseraFlyoutDismissPolicy.ResolvePointerLeaveDismissMs(autoDismissMs).Should().Be(expected);
         }

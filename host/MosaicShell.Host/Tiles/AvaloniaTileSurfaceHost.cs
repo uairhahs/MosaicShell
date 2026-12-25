@@ -208,7 +208,7 @@ namespace MosaicShell.Host.Tiles
                 BorderBrush = ThemeTokens.Brush(ThemeTokens.ControlStroke),
                 BorderThickness = new Thickness(1),
                 ClipToBounds = true,
-                // Content is the frame - no title strip.
+                // Content is the frame: no title strip.
                 Child = new Border
                 {
                     Padding = new Thickness(IsDesktopWidget ? 12 : 14),

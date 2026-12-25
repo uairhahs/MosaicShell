@@ -8,19 +8,7 @@ namespace MosaicShell.Core.Modules.Tessera
         public static TimeSpan MinFlushInterval { get; } = TimeSpan.FromMilliseconds(1000.0 / MaxRefreshHz);
 
         /// <summary>
-        /// While a flyout HWND is registered, Host must ApplyRequest/Show on that instance,
-        /// never Close()+new. SoftFrost composition surfaces overlap and stack when recreated.
-        /// </summary>
-        public static bool MustReuseRegisteredFlyoutHwnd => true;
-
-        /// <summary>
-        /// Auto-dismiss / outside-click must <c>Hide</c> (opacity 0) the SoftFrost HWND, not
-        /// <c>Close</c>, so the next Present can revive the same surface without a dying HWND.
-        /// </summary>
-        public static bool TransientDismissMustHideNotClose => true;
-
-        /// <summary>
-        /// SoftFrost starts / dismisses at Opacity 0 while HWND.IsVisible can still be true.
+        /// A flyout starts and dismisses at opacity 0 while HWND.IsVisible can still be true.
         /// Soft-refresh and capability IsVisible must use this so track-change presents a flyout
         /// instead of patching an invisible surface.
         /// </summary>
@@ -33,26 +21,20 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// YourFlyouts Execute 1 only when hidden (mToggle=0). Visible rebuilds swap
-        /// content at rest. Revive (not showing) still replays, including SoftFrost
-        /// hide-until-ready which zeros the motion surface.
+        /// content at rest. Revive (not showing) still replays.
         /// </summary>
-        public static bool ShouldPlayShowAnimationAfterApplyRequest(
-            bool reuseWasVisible,
-            bool hideUntilCompositionReady)
+        public static bool ShouldPlayShowAnimationAfterApplyRequest(bool reuseWasVisible)
         {
-            _ = hideUntilCompositionReady;
             return !reuseWasVisible;
         }
 
         /// <summary>
-        /// SoftFrost zeros the surface only when reviving a hidden HWND. Zeroing a
-        /// visible session forces a full entrance replay (M4).
+        /// Zero the surface only when reviving a hidden HWND. Zeroing a
+        /// visible session forces a full entrance replay.
         /// </summary>
-        public static bool ShouldZeroMotionSurfaceOnApplyRequest(
-            bool reuseWasVisible,
-            bool hideUntilCompositionReady)
+        public static bool ShouldZeroMotionSurfaceOnApplyRequest(bool reuseWasVisible)
         {
-            return hideUntilCompositionReady && !reuseWasVisible;
+            return !reuseWasVisible;
         }
 
         /// <summary>
@@ -64,24 +46,14 @@ namespace MosaicShell.Core.Modules.Tessera
             return reuseWasVisible;
         }
 
-        /// <summary>
-        /// SoftRefresh shares the patch coalescer; rejected flushes must defer last-value retry.
-        /// </summary>
-        public static bool SoftRefreshMustScheduleDeferredLastValue =>
-            TesseraFlyoutPresentHandoffPolicy.SoftRefreshMustScheduleDeferredLastValue;
-
-        public const bool LiveHostRequiredForTesseraSuccess = true;
-
         public static bool IsSuccessfulTesseraContent(bool hasLiveHost, bool isFallbackContent)
         {
-            return LiveHostRequiredForTesseraSuccess
-                ? hasLiveHost && !isFallbackContent
-                : !isFallbackContent;
+            return hasLiveHost && !isFallbackContent;
         }
     }
 
     /// <summary>
-    /// Last-value coalesce gate: immediate flush after idle, then at most one flush per <see cref="MinInterval"/>.
+    /// Last-value coalesce gate: immediate flush after idle, then at most one flush per minimum interval.
     /// Host schedules UI work only when <see cref="TryBeginFlush"/> returns true.
     /// </summary>
     public sealed class TesseraFlyoutLiveSyncCoalescer

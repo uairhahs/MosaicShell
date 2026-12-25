@@ -38,13 +38,13 @@ namespace MosaicShell.Core.Tests
         public void Begin_bumps_generation_and_records_mode()
         {
             TesseraFlyoutSessionState session = new();
-            _ = session.HasOpenSession.Should().BeFalse();
-            int gen = session.Begin(TesseraFlyoutSessionMode.Stacked, "vol", "Fluent");
-            _ = gen.Should().Be(1);
+            session.Begin(TesseraFlyoutSessionMode.Stacked, "vol", "Fluent");
+            _ = session.Generation.Should().Be(1);
             _ = session.Mode.Should().Be(TesseraFlyoutSessionMode.Stacked);
             _ = session.Kind.Should().Be("vol");
             _ = session.StyleId.Should().Be("Fluent");
-            _ = session.Begin(TesseraFlyoutSessionMode.Single, "locks", "Meter").Should().Be(2);
+            session.Begin(TesseraFlyoutSessionMode.Single, "locks", "Meter");
+            _ = session.Generation.Should().Be(2);
             _ = session.Mode.Should().Be(TesseraFlyoutSessionMode.Single);
         }
 
@@ -52,9 +52,9 @@ namespace MosaicShell.Core.Tests
         public void Clear_bumps_generation_so_stale_soft_refresh_drops()
         {
             TesseraFlyoutSessionState session = new();
-            _ = session.Begin(TesseraFlyoutSessionMode.Single, "vol", "Meter");
+            session.Begin(TesseraFlyoutSessionMode.Single, "vol", "Meter");
             int stamped = session.Generation;
-            _ = session.Clear();
+            session.Clear();
             _ = TesseraFlyoutIngressPolicy.IsStale(
                     stamped, session.Generation, TesseraFlyoutIngressKind.SoftRefresh)
                 .Should().BeTrue();
@@ -67,12 +67,12 @@ namespace MosaicShell.Core.Tests
         public void Queue_drops_stale_soft_refresh_after_cancel()
         {
             TesseraFlyoutSessionState session = new();
-            _ = session.Begin(TesseraFlyoutSessionMode.Single, "vol", "Meter");
+            session.Begin(TesseraFlyoutSessionMode.Single, "vol", "Meter");
             TesseraFlyoutIngressQueue queue = new();
             FlyoutRequest request = new("Tessera", "vol", StyleId: "Meter");
             queue.Enqueue(new TesseraFlyoutIngressWork(
                 TesseraFlyoutIngressKind.SoftRefresh, session.Generation, request, ResetDismiss: false));
-            _ = session.Clear();
+            session.Clear();
             _ = queue.Take(session.Generation).Should().BeNull();
         }
 
@@ -94,7 +94,7 @@ namespace MosaicShell.Core.Tests
         public void Snapshot_carries_effective_showing_for_ipc()
         {
             TesseraFlyoutSessionState session = new();
-            _ = session.Begin(TesseraFlyoutSessionMode.Stacked, "vol", "Fluent");
+            session.Begin(TesseraFlyoutSessionMode.Stacked, "vol", "Fluent");
             TesseraFlyoutSessionSnapshot snap = session.Snapshot(effectivelyShowing: false);
             _ = snap.EffectivelyShowing.Should().BeFalse();
             _ = snap.Generation.Should().Be(1);
@@ -111,11 +111,9 @@ namespace MosaicShell.Core.Tests
         {
             TesseraFlyoutSessionState session = new();
             _ = session.Phase.Should().Be(TesseraFlyoutPhase.Hidden);
-            _ = session.HasOpenSession.Should().BeFalse();
 
-            _ = session.Begin(TesseraFlyoutSessionMode.Single, "vol", "Fluent");
+            session.Begin(TesseraFlyoutSessionMode.Single, "vol", "Fluent");
             _ = session.Phase.Should().Be(TesseraFlyoutPhase.Entering);
-            _ = session.HasOpenSession.Should().BeTrue();
             _ = session.Phase.IsSessionActive().Should().BeTrue();
 
             session.SetPhase(TesseraFlyoutPhase.Shown);
@@ -126,9 +124,8 @@ namespace MosaicShell.Core.Tests
             _ = session.Phase.Should().Be(TesseraFlyoutPhase.Exiting);
             _ = session.Phase.IsSessionActive().Should().BeFalse();
 
-            _ = session.Clear();
+            session.Clear();
             _ = session.Phase.Should().Be(TesseraFlyoutPhase.Hidden);
-            _ = session.HasOpenSession.Should().BeFalse();
             _ = session.Phase.IsSessionActive().Should().BeFalse();
         }
     }

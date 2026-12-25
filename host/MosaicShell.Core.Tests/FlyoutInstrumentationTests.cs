@@ -4,10 +4,9 @@ using MosaicShell.Core.Capabilities.Platform;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// A2 instrumentation. Phase 2 is paced by a fixed delay per step with no elapsed-time
-    /// correction (audit F05), so its real duration must be measured before it is fixed. Region
+    /// Phase 2's planned and real duration are logged side by side. Region
     /// writes are partly posted and partly synchronous, so an older posted write can land after a
-    /// newer one (audit H2); the tracker makes that visible in the log.
+    /// newer one; the tracker makes that visible in the log.
     /// </summary>
     public class FlyoutPhaseTimingTests
     {
@@ -74,7 +73,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void An_older_write_arriving_after_a_newer_one_is_refused()
         {
-            // Modern Flyouts cold show, 2026-10-04: posted full-card regions requested before the
+            // Modern Flyouts cold show: posted full-card regions requested before the
             // reveal's synchronous collapsed region landed after it, so the media card flipped
             // collapsed, full, collapsed, full before phase 2 (the reported "jiggle").
             FlyoutRegionWriteTracker t = new();

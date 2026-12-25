@@ -300,7 +300,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
             _presentingMedia = true;
             try
             {
-                if (pumpFirst && MediaPresentPolicy.ShouldPumpBeforeShellMediaPresent)
+                if (pumpFirst)
                 {
                     _ctx.Media.PumpTimeline();
                 }

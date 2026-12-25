@@ -4,7 +4,7 @@ using MosaicShell.Core.Modules;
 namespace MosaicShell.Host.ViewModels
 {
     /// <summary>
-    /// The tray menu's side of the Hub (U24): the installed modules with their state, and turning one on or off through
+    /// The tray menu's side of the Hub: the installed modules with their state, and turning one on or off through
     /// the same steps as the Hub's switch. The tray and GNOME's top bar menu read and drive it.
     /// </summary>
     public partial class MainViewModel

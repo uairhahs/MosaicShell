@@ -2,7 +2,7 @@ using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Host.Tiles.Tessera
 {
-    /// <summary>Host Fluent metrics - compact HUD (not full YourFlyouts media width).</summary>
+    /// <summary>Host Fluent metrics: compact HUD (not full YourFlyouts media width).</summary>
     public static class TesseraFluentMetrics
     {
         public const double VolumeWidth = TesseraFluentLayoutSpec.VolumeWidthDip;
@@ -23,7 +23,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         public const double CornerRadius = TesseraStackedPlacementSpec.Win11CornerRadiusDip;
     }
 
-    /// <summary>Host Center metrics - round quiet card.</summary>
+    /// <summary>Host Center metrics: round quiet card.</summary>
     public static class TesseraSquareMetrics
     {
         public const double Size = 128;

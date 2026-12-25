@@ -6,7 +6,7 @@ using MosaicShell.Host.Tiles.Tessera;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// Title blank after a skip, second cause (found 2026-10-04 from the A2 marquee trace): a title
+    /// A title must not go blank after a skip. A title
     /// that scrolls hides the full-text block and shows the trimmed copy. The next title was then
     /// measured while the full-text block was still hidden, and Avalonia measures a hidden control as
     /// 0 wide, so the block got <c>Width = 0</c> and the title rendered blank. The trace showed

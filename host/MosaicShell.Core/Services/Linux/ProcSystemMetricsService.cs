@@ -4,7 +4,7 @@ namespace MosaicShell.Core.Services.Linux
 {
     /// <summary>
     /// System metrics on Linux from <c>/proc</c> and the mounted filesystems' free space, read as
-    /// <see cref="WindowsSystemMetricsService"/> reports them (see <see cref="ProcMetricsPolicy"/>).
+    /// <c>WindowsSystemMetricsService</c> reports them (see <see cref="ProcMetricsPolicy"/>).
     /// </summary>
     /// <remarks>Without a readable <c>/proc</c> the figures stay at zero and nothing throws.</remarks>
     /// <param name="read">Reads a <c>/proc</c> file, or null if it cannot; tests pass a stand-in.</param>

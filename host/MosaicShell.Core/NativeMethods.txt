@@ -6,7 +6,6 @@ IUIAutomationCondition
 IUIAutomationTogglePattern
 IUIAutomationRangeValuePattern
 IUIAutomationTreeWalker
-IUIAutomationCacheRequest
 TreeScope
 UIA_PROPERTY_ID
 UIA_PATTERN_ID

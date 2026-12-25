@@ -24,7 +24,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 // drives TesseraRevealHost instances found in the visual tree, so a media card
                 // built without one is collected as zero hosts and the reveal is skipped outright
                 // (measured: 26 ticks for the volume flyout, 0 for this one). The chrome below is
-                // identical to FluentMediaWrap's - this branch had forked it and lost the wrap.
+                // identical to FluentMediaWrap's.
                 return FluentMediaReveal(vm, TesseraMediaPanel.Create(vm, TesseraMediaMode.FluentSide));
             }
 
@@ -122,7 +122,7 @@ namespace MosaicShell.Host.Tiles.Tessera
 
         private static Control AttachFluentDivider(TesseraFlyoutViewModel vm, Control volCol)
         {
-            return !vm.ShowMediaStrip || !TesseraFlyoutAnimatedTargetSpec.FluentDividerMustTweenInPlaceOnShow
+            return !vm.ShowMediaStrip
                 ? volCol
                 : TesseraRevealHost.WrapFluentVolumeDivider(vm, volCol);
         }

@@ -9,15 +9,6 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>Rainmeter uses <c>#MediaW#*#TweenNode1#+1</c> to avoid zero-width clip.</summary>
         public const double MediaClipWidthEpsilonDip = 1;
 
-        /// <summary>Peak Host overlay paint if a frost wash is drawn; 0 disables covering white.</summary>
-        public const double MediaCoverOverlayMaxAlpha = 0;
-
-        /// <summary>
-        /// Win11 VolumeB (Group=Standard) stays fully opaque. MediaB XOR fill alpha is shell frost,
-        /// not the volume control tree.
-        /// </summary>
-        public const bool Win11VolumeControlsStayOpaque = true;
-
         /// <summary>Pixel.inc <c>#ColumnW#</c>. Host Material You column aliases this.</summary>
         public const double MaterialYouColumnWidthDip = 60;
 
@@ -36,23 +27,6 @@ namespace MosaicShell.Core.Modules.Tessera
             return !musicVisible ? 0 : Math.Max(0, (fullMediaWidth * ClampProgress(progress)) + MediaClipWidthEpsilonDip);
         }
 
-        public static double ResolveFluentMediaOverlayAlpha(double progress, bool musicVisible)
-        {
-            return ResolveMediaCoverOverlayAlpha(progress, musicVisible);
-        }
-
-        public static double ResolveMediaCoverOverlayAlpha(double progress, bool musicVisible)
-        {
-            return MediaCoverOverlayMaxAlpha * (musicVisible ? ClampProgress(progress) : 0);
-        }
-
-        /// <summary>
-        /// Clip and HWND region are the MediaC container mask. Fading the leaf on show
-        /// leaves the growing strip empty, then the card pops when TweenNode1 is high.
-        /// Hide already reads as a clip dissolve; leaf alpha stays rest under the clip.
-        /// </summary>
-        public const bool ClippedMediaLeafMustStayOpaque = true;
-
         public static double ResolveMediaMaskOpacity(double progress, bool musicVisible)
         {
             return musicVisible ? ClampProgress(progress) : 0;
@@ -61,45 +35,28 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>Fluent divider rest stroke opacity (Host Line.Opacity while music is visible).</summary>
         public const double FluentDividerRestOpacity = 0.55;
 
-        /// <summary>
-        /// Catalog MediaB is DividerHeight only. Scaling stroke alpha with TweenNode1
-        /// hides the in-place grow on show; hide still looks like a wipe because the
-        /// line is already opaque. Opacity stays rest while music is visible.
-        /// </summary>
-        public const bool FluentDividerOpacityMustStayRestWhileMusicVisible = true;
-
-        public static double ResolveClippedMediaLeafOpacity(double progress, bool musicVisible)
+        public static double ResolveClippedMediaLeafOpacity(bool musicVisible)
         {
-            _ = progress;
-            return !musicVisible ? 0 : ClippedMediaLeafMustStayOpaque ? 1 : ClampProgress(progress);
+            // Clip and HWND region are the MediaC container mask. Fading the leaf on show leaves the growing strip
+            // empty, then the card pops when TweenNode1 is high. Hide already reads as a clip dissolve; leaf alpha
+            // stays rest under the clip.
+            return musicVisible ? 1 : 0;
         }
 
-        public static double ResolveFluentMediaContentOpacity(double progress, bool musicVisible)
+        public static double ResolveFluentDividerOpacity(bool musicVisible)
         {
-            return ResolveClippedMediaLeafOpacity(progress, musicVisible);
+            // Catalog MediaB is DividerHeight only. Scaling stroke alpha with TweenNode1 hides the in-place grow on
+            // show; hide still looks like a wipe because the line is already opaque. Opacity stays rest while music
+            // is visible.
+            return musicVisible ? FluentDividerRestOpacity : 0;
         }
-
-        public static double ResolveFluentDividerOpacity(double progress, bool musicVisible)
-        {
-            _ = progress;
-            return !musicVisible
-                ? 0
-                : FluentDividerOpacityMustStayRestWhileMusicVisible
-                ? FluentDividerRestOpacity
-                : FluentDividerRestOpacity * ClampProgress(progress);
-        }
-
-        /// <summary>
-        /// Hide wipes MediaB in place on a visible card. Show must keep that column inside
-        /// the collapsed shell (height 0) so the line grows there instead of popping in
-        /// when the media HWND/region first includes it.
-        /// </summary>
-        public const bool FluentDividerMustTweenInPlaceOnShow = true;
 
         public static double ResolveFluentCollapsedShellWidthDip(bool musicVisible)
         {
+            // Hide wipes MediaB in place on a visible card. Show must keep that column inside the collapsed shell
+            // (height 0) so the line grows there instead of popping in when the media HWND/region first includes it.
             return TesseraFluentLayoutSpec.VolumeWidthDip
-            + (musicVisible && FluentDividerMustTweenInPlaceOnShow
+            + (musicVisible
                 ? TesseraFluentLayoutSpec.DividerColumnWidthDip
                 : 0);
         }
@@ -147,17 +104,6 @@ namespace MosaicShell.Core.Modules.Tessera
             return musicVisible ? volumeHeight + mediaHeight : volumeHeight;
         }
 
-        public static double ResolveCoreUiLayoutTrackThicknessDip(double baseTrackThickness)
-        {
-            return baseTrackThickness;
-        }
-
-        public static double ResolveCoreUiMediaLayoutWidthDip(double fullPanelWidth, bool musicVisible)
-        {
-            _ = musicVisible;
-            return fullPanelWidth;
-        }
-
         public static double ResolveCoreUiMediaClipWidthDip(
             double fullPanelWidth,
             double progress,
@@ -175,22 +121,12 @@ namespace MosaicShell.Core.Modules.Tessera
             return !musicVisible ? volumeHeight : volumeHeight + (mediaHeight * ClampProgress(progress));
         }
 
-        public static double ResolveWin11VolumeFillOpacityFactor(double progress, bool musicVisible)
-        {
-            return musicVisible ? ClampProgress(progress) : 1;
-        }
-
         public static double ResolveWin11MediaClipHeightDip(
             double fullMediaHeight,
             double progress,
             bool musicVisible)
         {
             return !musicVisible ? 0 : fullMediaHeight * ClampProgress(progress);
-        }
-
-        public static double ResolveWin11MediaOverlayAlpha(double progress, bool musicVisible)
-        {
-            return ResolveMediaCoverOverlayAlpha(progress, musicVisible);
         }
 
         public static double ResolveGnomeContentScale(double progress, bool musicVisible)
@@ -208,11 +144,6 @@ namespace MosaicShell.Core.Modules.Tessera
             return ClampProgress(progress);
         }
 
-        public static double ResolveGnomeOverlayAlpha(double progress, bool musicVisible)
-        {
-            return ResolveMediaCoverOverlayAlpha(progress, musicVisible);
-        }
-
         public static double ResolvePlainTextFillOpacityFactor(double progress, bool musicVisible)
         {
             return musicVisible ? ClampProgress(progress) : 1;
@@ -221,16 +152,6 @@ namespace MosaicShell.Core.Modules.Tessera
         public static double ResolveCoreUiVolumeBarScaleFactor(double progress, bool musicVisible)
         {
             return musicVisible ? ClampProgress(progress) : 1;
-        }
-
-        public static double ResolveCoreUiMediaOverlayAlpha(double progress, bool musicVisible)
-        {
-            return ResolveMediaCoverOverlayAlpha(progress, musicVisible);
-        }
-
-        public static double ResolveCoreUiMediaContentOpacityFactor(double progress, bool musicVisible)
-        {
-            return ResolveClippedMediaLeafOpacity(progress, musicVisible);
         }
 
         public static double ResolveModernMediaClipHeightDip(

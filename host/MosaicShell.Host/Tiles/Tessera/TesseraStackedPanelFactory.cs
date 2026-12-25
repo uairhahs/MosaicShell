@@ -14,7 +14,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             bool embeddedPreview = false,
             bool sessionAlreadyShowing = false)
         {
-            using IDisposable _ = TesseraStackedBuildContext.Begin(role, bindings);
+            using IDisposable _ = TesseraStackedBuildContext.Begin(role);
             using IDisposable revealCtx = TesseraRevealBuildContext.Begin(embeddedPreview, vm.Ani, sessionAlreadyShowing);
             TesseraPalette.ApplyAccentFromSettings(accentColor);
             TesseraLiveAmbient.Current = bindings;

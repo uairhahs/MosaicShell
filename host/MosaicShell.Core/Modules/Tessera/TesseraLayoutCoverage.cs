@@ -2,7 +2,7 @@ using MosaicShell.Core.Styles;
 namespace MosaicShell.Core.Modules.Tessera
 {
     /// <summary>
-    /// Maps Tessera StyleCatalog ids to Host layout maturity (Phase C1).
+    /// Maps Tessera StyleCatalog ids to Host layout maturity.
     /// <see cref="IsPolished"/> styles have dedicated Avalonia layouts; <see cref="IsApproximate"/> remain lighter.
     /// <see cref="IsLayoutFidelitySignedOff"/> is manual visual sign-off vs YourFlyouts refs.
     /// <c>tessera_layout_fidelity</c> is true when <see cref="AllLayoutFidelitySignedOff"/> (no deviated ids).

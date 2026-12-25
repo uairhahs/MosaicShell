@@ -37,7 +37,7 @@ namespace MosaicShell.Core.Tests
             BrowserSessionHub hub = new(_clock);
             StubHttpHandler http = new((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Png) }));
             BrowserArtworkFetcher fetcher = new(http, _clock);
-            BrowserMediaSource source = new(hub, fetcher, () => smtcTitle);
+            BrowserMediaSource source = new(hub, fetcher, () => smtcTitle, static () => null);
             _disposables.Add(source);
             _disposables.Add(fetcher);
             FakeBrowserConnection connection = new();

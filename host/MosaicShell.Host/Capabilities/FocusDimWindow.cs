@@ -13,14 +13,12 @@ namespace MosaicShell.Host.Capabilities
 {
     /// <summary>
     /// Full-screen focus dim behind Tessera flyouts on the flyout's screen. It never takes a click: presses pass through
-    /// to the window underneath on every platform (<see cref="TesseraFocusDimPolicy.LayerPassesClicksThrough"/>), as
+    /// to the window underneath on every platform (<see cref="TesseraFocusDimPolicy"/>), as
     /// WS_EX_TRANSPARENT on Windows and an empty input shape on X11. On Windows it uses constant LWA_ALPHA (not
-    /// Transparent composition) so RedirectionSurface builds stay a subtle wash instead of an opaque black fill via
-    /// FallbackBrush.
+    /// Transparent composition) so RedirectionSurface builds stay a subtle wash instead of an opaque black fill.
     /// </summary>
     internal sealed class FocusDimWindow : Window
     {
-        private const bool ClickThrough = TesseraFocusDimPolicy.LayerPassesClicksThrough;
         private int _monitorIndex;
         private readonly FocusDimRoute _route;
 
@@ -37,9 +35,9 @@ namespace MosaicShell.Host.Capabilities
             X11WindowState.DeclareOverlay(this);
             ShowActivated = false;
             Focusable = false;
-            IsHitTestVisible = !ClickThrough;
+            IsHitTestVisible = false;
             // Windows: opaque HWND + layered constant alpha (see ApplySubtleDim). Avoid Transparent
-            // composition there: with RedirectionSurface, FallbackBrush was painting a near-black fill.
+            // composition there: with RedirectionSurface it paints a near-black fill.
             // X11: a Transparent (ARGB) window whose background brush carries the dim alpha.
             TransparencyLevelHint = TesseraFocusDimPolicy.PaintsAlphaInWindow(route)
                 ? [WindowTransparencyLevel.Transparent]
@@ -64,7 +62,7 @@ namespace MosaicShell.Host.Capabilities
             try
             {
                 List<Screen> screens = Screens?.All?.ToList() ?? [];
-                Screen? screen = ResolveScreen(screens, _monitorIndex) ?? Screens?.Primary;
+                Screen? screen = MonitorScreen.Resolve(screens, _monitorIndex) ?? Screens?.Primary;
                 if (screen is null)
                 {
                     return;
@@ -87,8 +85,8 @@ namespace MosaicShell.Host.Capabilities
         /// Everything that decides how the dim first appears, done before <c>Show</c>: monitor
         /// bounds, layered alpha and click-through. Done only in <c>Opened</c> (after the window was
         /// already on screen), the dim flashed for a frame as an opaque dark box at Avalonia's
-        /// default size and place before it was moved, sized and made translucent (reported
-        /// 2026-10-04), and it often kept that default size (1920x1011 on a 2560 wide monitor).
+        /// default size and place before it was moved, sized and made translucent, and it often
+        /// kept that default size.
         /// The HWND exists from construction, so the Win32 styles can be set now.
         /// </summary>
         public void PrepareBeforeShow()
@@ -97,16 +95,13 @@ namespace MosaicShell.Host.Capabilities
             if (_route == FocusDimRoute.X11ArgbInputShape)
             {
                 // The XID exists from construction too, so the dim is click-through from its first frame.
-                _ = X11FocusDim.Apply(this, clickThrough: ClickThrough);
+                _ = X11FocusDim.Apply(this);
                 return;
             }
 
-            if (TesseraFocusDimPolicy.UseConstantLayeredAlpha)
-            {
-                _ = Win32WindowChrome.ApplySubtleDim(this, TesseraFocusDimPolicy.OverlayAlpha);
-            }
+            _ = Win32WindowChrome.ApplySubtleDim(this);
 
-            Win32WindowChrome.ApplyOverlayStylesNow(this, clickThrough: ClickThrough);
+            Win32WindowChrome.ApplyOverlayStylesNow(this, clickThrough: true);
         }
 
         public void FadeIn()
@@ -119,16 +114,13 @@ namespace MosaicShell.Host.Capabilities
         {
             if (_route == FocusDimRoute.X11ArgbInputShape)
             {
-                _ = X11FocusDim.Apply(this, clickThrough: ClickThrough);
+                _ = X11FocusDim.Apply(this);
                 return;
             }
 
-            if (TesseraFocusDimPolicy.UseConstantLayeredAlpha)
-            {
-                _ = Win32WindowChrome.ApplySubtleDim(this, TesseraFocusDimPolicy.OverlayAlpha);
-            }
+            _ = Win32WindowChrome.ApplySubtleDim(this);
 
-            Win32WindowChrome.ApplyOverlayStyles(this, clickThrough: ClickThrough);
+            Win32WindowChrome.ApplyOverlayStyles(this);
         }
 
         public void InstantClose()
@@ -139,22 +131,6 @@ namespace MosaicShell.Host.Capabilities
                 Close();
             }
             catch { /* ignore */ }
-        }
-
-        private static Screen? ResolveScreen(IReadOnlyList<Screen> screens, int monitorIndexOneBased)
-        {
-            if (screens.Count == 0)
-            {
-                return null;
-            }
-
-            if (monitorIndexOneBased <= 1)
-            {
-                return screens.FirstOrDefault(s => s.IsPrimary) ?? screens[0];
-            }
-
-            int idx = Math.Clamp(monitorIndexOneBased - 1, 0, screens.Count - 1);
-            return screens[idx];
         }
     }
 
@@ -208,9 +184,9 @@ namespace MosaicShell.Host.Capabilities
         }
 
         /// <summary><see cref="ApplyOverlayStylesNow"/>, posted until the window has loaded.</summary>
-        public static void ApplyOverlayStyles(Window window, bool clickThrough)
+        public static void ApplyOverlayStyles(Window window)
         {
-            Dispatcher.UIThread.Post(() => ApplyOverlayStylesNow(window, clickThrough), DispatcherPriority.Loaded);
+            Dispatcher.UIThread.Post(() => ApplyOverlayStylesNow(window, clickThrough: true), DispatcherPriority.Loaded);
         }
 
         public static void SetZOrder(Window window, IntPtr insertAfter)
@@ -292,24 +268,11 @@ namespace MosaicShell.Host.Capabilities
         }
 
         /// <summary>
-        /// When Avalonia still creates a layered HWND (ActualTransparencyLevel=Transparent despite
-        /// hint=None), force constant alpha 255 so opaque brushes are actually visible.
+        /// Constant LWA_ALPHA wash for the focus dim. Returns what it did, for diagnostics.
         /// </summary>
-        public static string ForceOpaqueLayer(Window window)
+        public static string ApplySubtleDim(Window window)
         {
-            return ApplyLayeredAlpha(window, TesseraFlyoutWindowPolicy.PresentableLayeredAlpha);
-        }
-
-        /// <summary>
-        /// Constant LWA_ALPHA wash for FocusDim, per <see cref="TesseraFocusDimPolicy.UseConstantLayeredAlpha"/>.
-        /// </summary>
-        public static string ApplySubtleDim(Window window, byte alpha)
-        {
-            return ApplyLayeredAlpha(window, alpha);
-        }
-
-        private static string ApplyLayeredAlpha(Window window, byte alpha)
-        {
+            const byte alpha = TesseraFocusDimPolicy.OverlayAlpha;
             try
             {
                 if (!OperatingSystem.IsWindows())
@@ -428,7 +391,7 @@ namespace MosaicShell.Host.Capabilities
         [DllImport("gdi32.dll", SetLastError = true)]
         private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
 
-        // Audit H2: some region writes apply synchronously and some are posted, so an older posted
+        // Some region writes apply synchronously and some are posted, so an older posted
         // write can arrive after a newer one. One tracker per window numbers every write when it is
         // requested and refuses an older one when it arrives, so a stale region never reaches the
         // screen (it made the Modern media card flicker on a cold show). Always on; logging is Debug.
@@ -455,7 +418,7 @@ namespace MosaicShell.Host.Capabilities
             return apply;
         }
 
-        /// <summary>Top-level windows owned by this process, all and visible (A2: orphan windows, audit H3).</summary>
+        /// <summary>Top-level windows owned by this process, all and visible; more than are tracked means an orphan.</summary>
         public static (int Total, int Visible) CountProcessTopLevelWindows()
         {
             if (!OperatingSystem.IsWindows())
@@ -602,16 +565,13 @@ namespace MosaicShell.Host.Capabilities
         /// <summary>
         /// Clip stacked native translucency flyouts to pill/card geometry. HWND backdrop is rectangular;
         /// without a region, acrylic leaks outside inner rounded content.
-        /// When <paramref name="applySynchronously"/> is true (status CapsLock), do not Post at
-        /// Loaded: that races SoftFrost Opacity reveal and flashes a black rectangle.
+        /// Written at once when the HWND exists: posting it at Loaded races the reveal and flashes a black rectangle.
         /// </summary>
         public static void ApplyRoundRectRegion(
             Window window,
             int widthPx,
             int heightPx,
-            int cornerRadiusPx,
-            bool applySynchronously = false,
-            bool redrawClient = true)
+            int cornerRadiusPx)
         {
             if (!OperatingSystem.IsWindows())
             {
@@ -648,7 +608,7 @@ namespace MosaicShell.Host.Capabilities
                         return;
                     }
 
-                    _ = SetWindowRgn(handle, rgn, redrawClient);
+                    _ = SetWindowRgn(handle, rgn, true);
                 }
                 catch (Exception ex)
                 {
@@ -656,7 +616,7 @@ namespace MosaicShell.Host.Capabilities
                 }
             }
 
-            if (applySynchronously && Dispatcher.UIThread.CheckAccess())
+            if (Dispatcher.UIThread.CheckAccess())
             {
                 nint handle = window.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
                 if (handle != IntPtr.Zero)
@@ -665,9 +625,6 @@ namespace MosaicShell.Host.Capabilities
                     Apply();
                     return;
                 }
-
-                Dispatcher.UIThread.Post(Apply, DispatcherPriority.Loaded);
-                return;
             }
 
             Dispatcher.UIThread.Post(Apply, DispatcherPriority.Loaded);

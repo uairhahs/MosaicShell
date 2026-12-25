@@ -10,15 +10,15 @@ Avoid hard-coded 1920x1080 layout. Read screen metrics at runtime or use Core la
 
 ## Tessera flyouts
 
-| Setting | Where | Range |
-|---------|-------|-------|
+| Setting              | Where                                                                        | Range     |
+| -------------------- | ---------------------------------------------------------------------------- | --------- |
 | `FlyoutScalePercent` | `TesseraSettings` / `%LocalAppData%\MosaicShell\Config\modules\Tessera.json` | 50 to 150 |
 
 Core: [`TesseraFlyoutRequestBuilder`](../../host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutRequestBuilder.cs) (`flyoutScale` payload).
 
 Host: [`AvaloniaFlyoutPresenter`](../../host/MosaicShell.Host/Capabilities/AvaloniaFlyoutPresenter.cs) (`LayoutTransform`).
 
-Position: [`FlyoutAnchor`](../../host/MosaicShell.Core/Modules/Tessera/FlyoutAnchor.cs) + monitor index from settings.
+Position: [`FlyoutAnchor`](../../host/MosaicShell.Core/Capabilities/FlyoutAnchor.cs) + monitor index from settings.
 
 ## Third-party modules
 

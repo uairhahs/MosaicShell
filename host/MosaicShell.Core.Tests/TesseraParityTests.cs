@@ -103,7 +103,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void FlyoutAnchor_clamps_inside_work_area_when_oversized()
         {
-            // Window wider than work area → pinned to workX
+            // Window wider than work area: pinned to workX
             (int x, int y) = FlyoutAnchor.Compute(100, 50, 800, 600, 900, 100, "BR", 24, 24);
             _ = x.Should().Be(100);
             _ = y.Should().BeGreaterThanOrEqualTo(50);

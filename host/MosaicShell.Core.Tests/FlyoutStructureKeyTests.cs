@@ -8,7 +8,7 @@ namespace MosaicShell.Core.Tests
     /// <summary>
     /// The structure key is what a built flyout was made from. A request whose key equals the built one may be
     /// patched in place; any other must rebuild. It exists so a patch cannot leave the window describing a structure
-    /// the content does not have (audit F02). Values that change on every tick are deliberately not in it.
+    /// the content does not have. Values that change on every tick are deliberately not in it.
     /// </summary>
     public sealed class FlyoutStructureKeyTests
     {

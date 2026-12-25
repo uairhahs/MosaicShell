@@ -19,7 +19,7 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591;CS1570;CS1574;CS1587;CS0419</NoWarn>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <!--
       WFO2000 is a Windows Forms analyzer that the .NET 11 Windows SDK loads for every Windows TFM, even with
       UseWindowsForms off. It flags getters that return a new object, which here is deliberate: brush getters such as

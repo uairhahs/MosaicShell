@@ -26,4 +26,4 @@ Archive references: [Jax-Core](https://github.com/Jax-Core) module READMEs and [
 2. Save as `{Module}-{Style}-archive.png` and `{Module}-{Style}-host.png`.
 3. Link the pair in a PR and only then flip the module's `*_layout_fidelity` flag.
 
-Automated gate: `StyleCatalogCoverageTests` + per-module `*LayoutCoverage.CoversCatalog()` in Core tests.
+Automated gate: `StyleCatalogCoverageTests` + `TesseraLayoutCoverage` in Core tests.

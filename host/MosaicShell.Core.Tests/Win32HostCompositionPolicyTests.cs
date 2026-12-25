@@ -1,7 +1,6 @@
 using FluentAssertions;
 using MosaicShell.Core.Capabilities.Platform;
 using MosaicShell.Core.HostPlatform;
-using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Core.Tests
 {
@@ -20,17 +19,8 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Prefer_winui_composition_tracks_soft_frost_window_mapping()
-        {
-            _ = Win32HostCompositionPolicy.PreferWinUiComposition.Should().Be(
-                TesseraFlyoutWindowPolicy.PreferWinUiCompositionForSoftFrost,
-                "Program must read Win32HostCompositionPolicy only; SoftFrost owns the mapping");
-        }
-
-        [Fact]
         public void Rendering_mode_pins_angle_egl_with_software_fallback()
         {
-            _ = Win32HostCompositionPolicy.PreferAngleEglRendering.Should().BeTrue();
             _ = Win32HostCompositionPolicy.RenderingModeHints.Should().Equal("AngleEgl", "Software");
             _ = Win32HostCompositionPolicy.NativeTranslucencyRenderingAvailable.Should().BeTrue();
         }

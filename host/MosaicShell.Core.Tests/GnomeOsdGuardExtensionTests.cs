@@ -116,7 +116,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void The_top_bar_menu_has_a_switch_per_module_read_from_the_Host_when_it_opens()
         {
-            // U24: modules turn on and off from the top bar, GNOME's stand-in for a tray.
+            // Modules turn on and off from the top bar, GNOME's stand-in for a tray.
             string js = GnomeOsdGuardExtension.ExtensionJs;
 
             _ = js.Should().Contain("import GLib from 'gi://GLib';");

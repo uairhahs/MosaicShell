@@ -13,9 +13,8 @@ using MosaicShell.Host.Views;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// The keyboard pass of step 5 (2026-11-28): Tab did nothing when the Hub opened, and nothing again after a list row
-    /// opened a page, since no control had focus and Tab had no place to start from. The rail also tabbed Settings and
-    /// About before Home.
+    /// Tab works as soon as the Hub opens and again after a list row opens a page: without a focused control it has no place
+    /// to start from. The rail tabs Home before Settings and About.
     /// </summary>
     public sealed class HubKeyboardTests : HeadlessHostTest
     {

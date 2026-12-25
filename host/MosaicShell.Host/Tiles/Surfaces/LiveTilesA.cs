@@ -15,15 +15,14 @@ namespace MosaicShell.Host.Tiles.Surfaces
 {
     internal static class WidgetChrome
     {
-        /// <summary>Content-only frame fill. No module title - the overlay shell is the only chrome.</summary>
-        public static Control Wrap(Control body, double corner = 0, double padding = 0, double minWidth = 0)
+        /// <summary>Content-only frame fill. No module title: the overlay shell is the only chrome.</summary>
+        public static Control Wrap(Control body, double corner = 0, double minWidth = 0)
         {
-            return corner <= 0 && padding <= 0 && minWidth <= 0
+            return corner <= 0 && minWidth <= 0
                 ? body
                 : new Border
                 {
                     CornerRadius = new Avalonia.CornerRadius(corner),
-                    Padding = new Avalonia.Thickness(padding),
                     MinWidth = minWidth > 0 ? minWidth : 0,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     Background = Brushes.Transparent,
@@ -61,7 +60,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             Content = WidgetChrome.Wrap(
                 stack,
                 corner: compact ? 6 : 0,
-                padding: 0,
                 minWidth: compact ? 220 : 280);
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };

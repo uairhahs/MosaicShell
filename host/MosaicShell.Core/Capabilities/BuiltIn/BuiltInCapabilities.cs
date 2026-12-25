@@ -6,48 +6,17 @@ using MosaicShell.Core.Settings;
 namespace MosaicShell.Core.Capabilities.BuiltIn
 {
     /// <summary>Armed hotkey opens Host overlay via <see cref="IHostUiBridge"/>.</summary>
-    public class HotkeyOverlayCapability : IModuleCapability
+    public class HotkeyOverlayCapability(
+        string moduleId,
+        ICapabilityContext context,
+        Func<string> loadGesture,
+        Action<string>? persistGesture = null) : IModuleCapability
     {
-        private readonly HostServices _services;
-        private readonly string _hotkeyId;
-        private readonly string _overlayModuleId;
-        private readonly Func<string> _gesture;
-        private readonly Action<string>? _persistGesture;
-        private readonly IHostUiBridge _hostUi;
+        private readonly HostServices _services = context.Services;
+        private readonly IHostUiBridge _hostUi = context.Ui.HostUi;
+        private readonly string _hotkeyId = "cap:" + moduleId;
 
-        public HotkeyOverlayCapability(
-            string moduleId,
-            ICapabilityContext context,
-            Func<string> gesture,
-            Action<string>? persistGesture = null)
-        {
-            ModuleId = moduleId;
-            _overlayModuleId = moduleId;
-            _services = context.Services;
-            _hotkeyId = "cap:" + moduleId;
-            _gesture = gesture;
-            _hostUi = context.Ui.HostUi;
-            _persistGesture = persistGesture;
-        }
-
-        /// <summary>Legacy ctor for tests that pass services/ui directly.</summary>
-        public HotkeyOverlayCapability(
-            string moduleId,
-            HostServices services,
-            Func<string> gesture,
-            IHostUiBridge hostUi,
-            Action<string>? persistGesture = null)
-        {
-            ModuleId = moduleId;
-            _overlayModuleId = moduleId;
-            _services = services;
-            _hotkeyId = "cap:" + moduleId;
-            _gesture = gesture;
-            _hostUi = hostUi;
-            _persistGesture = persistGesture;
-        }
-
-        public string ModuleId { get; }
+        public string ModuleId { get; } = moduleId;
         public bool IsArmed { get; private set; }
         public bool HotkeyRegistered { get; private set; }
         public string? HotkeyError { get; private set; }
@@ -61,11 +30,11 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
 
             HotkeyRegistered = false;
             HotkeyError = null;
-            string raw = _gesture() ?? "";
+            string raw = loadGesture() ?? "";
             string gesture = HotkeyGestureParser.EnsureRegisterable(ModuleId, raw);
             if (!string.Equals(raw.Trim(), gesture, StringComparison.OrdinalIgnoreCase))
             {
-                _persistGesture?.Invoke(gesture);
+                persistGesture?.Invoke(gesture);
             }
 
             if (_services.Features.MissingText(HostPlatform.DesktopFeature.GlobalHotkeys) is string noRoute)
@@ -113,9 +82,9 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
 
         private void OnHotkey()
         {
-            DiagnosticLog.Append("hotkeys.log", $"{ModuleId} pressed, opening {_overlayModuleId}");
-            _ = _hostUi.OpenOverlayAsync(_overlayModuleId).ContinueWith(
-                t => DiagnosticLog.Append("hotkeys.log", $"{_overlayModuleId} open failed: {t.Exception?.GetBaseException().Message}"),
+            DiagnosticLog.Append("hotkeys.log", $"{ModuleId} pressed, opening its overlay");
+            _ = _hostUi.OpenOverlayAsync(ModuleId).ContinueWith(
+                t => DiagnosticLog.Append("hotkeys.log", $"{ModuleId} open failed: {t.Exception?.GetBaseException().Message}"),
                 CancellationToken.None,
                 TaskContinuationOptions.OnlyOnFaulted,
                 TaskScheduler.Default);

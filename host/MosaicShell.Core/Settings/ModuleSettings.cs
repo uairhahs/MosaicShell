@@ -49,7 +49,7 @@ namespace MosaicShell.Core.Settings
         public int AniSteps { get; set; } = TesseraFlyoutAnimationPolicy.DefaultAniSteps;
         /// <summary>YourFlyouts AnimationDisplacement in physical pixels (10..200).</summary>
         public int AnimationDisplacement { get; set; } = TesseraFlyoutAnimationPolicy.DefaultDisplacementPx;
-        /// <summary>Default on - Win11 volume notifications are often unreliable (JaxCore guidance).</summary>
+        /// <summary>Default on: Win11 volume notifications are often unreliable (JaxCore guidance).</summary>
         public bool UseLegacyVolumeHooks { get; set; } = true;
         public double LegacyVolumeStep { get; set; } = 0.02;
         public bool EnableMediaFlyouts { get; set; } = true;
@@ -150,8 +150,6 @@ namespace MosaicShell.Core.Settings
 
     public sealed class HubSettings
     {
-        public bool AutostartHost { get; set; }
-
         /// <summary>When true, a start at sign-in leaves the Hub window closed.</summary>
         public bool StartInTray { get; set; }
 

@@ -11,8 +11,8 @@ using MosaicShell.Host.Tiles.Tessera;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// Modern Flyouts media card, desktop report 2026-10-04: "the media card below shifts" while it
-    /// reveals. The reveal grows the clip host's MaxHeight with progress, and the stacked card has a
+    /// The Modern Flyouts media card must not shift while it reveals. The reveal grows the clip host's MaxHeight
+    /// with progress, and the stacked card has a
     /// fixed height. Avalonia arranges a stretch-aligned child that is taller than its slot centred
     /// in that slot, so the card started half its height above the top and drifted down as the clip
     /// grew. A reveal uncovers the card from the top; the card itself must not move.
@@ -66,8 +66,8 @@ namespace MosaicShell.Host.Tests
     }
 
     /// <summary>
-    /// Windows 11 grows the same kind of clip host around its media panel (user, 2026-10-04: "apply
-    /// the same fix for win11"). The real panel, the real metrics, the real wrap.
+    /// Windows 11 grows the same kind of clip host around its media panel and must not
+    /// shift either. The real panel, the real metrics, the real wrap.
     /// </summary>
     public sealed class Win11MediaRevealTests : HeadlessHostTest
     {

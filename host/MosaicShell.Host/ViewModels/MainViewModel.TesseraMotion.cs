@@ -30,7 +30,6 @@ namespace MosaicShell.Host.ViewModels
         [ObservableProperty] private string _tesseraMotionDistanceLabel = "30 px";
         [ObservableProperty] private string _tesseraMotionPresetName = string.Empty;
         [ObservableProperty] private string _tesseraMotionSummary = string.Empty;
-        [ObservableProperty] private bool _tesseraMotionIsCustom;
         [ObservableProperty] private bool _tesseraMotionFromLeft = true;
         [ObservableProperty] private bool _tesseraMotionFromRight;
         [ObservableProperty] private bool _tesseraMotionFromTop;
@@ -207,7 +206,6 @@ namespace MosaicShell.Host.ViewModels
                     item.AniDir = direction;
                 }
 
-                TesseraMotionIsCustom = preset is null;
                 TesseraMotionPresetName = preset?.Name ?? "Custom";
                 TesseraMotionSummary = preset is not null
                     ? preset.Description

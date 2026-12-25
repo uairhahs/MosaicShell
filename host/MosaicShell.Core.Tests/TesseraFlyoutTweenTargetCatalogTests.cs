@@ -28,8 +28,6 @@ namespace MosaicShell.Core.Tests
             _ = TesseraFlyoutTweenTargetCatalog.HasChannel(StyleIds.Fluent, TesseraTweenChannel.VolumeFillOpacity)
                 .Should().BeFalse();
             _ = TweenCatalogTestSupport.VolumeStaysOpaqueDuringPhase2(StyleIds.Fluent).Should().BeTrue();
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentMediaContentOpacity(0, true).Should().Be(1);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentMediaContentOpacity(1, true).Should().Be(1);
             _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerHeightDip(148, 0, true).Should().Be(0);
             _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerHeightDip(148, 1, true).Should().Be(148);
         }
@@ -71,8 +69,6 @@ namespace MosaicShell.Core.Tests
                 TesseraTweenChannel.ContentOpacity);
             _ = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiVolumeBarScaleFactor(0, true).Should().Be(0);
             _ = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaClipWidthDip(280, 0, true).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaContentOpacityFactor(0, true).Should().Be(1);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaContentOpacityFactor(1, true).Should().Be(1);
         }
 
         /// <summary>

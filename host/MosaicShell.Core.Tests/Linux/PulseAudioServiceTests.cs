@@ -285,7 +285,7 @@ namespace MosaicShell.Core.Tests.Linux
 
             lock (_gate)
             {
-                // As pactl 17.0 on NixOS answers (2026-11-23): JSON for `list sinks`, but text for `get-sink-*` even
+                // As pactl 17.0 answers on some distributions: JSON for `list sinks`, but text for `get-sink-*` even
                 // with `-f json`, which the service once relied on and so read nothing.
                 return command switch
                 {

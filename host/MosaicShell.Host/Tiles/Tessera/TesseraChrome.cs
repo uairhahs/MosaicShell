@@ -18,14 +18,12 @@ namespace MosaicShell.Host.Tiles.Tessera
         Tinted = 1 << 0,
         Solid = 1 << 1,
         InsetMargin = 1 << 2,
-        SharedBackdrop = 1 << 3,
-        LightTintOnly = 1 << 4,
     }
 
     /// <summary>Shared high-fidelity chrome pieces for Tessera style layouts.</summary>
     internal static class TesseraChrome
     {
-        // Catppuccin Mocha crust #11111b - translucent (ClipToBounds off on stroke shell so outline reaches corners)
+        // Catppuccin Mocha crust #11111b, translucent (ClipToBounds off on stroke shell so outline reaches corners)
         public static IBrush DarkSolid => new SolidColorBrush(TesseraPalette.PrimarySolid);
         public static IBrush ArtDim => new SolidColorBrush(Color.FromArgb(
             (byte)Math.Clamp(TesseraPalette.ShellAlpha - 20, 80, 200), 0x11, 0x11, 0x1b));
@@ -43,9 +41,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             Thickness? pad = null,
             double? w = null,
             double? h = null,
-            double? minWidth = null,
-            double? maxWidth = null,
-            double? maxHeight = null)
+            double? maxWidth = null)
         {
             Control result;
             if (options.HasFlag(TesseraShellOptions.Solid))
@@ -76,12 +72,8 @@ namespace MosaicShell.Host.Tiles.Tessera
                     pad,
                     w,
                     h,
-                    minWidth,
-                    maxWidth,
-                    maxHeight: maxHeight,
-                    tint: tint,
-                    useSharedBackdrop: options.HasFlag(TesseraShellOptions.SharedBackdrop),
-                    lightTintOnly: options.HasFlag(TesseraShellOptions.LightTintOnly));
+                    maxWidth: maxWidth,
+                    tint: tint);
             }
 
             return !options.HasFlag(TesseraShellOptions.InsetMargin)
@@ -96,7 +88,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 };
         }
 
-        /// <summary>Skia glass shell (backdrop blur + tint + edge).</summary>
+        /// <summary>Skia glass shell (frost, tint and edge).</summary>
         public static Control Glass(Control child, double radius, Thickness? pad = null, double? w = null, double? h = null)
         {
             return Shell(child, radius, TesseraShellOptions.None, pad: pad, w: w, h: h);
@@ -119,23 +111,9 @@ namespace MosaicShell.Host.Tiles.Tessera
             double radius,
             IBrush background,
             Thickness? pad = null,
-            double? w = null,
-            double? h = null,
-            bool useSharedBackdrop = false,
-            bool lightTintOnly = false)
+            double? w = null)
         {
-            TesseraShellOptions options = TesseraShellOptions.Tinted;
-            if (useSharedBackdrop)
-            {
-                options |= TesseraShellOptions.SharedBackdrop;
-            }
-
-            if (lightTintOnly)
-            {
-                options |= TesseraShellOptions.LightTintOnly;
-            }
-
-            return Shell(child, radius, options, background, pad, w, h);
+            return Shell(child, radius, TesseraShellOptions.Tinted, background, pad, w);
         }
 
         /// <summary>CoreUI grid cell, glass tinted tile matching the style reference.</summary>
@@ -148,7 +126,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             Control tile = Shell(
                 child,
                 8,
-                TesseraShellOptions.Tinted | TesseraShellOptions.SharedBackdrop | TesseraShellOptions.LightTintOnly,
+                TesseraShellOptions.Tinted,
                 TesseraStylePalette.CoreUi.TileBrush,
                 pad,
                 w,
@@ -159,15 +137,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
 
             return tile;
-        }
-
-        /// <summary>
-        /// Wrap Tessera flyout content so glass panels can find the shared backdrop host as an ancestor.
-        /// Scaffold is dormant for live sampling (ForbidLiveBackdropPixelSampling) but kept for extensibility.
-        /// </summary>
-        public static Control WrapFlyoutContent(Control content)
-        {
-            return new TesseraSharedBackdropHost { Child = content };
         }
 
         /// <summary>Frosted wash: translucent shell + soft art under solid tint (no native translucency).</summary>
@@ -186,6 +155,18 @@ namespace MosaicShell.Host.Tiles.Tessera
             root.Children.Add(new Border { Background = ArtDim, IsHitTestVisible = false });
             root.Children.Add(new Border { Padding = pad, Child = foreground });
             return TesseraGlassPanel.Wrap(root, radius, maxWidth: maxWidth, maxHeight: maxHeight, tint: TesseraPalette.Primary);
+        }
+
+        /// <summary>A media position or length as m:ss, or h:mm:ss from an hour on.</summary>
+        public static string FormatTime(double seconds)
+        {
+            if (seconds <= 0 || double.IsNaN(seconds))
+            {
+                return "0:00";
+            }
+
+            TimeSpan t = TimeSpan.FromSeconds(seconds);
+            return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
         }
 
         public static string SlashFill(double value, int segments = 20)
@@ -613,10 +594,9 @@ namespace MosaicShell.Host.Tiles.Tessera
                 }
 
                 field = value;
-                if (TesseraVolumeAdjustPolicy.VolumeRingArcMustInvalidateVisualOnSweepChange)
-                {
-                    InvalidateVisual();
-                }
+                // Radial Arc sweep is assigned in arrange; Host must invalidate the visual when sweep changes or the
+                // progress stroke appears frozen while the percent label updates.
+                InvalidateVisual();
             }
         }
 
@@ -630,10 +610,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 }
 
                 field = value;
-                if (TesseraVolumeAdjustPolicy.VolumeRingArcMustInvalidateVisualOnSweepChange)
-                {
-                    InvalidateVisual();
-                }
+                InvalidateVisual();
             }
         }
 

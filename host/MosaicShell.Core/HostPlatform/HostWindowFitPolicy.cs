@@ -6,10 +6,8 @@ namespace MosaicShell.Core.HostPlatform
     /// the destination's work area, never grown.
     /// </summary>
     /// <remarks>
-    /// It used to resize to a fixed share of each monitor's work area on every position event. During a drag that fought
-    /// the OS move loop: the window shrank on the smaller monitor, the move loop put the drag-start size back on release,
-    /// and the restored size was then remembered as the user's choice (seen 2026-11-26 moving between a 2560x1440 and a
-    /// 1920x1200 monitor).
+    /// Resizing on every position event fights the OS move loop during a drag: the window shrinks on the smaller monitor,
+    /// the move loop puts the drag-start size back on release, and that size is then remembered as the user's choice.
     /// </remarks>
     public static class HostWindowFitPolicy
     {
