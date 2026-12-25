@@ -1,6 +1,7 @@
 using FluentAssertions;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Capabilities.BuiltIn;
+using MosaicShell.Core.Modules;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
@@ -108,6 +109,30 @@ namespace MosaicShell.Core.Tests
             _ = x.Should().Be(100);
             _ = y.Should().BeGreaterThanOrEqualTo(50);
             _ = y.Should().BeLessThanOrEqualTo(50 + 600 - 100);
+        }
+
+        [Theory]
+        [InlineData(20, 1.0, 20)]
+        [InlineData(20, 1.25, 25)]
+        [InlineData(20, 2.0, 40)]
+        [InlineData(0, 2.0, 0)]
+        [InlineData(-50, 1.5, 0)]
+        [InlineData(9999, 2.0, 400)]
+        public void FlyoutAnchor_distance_from_the_edge_follows_display_scaling(int pad, double scale, int expected)
+        {
+            _ = FlyoutAnchor.PadPx(pad, scale).Should().Be(expected);
+        }
+
+        [Fact]
+        public void FlyoutAnchor_same_placement_compares_only_where_the_flyout_sits()
+        {
+            FlyoutRequest request = new(ModuleIds.Tessera, "vol", Anchor: "CR");
+
+            _ = FlyoutAnchor.SamePlacement(request, request with { Anchor = "cr", AutoDismissMs = 9000, Ani = 0 }).Should().BeTrue();
+            _ = FlyoutAnchor.SamePlacement(request, request with { Anchor = "BR" }).Should().BeFalse();
+            _ = FlyoutAnchor.SamePlacement(request, request with { MonitorIndex = 2 }).Should().BeFalse();
+            _ = FlyoutAnchor.SamePlacement(request, request with { XPad = 30 }).Should().BeFalse();
+            _ = FlyoutAnchor.SamePlacement(request, request with { YPad = 30 }).Should().BeFalse();
         }
 
         [Fact]

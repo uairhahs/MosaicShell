@@ -653,8 +653,8 @@ namespace MosaicShell.Host.Capabilities
                 area.X, area.Y, area.Width, area.Height,
                 wPx, hPx,
                 request.Anchor ?? "TL",
-                request.XPad,
-                request.YPad);
+                FlyoutAnchor.PadPx(request.XPad, scale),
+                FlyoutAnchor.PadPx(request.YPad, scale));
 
             TesseraFlyoutDiagnostics.Log(
                 $"stacked cluster style={request.StyleId} combined={combinedW:F0}x{combinedH:F0} " +

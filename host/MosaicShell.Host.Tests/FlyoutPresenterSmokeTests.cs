@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Headless.XUnit;
 using FluentAssertions;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
+using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Services;
 using MosaicShell.Host.Capabilities;
 
@@ -64,6 +66,43 @@ namespace MosaicShell.Host.Tests
             HeadlessPump.For();
 
             _ = presenter.IsVisible(ModuleIds.Tessera).Should().BeTrue();
+            presenter.Hide(ModuleIds.Tessera);
+        }
+
+        [AvaloniaTheory]
+        [InlineData(0, false)]
+        [InlineData(1, true)]
+        public void Show_on_a_visible_flyout_moves_it_to_the_new_distance_from_the_edge(int ani, bool duringEntrance)
+        {
+            AvaloniaFlyoutPresenter presenter = NewPresenter();
+            FlyoutRequest near = Volume() with { Anchor = "TL", XPad = 20, YPad = 20, Ani = ani, AutoDismissMs = 20000 };
+            presenter.Show(near);
+            _ = HeadlessPump.Until(() => presenter.TesseraSessionWindows() is [{ } w]
+                && (duringEntrance ? w.IsEntranceMotionInFlight : w.Phase == TesseraFlyoutPhase.Shown)).Should().BeTrue();
+            FlyoutWindow window = presenter.TesseraSessionWindows()[0];
+
+            presenter.Show(near with { XPad = 120, YPad = 70 });
+
+            _ = HeadlessPump.Until(() => window.Phase == TesseraFlyoutPhase.Shown && window.Position == new PixelPoint(120, 70))
+                .Should().BeTrue($"the open flyout moves; it is at {window.Position}");
+            presenter.Hide(ModuleIds.Tessera);
+        }
+
+        [AvaloniaFact]
+        public void The_periodic_refresh_moves_an_open_flyout_but_keeps_its_monitor()
+        {
+            AvaloniaFlyoutPresenter presenter = NewPresenter();
+            FlyoutRequest near = Volume() with { Anchor = "TL", XPad = 20, YPad = 20, AutoDismissMs = 20000 };
+            presenter.Show(near);
+            _ = HeadlessPump.Until(() => presenter.TesseraSessionWindows() is [{ Phase: TesseraFlyoutPhase.Shown }]).Should().BeTrue();
+            FlyoutWindow window = presenter.TesseraSessionWindows()[0];
+            FlyoutRequest far = near with { XPad = 120, YPad = 70 };
+
+            presenter.SoftRefresh(far with { MonitorIndex = 2 });
+
+            _ = HeadlessPump.Until(() => window.Position == new PixelPoint(120, 70))
+                .Should().BeTrue($"the refresh carries the new distance; it is at {window.Position}");
+            _ = window.FlyoutRequest.MonitorIndex.Should().Be(1, "a preview stays on the Hub's monitor");
             presenter.Hide(ModuleIds.Tessera);
         }
 

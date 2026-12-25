@@ -1,3 +1,4 @@
+using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Settings;
@@ -5,8 +6,8 @@ using MosaicShell.Core.Settings;
 namespace MosaicShell.Core.Modules.Settings
 {
     /// <summary>
-    /// The module pages the Hub draws from a schema: every built-in module except Tessera, whose page stays its own
-    /// until it moves onto the same template.
+    /// The module pages the Hub draws from a schema. Tessera has its own property: its page also needs the slots only
+    /// the Hub can fill.
     /// </summary>
     public static class ModuleSettingsSchemas
     {
@@ -29,7 +30,7 @@ namespace MosaicShell.Core.Modules.Settings
 
         /// <summary>
         /// Tessera's page: Look, Motion, Position, What to show, Timing, Advanced. Its richer controls are custom slots
-        /// the Hub fills. Not on <see cref="GenericModuleIds"/> until the Hub draws those slots.
+        /// the Hub fills, so it is not in <see cref="GenericModuleIds"/>.
         /// </summary>
         public static ModuleSettingsSchema Tessera { get; } = BuildTessera();
 
@@ -74,7 +75,7 @@ namespace MosaicShell.Core.Modules.Settings
                     "Inset",
                     "Distance from the edge",
                     min: 0,
-                    max: 200,
+                    max: FlyoutAnchor.MaxPad,
                     step: 1,
                     unit: "px",
                     s => s.XPad,
