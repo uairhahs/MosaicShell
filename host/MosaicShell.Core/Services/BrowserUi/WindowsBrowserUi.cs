@@ -104,8 +104,7 @@ namespace MosaicShell.Core.Services.BrowserUi
             public double? PlayerProgress()
             {
                 IUIAutomation automation = owner.Automation;
-                IUIAutomationElement? title = TitleElement(automation);
-                IUIAutomationElement? playerBar = title is null ? null : automation.RawViewWalker.GetParentElement(title);
+                IUIAutomationElement? playerBar = PlayerBar(automation);
                 if (playerBar is null)
                 {
                     return null;
@@ -118,6 +117,12 @@ namespace MosaicShell.Core.Services.BrowserUi
                     : null;
             }
 
+            private IUIAutomationElement? PlayerBar(IUIAutomation automation)
+            {
+                IUIAutomationElement? title = TitleElement(automation);
+                return title is null ? null : automation.RawViewWalker.GetParentElement(title);
+            }
+
             private IUIAutomationElement? TitleElement(IUIAutomation automation)
             {
                 IUIAutomationCondition isTitle = automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ClassNamePropertyId, YouTubeMusicControls.PlayerTitleClass);
@@ -127,9 +132,14 @@ namespace MosaicShell.Core.Services.BrowserUi
             public IReadOnlyList<UiToggle> Toggles()
             {
                 IUIAutomation automation = owner.Automation;
-                IUIAutomationElement window = automation.ElementFromHandle(handle);
+                IUIAutomationElement? playerBar = PlayerBar(automation);
+                if (playerBar is null)
+                {
+                    return [];
+                }
+
                 IUIAutomationCondition isToggle = automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_IsTogglePatternAvailablePropertyId, true);
-                IUIAutomationElementArray found = window.FindAll(TreeScope.TreeScope_Descendants, isToggle);
+                IUIAutomationElementArray found = playerBar.FindAll(TreeScope.TreeScope_Descendants, isToggle);
                 IUIAutomationTreeWalker walker = automation.RawViewWalker;
 
                 List<UiToggle> toggles = [];

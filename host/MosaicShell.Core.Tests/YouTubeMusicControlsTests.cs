@@ -88,6 +88,36 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public void Several_wrapped_pairs_are_never_guessed_between()
+        {
+            YouTubeMusicControls? controls = YouTubeMusicControls.Find(
+            [
+                Toggle(LikeWrapper, 0, UiToggleState.On),
+                Toggle(DislikeWrapper, 0, UiToggleState.Off),
+                Toggle(LikeWrapper, 0, UiToggleState.Off),
+                Toggle(DislikeWrapper, 0, UiToggleState.Off),
+            ]);
+
+            _ = controls.Should().BeNull("the first pair can belong to a song in a list, and pressing it would rate that song");
+        }
+
+        [Fact]
+        public void The_player_bars_own_group_is_used_when_list_rows_have_wrapped_buttons_too()
+        {
+            YouTubeMusicControls? controls = YouTubeMusicControls.Find(
+            [
+                Toggle(LikeWrapper, 0, UiToggleState.Off),
+                Toggle(DislikeWrapper, 0, UiToggleState.On),
+                Toggle(LikeWrapper, 0, UiToggleState.Off),
+                Toggle(DislikeWrapper, 0, UiToggleState.Off),
+                Toggle(Controls, 0, UiToggleState.On),
+                Toggle(Controls, 1, UiToggleState.Off),
+            ]);
+
+            _ = controls!.Rating.Should().Be(BrowserRating.Liked);
+        }
+
+        [Fact]
         public void The_like_and_dislike_buttons_are_the_first_two_toggles_of_the_middle_controls()
         {
             YouTubeMusicControls? controls = YouTubeMusicControls.Find(

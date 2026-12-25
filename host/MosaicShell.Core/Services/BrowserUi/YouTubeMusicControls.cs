@@ -41,18 +41,22 @@ namespace MosaicShell.Core.Services.BrowserUi
             _ => null,
         };
 
-        /// <summary>The controls, or null when the page shows none.</summary>
+        /// <summary>The controls among the player bar's toggles, or null when there are none or it is unclear which they are.</summary>
         public static YouTubeMusicControls? Find(IEnumerable<UiToggle> toggles)
         {
             List<UiToggle> all = [.. toggles];
             return FindWrapped(all) ?? FindGrouped(all);
         }
 
+        /// <summary>
+        /// The one wrapped pair. Every song in a list has the same wrappers, so with several there is no telling which
+        /// belongs to the playing track, and none is taken.
+        /// </summary>
         private static YouTubeMusicControls? FindWrapped(List<UiToggle> toggles)
         {
-            UiToggle? like = toggles.FirstOrDefault(t => HasClasses(t.ParentClassName, "like", LikeRendererClass));
-            UiToggle? dislike = toggles.FirstOrDefault(t => HasClasses(t.ParentClassName, "dislike", LikeRendererClass));
-            return like is not null && dislike is not null ? new YouTubeMusicControls(like, dislike) : null;
+            List<UiToggle> likes = [.. toggles.Where(t => HasClasses(t.ParentClassName, "like", LikeRendererClass))];
+            List<UiToggle> dislikes = [.. toggles.Where(t => HasClasses(t.ParentClassName, "dislike", LikeRendererClass))];
+            return likes is [var like] && dislikes is [var dislike] ? new YouTubeMusicControls(like, dislike) : null;
         }
 
         /// <summary>Whole class names, so "like" is not found inside "unlike" or "likely".</summary>
