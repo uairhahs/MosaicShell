@@ -239,7 +239,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             Border art = AlbumArt(vm, 64);
             TextBlock title = Text(vm.MediaTitle, 15, FontWeight.SemiBold, 200);
             TextBlock artist = Text(vm.MediaArtist, 12, FontWeight.Normal, 200, muted: true);
-            TextBlock time = Text($"{FormatTime(vm.MediaPositionSeconds)} / {FormatTime(vm.MediaDurationSeconds)}", 11, FontWeight.Normal, 160, muted: true);
+            TextBlock time = Text($"{TesseraChrome.FormatTime(vm.MediaPositionSeconds)} / {TesseraChrome.FormatTime(vm.MediaDurationSeconds)}", 11, FontWeight.Normal, 160, muted: true);
             time.Name = "TesseraMediaPos";
             Control heart = GlyphBtn(MaterialIconKind.Heart, () => { });
             heart.HorizontalAlignment = HorizontalAlignment.Left;
@@ -419,7 +419,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             title.FontFamily = new FontFamily("Poppins, Segoe UI");
             TextBlock artist = Text(vm.MediaArtist, 11, FontWeight.Normal, 220, muted: true);
             artist.FontFamily = new FontFamily("Poppins, Segoe UI");
-            TextBlock time = TesseraChrome.Mono($"{FormatTime(vm.MediaPositionSeconds)} / {FormatTime(vm.MediaDurationSeconds)}", 9, muted: true);
+            TextBlock time = TesseraChrome.Mono($"{TesseraChrome.FormatTime(vm.MediaPositionSeconds)} / {TesseraChrome.FormatTime(vm.MediaDurationSeconds)}", 9, muted: true);
             time.Name = "TesseraMediaPos";
 
             StackPanel textCol = new()
@@ -455,9 +455,9 @@ namespace MosaicShell.Host.Tiles.Tessera
             // Center here means centered relative to the title, not the wider outer column.
             artist.HorizontalAlignment = HorizontalAlignment.Left;
             artist.TextAlignment = TextAlignment.Center;
-            TextBlock pos = Text(FormatTime(vm.MediaPositionSeconds), 14, FontWeight.Bold, 48);
+            TextBlock pos = Text(TesseraChrome.FormatTime(vm.MediaPositionSeconds), 14, FontWeight.Bold, 48);
             pos.Foreground = TesseraStylePalette.Radial.BrightBrush;
-            TextBlock dur = Text(FormatTime(vm.MediaDurationSeconds), 11, FontWeight.Normal, 44, muted: true);
+            TextBlock dur = Text(TesseraChrome.FormatTime(vm.MediaDurationSeconds), 11, FontWeight.Normal, 44, muted: true);
             dur.Foreground = TesseraStylePalette.Radial.AccentHiBrush;
             TesseraTrack scrub = new()
             {
@@ -565,8 +565,8 @@ namespace MosaicShell.Host.Tiles.Tessera
         private static (StackPanel Col, TesseraTrack Track, TextBlock Pos, TextBlock Dur) ScrubberStacked(
             TesseraFlyoutViewModel vm, double width)
         {
-            TextBlock pos = Text(FormatTime(vm.MediaPositionSeconds), 10, FontWeight.SemiBold, 40, muted: true);
-            TextBlock dur = Text(FormatTime(vm.MediaDurationSeconds), 10, FontWeight.SemiBold, 40, muted: true);
+            TextBlock pos = Text(TesseraChrome.FormatTime(vm.MediaPositionSeconds), 10, FontWeight.SemiBold, 40, muted: true);
+            TextBlock dur = Text(TesseraChrome.FormatTime(vm.MediaDurationSeconds), 10, FontWeight.SemiBold, 40, muted: true);
             TesseraTrack track = new() { IsVertical = false, Width = width, Height = 22, Value = vm.MediaProgress, TrackThickness = 3 };
             track.ValueChanged += (_, v) =>
             {
@@ -842,18 +842,16 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
         }
 
-        private static Control GlyphBtn(MaterialIconKind kind, Action act, bool dim = false, double size = 36, bool playStyle = false)
+        private static Control GlyphBtn(MaterialIconKind kind, Action act, double size = 36)
         {
             MaterialIcon icon = new()
             {
                 Kind = kind,
                 Width = size * 0.55,
                 Height = size * 0.55,
-                Foreground = dim
-                    ? new SolidColorBrush(Color.FromArgb(150, 255, 255, 255))
-                    : TesseraPalette.FontBrush
+                Foreground = TesseraPalette.FontBrush
             };
-            return GlyphBtn(icon, act, size, playStyle);
+            return GlyphBtn(icon, act, size);
         }
 
         private static Control GlyphBtn(MaterialIcon icon, Action act, double size = 36, bool playStyle = false)
@@ -873,17 +871,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 MaxWidth = maxWidth,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
-        }
-
-        private static string FormatTime(double seconds)
-        {
-            if (seconds <= 0 || double.IsNaN(seconds))
-            {
-                return "0:00";
-            }
-
-            TimeSpan t = TimeSpan.FromSeconds(seconds);
-            return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
         }
     }
 }

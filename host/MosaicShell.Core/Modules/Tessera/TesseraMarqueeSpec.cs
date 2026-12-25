@@ -6,7 +6,7 @@ namespace MosaicShell.Core.Modules.Tessera
     /// <para>
     /// The distance is a function of those two numbers only. It must never use the width of the
     /// previous content: after a track skip the viewport can still hold an empty title, and
-    /// measuring that made a new title scroll almost entirely out of view (audit F01).
+    /// measuring that made a new title scroll almost entirely out of view.
     /// </para>
     /// <para>
     /// Speed is in characters per second, scaled by how long the flyout stays open. The slow end
@@ -39,7 +39,7 @@ namespace MosaicShell.Core.Modules.Tessera
         public const double MinEndDwellMs = 250;
         public const double MaxEndDwellMs = 900;
 
-        /// <summary>Settings floor for the auto-dismiss window (see TesseraAutoDismissSeconds).</summary>
+        /// <summary>The shortest auto-dismiss window the settings allow.</summary>
         public const double ShortWindowMs = 500;
 
         /// <summary>

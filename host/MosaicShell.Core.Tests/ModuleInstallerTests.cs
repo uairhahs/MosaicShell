@@ -34,10 +34,8 @@ namespace MosaicShell.Core.Tests
         public async Task Install_from_source_tree_copies_tile_and_writes_module_json()
         {
             ModuleInstaller installer = new();
-            List<string> stages = [];
-            Progress<ModuleInstallProgress> progress = new(p => stages.Add(p.Stage));
 
-            await installer.InstallAsync("Canvas", progress, sourceTreeRoot: _repo);
+            await installer.InstallAsync("Canvas", sourceTreeRoot: _repo);
 
             string dest = Path.Combine(AppPaths.ModulesDirectory, "Canvas");
             _ = Directory.Exists(dest).Should().BeTrue();
@@ -46,8 +44,6 @@ namespace MosaicShell.Core.Tests
             _ = File.Exists(Path.Combine(dest, "module.json")).Should().BeTrue();
             string json = await File.ReadAllTextAsync(Path.Combine(dest, "module.json"));
             _ = json.Should().Contain("avalonia");
-            _ = stages.Should().Contain("local");
-            _ = stages.Should().Contain("done");
         }
 
         [Fact]
@@ -63,10 +59,8 @@ namespace MosaicShell.Core.Tests
             _ = ModuleInstaller.IsNativeModuleStub(tessera).Should().BeTrue();
 
             ModuleInstaller installer = new();
-            List<string?> details = [];
-            Progress<ModuleInstallProgress> progress = new(p => details.Add(p.Detail));
 
-            await installer.InstallAsync("Tessera", progress, sourceTreeRoot: _repo);
+            await installer.InstallAsync("Tessera", sourceTreeRoot: _repo);
 
             string dest = Path.Combine(AppPaths.ModulesDirectory, "Tessera");
             _ = Directory.Exists(dest).Should().BeTrue();
@@ -74,7 +68,6 @@ namespace MosaicShell.Core.Tests
             _ = File.Exists(Path.Combine(dest, "module.json")).Should().BeTrue();
             string json = await File.ReadAllTextAsync(Path.Combine(dest, "module.json"));
             _ = json.Should().Contain("avalonia");
-            _ = details.Should().Contain(d => d != null && d.Contains("native", StringComparison.OrdinalIgnoreCase));
         }
 
         [Fact]

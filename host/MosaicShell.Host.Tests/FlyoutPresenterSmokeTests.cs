@@ -8,9 +8,9 @@ using MosaicShell.Host.Capabilities;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// A3 smoke tests: each presenter entry point runs end to end under Avalonia headless, with no
+    /// Each presenter entry point runs end to end under Avalonia headless, with no
     /// desktop session, and leaves the presenter in the state its contract says. These are the
-    /// scaffold the A5 scenario driver builds on, not behavior specs.
+    /// scaffold the scenario driver builds on, not behavior specs.
     /// </summary>
     public sealed class FlyoutPresenterSmokeTests : HeadlessHostTest
     {

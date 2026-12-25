@@ -125,7 +125,6 @@ namespace MosaicShell.Host.ViewModels
         [ObservableProperty] private string _tesseraAniEase = TesseraFlyoutAnimationPolicy.DefaultEase;
         [ObservableProperty] private string _tesseraEaseFamily = TesseraFlyoutAnimationPolicy.DefaultEaseFamily;
         [ObservableProperty] private string _tesseraEaseVariant = TesseraFlyoutAnimationPolicy.DefaultEaseVariant;
-        [ObservableProperty] private bool _tesseraEaseVariantEnabled = true;
         [ObservableProperty] private int _tesseraAniSteps = TesseraFlyoutAnimationPolicy.DefaultAniSteps;
         [ObservableProperty] private int _tesseraAnimationDisplacement = TesseraFlyoutAnimationPolicy.DefaultDisplacementPx;
         private bool _syncingEaseParts;
@@ -400,7 +399,7 @@ namespace MosaicShell.Host.ViewModels
             }
 
             TesseraSettings settings = TesseraFlyoutRequestBuilder.LoadSettings();
-            // Preview: no FocusDim (Z-order fights Transparent/Topmost), land on Host's monitor.
+            // Preview: no focus dim (its Z-order fights the transparent topmost flyout), land on Host's monitor.
             settings.UseFocusDim = false;
             FlyoutRequest request = new TesseraFlyoutRequestBuilder().Build(_services, settings, FlyoutKinds.Volume);
             request = request with { MonitorIndex = ResolveHostMonitorIndex(settings.MonitorIndex) };
@@ -444,7 +443,6 @@ namespace MosaicShell.Host.ViewModels
         partial void OnTesseraEaseFamilyChanged(string value)
         {
             if (_syncingEaseParts) return;
-            TesseraEaseVariantEnabled = !value.Equals("Linear", StringComparison.OrdinalIgnoreCase);
             SyncAniEaseFromParts();
         }
 
@@ -462,7 +460,6 @@ namespace MosaicShell.Host.ViewModels
             {
                 TesseraEaseFamily = family;
                 TesseraEaseVariant = variant;
-                TesseraEaseVariantEnabled = !family.Equals("Linear", StringComparison.OrdinalIgnoreCase);
             }
             finally
             {
@@ -551,8 +548,6 @@ namespace MosaicShell.Host.ViewModels
         {
             AutostartEnabled = !AutostartEnabled;
             _services.Autostart.SetEnabled(AutostartEnabled, StartInTray);
-            Hub.AutostartHost = AutostartEnabled;
-            ModuleSettingsStore.Save("Hub", Hub);
             StatusMessage = AutostartEnabled
                 ? "MosaicShell will start when you sign in."
                 : "MosaicShell will not start when you sign in.";
@@ -829,11 +824,11 @@ namespace MosaicShell.Host.ViewModels
             IsArmed = false;
         }
 
-        public void ApplyInstalled(bool armed = false)
+        public void ApplyInstalled()
         {
             IsInstalled = true;
             IsRunning = false;
-            IsArmed = armed;
+            IsArmed = false;
         }
 
         public void ApplyRunning(bool running)

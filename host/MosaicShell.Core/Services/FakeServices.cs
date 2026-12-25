@@ -288,7 +288,7 @@ namespace MosaicShell.Core.Services
         }
     }
 
-    /// <summary>Test double - raise Triggered manually.</summary>
+    /// <summary>Test double: raise Triggered manually.</summary>
     public sealed class FakeShellFlyoutTriggerSource : IShellFlyoutTriggerSource
     {
         public bool IsActive { get; private set; }

@@ -39,7 +39,7 @@ namespace MosaicShell.Core.Tests
             BrowserPipeServer server = new(_pipeName, hub, BrowserSessionHub.DefaultMaxConnections + 1);
             server.Start();
             _disposables.Add(server);
-            BrowserMediaSource source = new(hub, fetcher, () => _smtc.Current?.Title, fetcher);
+            BrowserMediaSource source = new(hub, fetcher, () => _smtc.Current?.Title, static () => null, fetcher);
             CompositeMediaSessionService composite = new(_smtc, source);
             _disposables.Add(composite);
             return composite;

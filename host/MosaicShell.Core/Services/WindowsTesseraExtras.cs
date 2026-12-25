@@ -346,7 +346,7 @@ namespace MosaicShell.Core.Services
 
         public void SetDefaultOutput(string deviceId)
         {
-            // Default endpoint switching requires undocumented PolicyConfig COM; list-only for MVP polish.
+            // Default endpoint switching needs the undocumented PolicyConfig COM interface, so the list is read-only.
         }
 
         public void Dispose()

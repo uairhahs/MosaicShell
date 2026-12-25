@@ -37,15 +37,15 @@ namespace MosaicShell.Host.Theming
                 : Brushes.Transparent;
         }
 
-        /// <summary>The theme's corner radius for overlays and cards (OverlayCornerRadius), else <paramref name="fallback"/>.</summary>
-        public static CornerRadius OverlayRadius(double fallback = 12)
+        /// <summary>The theme's corner radius for overlays and cards (OverlayCornerRadius), else 12.</summary>
+        public static CornerRadius OverlayRadius()
         {
             Application? app = Application.Current;
             return app is not null
                    && app.TryFindResource("OverlayCornerRadius", app.ActualThemeVariant, out object? value)
                    && value is CornerRadius radius
                 ? radius
-                : new CornerRadius(fallback);
+                : new CornerRadius(12);
         }
     }
 }

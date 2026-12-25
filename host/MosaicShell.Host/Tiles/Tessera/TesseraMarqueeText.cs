@@ -11,7 +11,7 @@ namespace MosaicShell.Host.Tiles.Tessera
 {
     /// <summary>
     /// Wraps a title <see cref="TextBlock"/> in a clipped viewport capped at <c>maxWidth</c>, the
-    /// same soft upper bound the plain <see cref="TextBlock.MaxWidth"/> it replaces used, not a
+    /// same soft upper bound the plain <see cref="Avalonia.Layout.Layoutable.MaxWidth"/> it replaces used, not a
     /// hard <c>Width</c>. A caller's maxWidth is often only an approximation of what its layout
     /// grants (CoreUI's media column has about 150 dip after its padding, not 220), so the width
     /// the parent actually offers always wins, capped at maxWidth.
@@ -25,7 +25,7 @@ namespace MosaicShell.Host.Tiles.Tessera
     /// The available width is the constraint the parent passes to the viewport's measure, which
     /// does not depend on the viewport's own content. It is never the viewport's arranged
     /// <c>Bounds</c>: those follow the previous title, and after a skip through an empty title
-    /// they made a new title scroll almost entirely out of view (audit F01).
+    /// they made a new title scroll almost entirely out of view.
     /// </para>
     /// <para>
     /// Callers keep using the wrapped <see cref="TextBlock"/> for live text updates (registering it

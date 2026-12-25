@@ -11,28 +11,19 @@ using SkiaSharp;
 
 namespace MosaicShell.Host.Tiles.Tessera
 {
-    /// <summary>Global Skia glass policy (replaces baked frost PNG wash).</summary>
+    /// <summary>Global Skia glass policy.</summary>
     public static class TesseraGlass
     {
-        /// <summary>
-        /// When true and <see cref="AllowGdiScreenCapture"/> is also true, sample/blur the live
-        /// desktop via GDI BitBlt. Default is false, prefer Avalonia AcrylicBlur / Transparent.
-        /// </summary>
-        public static bool UseBackdropBlur { get; set; }
+        /// <summary>The user wants the lighter frost: a thinner tint and slab, so more wallpaper shows through.</summary>
+        public static bool LighterFrost { get; set; }
 
-        /// <summary>
-        /// Opt-in GDI screen capture for glass. Off by default (Avalonia docs prefer OS transparency).
-        /// Set true only when native translucency is unavailable and BitBlt glass is explicitly desired.
-        /// </summary>
-        public static bool AllowGdiScreenCapture { get; set; }
-
-        /// <summary>Embedded previews (module config), backdrop sampling is unstable; use fallback glass.</summary>
+        /// <summary>Embedded previews (module config) use the plain frost.</summary>
         public static bool PreviewMode { get; set; }
 
         /// <summary>While true, glass shells render as simple borders (config preview build).</summary>
         public static bool EmbeddedPreviewBuild { get; set; }
 
-        /// <summary>OS AcrylicBlur trial: skip Skia frost slab; HWND blur + light edge only.</summary>
+        /// <summary>Native translucency: no Skia frost slab, only the OS blur and a light edge.</summary>
         public static bool UseNativeTranslucencyChrome { get; set; }
 
         /// <summary>Live flyout: skip inner TesseraChrome.Glass on Meter/Amber (see Core policy).</summary>
@@ -60,8 +51,6 @@ namespace MosaicShell.Host.Tiles.Tessera
     /// <summary>Skia glass shell shared by Tessera chrome.</summary>
     public static class TesseraGlassPanel
     {
-        // Pre-consolidation (4fcc41a) values, consolidation crushed these and Soft frost vanished.
-        public const double DefaultBlurRadius = 11;
         internal const byte BlurredTintAlphaMax = 48;
         internal const byte FallbackTintAlphaMax = 80;
 
@@ -69,7 +58,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         internal static readonly SKSamplingOptions MediumSampling =
             new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
-        /// <summary>Cap shell tint so backdrop blur stays visible (true glass, not matte slab).</summary>
+        /// <summary>Cap shell tint so the wallpaper stays visible (glass, not a matte slab).</summary>
         public static Color NormalizeTint(Color color)
         {
             byte alpha = color.A switch
@@ -87,17 +76,13 @@ namespace MosaicShell.Host.Tiles.Tessera
             Thickness? padding = null,
             double? width = null,
             double? height = null,
-            double? minWidth = null,
             double? maxWidth = null,
             double? maxHeight = null,
-            Color? tint = null,
-            double blurRadius = DefaultBlurRadius,
-            bool useSharedBackdrop = false,
-            bool lightTintOnly = false)
+            Color? tint = null)
         {
             if (TesseraGlass.EmbeddedPreviewBuild)
             {
-                return WrapEmbeddedSimple(child, cornerRadius, padding, width, height, minWidth, maxWidth, maxHeight);
+                return WrapEmbeddedSimple(child, cornerRadius, padding, width, height, maxWidth, maxHeight);
             }
 
             Control content = child;
@@ -129,10 +114,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             TesseraGlassBackground glass = new()
             {
                 CornerRadius = cornerRadius,
-                BlurRadius = blurRadius,
                 Tint = NormalizeTint(tint ?? TesseraPalette.Primary),
-                UseSharedBackdrop = useSharedBackdrop,
-                LightTintOnly = lightTintOnly,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Stretch
             };
@@ -150,10 +132,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 grid.Width = w;
                 grid.MinWidth = w;
                 grid.MaxWidth = w;
-            }
-            else if (minWidth is { } mnw)
-            {
-                grid.MinWidth = mnw;
             }
 
             if (height is { } hh)
@@ -181,7 +159,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             Thickness? padding,
             double? width,
             double? height,
-            double? minWidth,
             double? maxWidth,
             double? maxHeight)
         {
@@ -201,10 +178,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 shell.Width = w;
                 shell.MinWidth = w;
                 shell.MaxWidth = w;
-            }
-            else if (minWidth is { } mnw)
-            {
-                shell.MinWidth = mnw;
             }
 
             if (height is { } hh)
@@ -245,14 +218,12 @@ namespace MosaicShell.Host.Tiles.Tessera
             public int ScreenY;
             public int Generation;
             public Color Tint;
-            public double BlurRadius;
             public double CornerRadius;
 
-            public bool Matches(Rect bounds, int screenX, int screenY, int generation, Color tint, double blurRadius, double cornerRadius)
+            public bool Matches(Rect bounds, int screenX, int screenY, int generation, Color tint, double cornerRadius)
             {
                 return Generation == generation
                 && Tint == tint
-                && Math.Abs(BlurRadius - blurRadius) < 0.01
                 && Math.Abs(CornerRadius - cornerRadius) < 0.01
                 && Math.Abs(Bounds.Width - bounds.Width) < 1
                 && Math.Abs(Bounds.Height - bounds.Height) < 1
@@ -279,26 +250,15 @@ namespace MosaicShell.Host.Tiles.Tessera
         [GeneratedStyledProperty(DefaultValue = 14d)]
         public partial double CornerRadius { get; set; }
 
-        [GeneratedStyledProperty(DefaultValue = TesseraGlassPanel.DefaultBlurRadius)]
-        public partial double BlurRadius { get; set; }
-
         public Color Tint
         {
             get => GetValue(TintProperty);
             set => SetValue(TintProperty, value);
         }
 
-        [GeneratedStyledProperty]
-        public partial bool UseSharedBackdrop { get; set; }
-
-        [GeneratedStyledProperty]
-        public partial bool LightTintOnly { get; set; }
-
         protected override Size MeasureOverride(Size availableSize)
         {
-            // Contract: GlassBackgroundClaimsAvailableSize must stay false (4fcc41a paint-only).
-            // Claiming available height Y-stretches Stretch tracks in Amber/CoreUI/Fluent/Win11.
-            _ = TesseraFlyoutGlassPolicy.GlassBackgroundClaimsAvailableSize;
+            // Paint only. Claiming the available height would stretch the tracks in Amber, CoreUI, Fluent and Win11.
             return default;
         }
 
@@ -314,12 +274,11 @@ namespace MosaicShell.Host.Tiles.Tessera
                 return;
             }
 
-            // 4fcc41a: Custom Skia only, no Avalonia mocha underlay (that made Soft frost look matte/black).
+            // Skia only: an Avalonia fill underneath makes the frost look matte or black.
             context.Custom(new TesseraGlassDrawOperation(
                 this,
                 Bounds,
                 CornerRadius,
-                BlurRadius,
                 Tint,
                 _glassGeneration));
         }
@@ -328,10 +287,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         {
             base.OnPropertyChanged(change);
             if (change.Property == CornerRadiusProperty
-                || change.Property == BlurRadiusProperty
-                || change.Property == TintProperty
-                || change.Property == UseSharedBackdropProperty
-                || change.Property == LightTintOnlyProperty)
+                || change.Property == TintProperty)
             {
                 _glassGeneration++;
                 InvalidateVisual();
@@ -353,11 +309,8 @@ namespace MosaicShell.Host.Tiles.Tessera
         }
 
         internal SKImage? EnsureLayer(
-            SKCanvas targetCanvas,
-            SKSurface sourceSurface,
             Rect bounds,
             double cornerRadius,
-            double blurRadius,
             Color tint,
             int generation)
         {
@@ -374,7 +327,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 catch { /* ignore */ }
             }
 
-            if (_layerCache?.Matches(bounds, screenX, screenY, generation, tint, blurRadius, cornerRadius) == true)
+            if (_layerCache?.Matches(bounds, screenX, screenY, generation, tint, cornerRadius) == true)
             {
                 return _layerCache.Image;
             }
@@ -387,7 +340,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 ScreenY = screenY,
                 Generation = generation,
                 Tint = tint,
-                BlurRadius = blurRadius,
                 CornerRadius = cornerRadius
             };
 
@@ -408,46 +360,11 @@ namespace MosaicShell.Host.Tiles.Tessera
             SKCanvas lc = layerSurface.Canvas;
             lc.Clear(SKColors.Transparent);
 
-            SKRect rect = SKRect.Create(0, 0, w, h);
-            SKRoundRect round = new(rect, (float)cornerRadius, (float)cornerRadius);
+            SKRoundRect round = new(SKRect.Create(0, 0, w, h), (float)cornerRadius, (float)cornerRadius);
 
             bool nativeTranslucency = TesseraGlass.UseNativeTranslucencyChrome
                 && !TesseraGlass.PreviewMode
                 && !TesseraGlass.IsEmbeddedPreviewContext(this);
-
-            if (!nativeTranslucency)
-            {
-                // Always paint translucent frost chrome. Do NOT GDI/BitBlt or shared-capture into
-                // this layer, that self-captures the flyout as opaque black (Soft frost → black boxes).
-                // Real wallpaper shows through Transparent HWND + alpha frost (4fcc41a fake-glass recipe).
-                bool simulatedBlur = TesseraGlass.UseBackdropBlur
-                    && !TesseraGlass.PreviewMode
-                    && !TesseraGlass.IsEmbeddedPreviewContext(this);
-                TesseraGlassDrawOperation.DrawFallbackGlass(lc, round, w, h, lighterFrost: simulatedBlur);
-            }
-
-            bool drewBackdrop = false;
-            bool maySample = !nativeTranslucency
-                && TesseraGlass.UseBackdropBlur
-                && !TesseraGlass.PreviewMode
-                && !TesseraGlass.IsEmbeddedPreviewContext(this)
-                && !TesseraFlyoutGlassPolicy.ForbidLiveBackdropPixelSampling;
-
-            if (maySample && UseSharedBackdrop)
-            {
-                TesseraSharedBackdropHost? shared = TesseraSharedBackdropHost.FindAncestor(this);
-                if (shared?.TryBlitSubrect(lc, round, this, bounds, blurRadius) == true)
-                {
-                    drewBackdrop = true;
-                }
-            }
-
-            if (maySample && !drewBackdrop)
-            {
-                // 4fcc41a: blur Avalonia's Skia surface (not GDI). Still gated, can sample empty buffer.
-                drewBackdrop = TesseraGlassDrawOperation.TryDrawBackdropBlur(
-                    lc, targetCanvas, sourceSurface, rect, round, blurRadius);
-            }
 
             if (nativeTranslucency)
             {
@@ -478,16 +395,13 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
             else
             {
-                bool simulatedBlur = TesseraGlass.UseBackdropBlur
-                    && !maySample
+                // Translucent frost over the Transparent window; the real wallpaper shows through it. Never capture the
+                // screen into this layer: the capture includes the flyout itself and paints opaque black.
+                bool lighterFrost = TesseraGlass.LighterFrost
                     && !TesseraGlass.PreviewMode
                     && !TesseraGlass.IsEmbeddedPreviewContext(this);
-                TesseraGlassDrawOperation.DrawShellTint(
-                    lc,
-                    round,
-                    tint,
-                    drewBackdrop || simulatedBlur,
-                    lightTintOnly: false);
+                TesseraGlassDrawOperation.DrawFallbackGlass(lc, round, w, h, lighterFrost);
+                TesseraGlassDrawOperation.DrawShellTint(lc, round, tint, lighterFrost);
                 TesseraGlassDrawOperation.DrawGlassChrome(lc, round);
             }
 
@@ -500,13 +414,11 @@ namespace MosaicShell.Host.Tiles.Tessera
         TesseraGlassBackground owner,
         Rect bounds,
         double cornerRadius,
-        double blurRadius,
         Color tint,
         int generation) : ICustomDrawOperation
     {
         private readonly TesseraGlassBackground _owner = owner;
         private readonly double _cornerRadius = cornerRadius;
-        private readonly double _blurRadius = blurRadius;
         private readonly Color _tint = tint;
         private readonly int _generation = generation;
 
@@ -525,7 +437,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             && op._owner == _owner
             && op.Bounds == Bounds
             && op._cornerRadius == _cornerRadius
-            && op._blurRadius == _blurRadius
             && op._tint == _tint
             && op._generation == _generation;
         }
@@ -540,11 +451,6 @@ namespace MosaicShell.Host.Tiles.Tessera
 
             using ISkiaSharpApiLease lease = leaseFeature.Lease();
             SKCanvas canvas = lease.SkCanvas;
-            SKSurface? surface = lease.SkSurface;
-            if (surface is null)
-            {
-                return;
-            }
 
             float w = (float)Bounds.Width;
             float h = (float)Bounds.Height;
@@ -553,7 +459,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 return;
             }
 
-            SKImage? layer = _owner.EnsureLayer(canvas, surface, Bounds, _cornerRadius, _blurRadius, _tint, _generation);
+            SKImage? layer = _owner.EnsureLayer(Bounds, _cornerRadius, _tint, _generation);
             if (layer is null)
             {
                 return;
@@ -569,51 +475,14 @@ namespace MosaicShell.Host.Tiles.Tessera
             canvas.Restore();
         }
 
-        internal static bool TryDrawBackdropBlur(
-            SKCanvas dest,
-            SKCanvas sourceCanvas,
-            SKSurface sourceSurface,
-            SKRect rect,
-            SKRoundRect round,
-            double blurRadius)
-        {
-            if (!sourceCanvas.TotalMatrix.TryInvert(out SKMatrix inverse))
-            {
-                return false;
-            }
-
-            using SKImage? snapshot = sourceSurface.Snapshot();
-            if (snapshot is null)
-            {
-                return false;
-            }
-
-            float blur = (float)Math.Clamp(blurRadius, 4, 24);
-            using SKShader shader = snapshot.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, inverse);
-            using SKImageFilter blurFilter = SKImageFilter.CreateBlur(blur, blur, SKShaderTileMode.Clamp);
-            using SKPaint blurPaint = new()
-            {
-                Shader = shader,
-                ImageFilter = blurFilter,
-                IsAntialias = true
-            };
-
-            _ = dest.Save();
-            dest.ClipRoundRect(round, antialias: true);
-            dest.DrawRect(rect, blurPaint);
-            dest.Restore();
-            return true;
-        }
-
         internal static void DrawFallbackGlass(
             SKCanvas canvas,
             SKRoundRect round,
             int w,
             int h,
-            bool lighterFrost = false)
+            bool lighterFrost)
         {
-            // Recipe from 4fcc41a (pre-consolidation), dark slab + highlight so Soft frost reads;
-            // Solid makes the slab dense.
+            // A dark slab and a highlight, so the frost reads; Solid makes the slab dense.
             byte baseAlpha = TesseraFlyoutMaterialFactory.GlassBaseAlpha(TesseraPalette.Material, lighterFrost);
             using SKPaint basePaint = new()
             {
@@ -651,24 +520,19 @@ namespace MosaicShell.Host.Tiles.Tessera
             canvas.Restore();
         }
 
-        internal static void DrawShellTint(SKCanvas canvas, SKRoundRect round, Color tint, bool blurred, bool lightTintOnly = false)
+        internal static void DrawShellTint(SKCanvas canvas, SKRoundRect round, Color tint, bool lighterFrost)
         {
             SKColor sk = TesseraGlassPanel.ToSkColor(tint);
-            byte alpha = blurred
+            byte alpha = lighterFrost
                 ? Math.Min(sk.Alpha, TesseraGlassPanel.BlurredTintAlphaMax)
                 : (byte)Math.Min(Math.Max((int)sk.Alpha, 28), TesseraGlassPanel.FallbackTintAlphaMax);
-            if (lightTintOnly)
-            {
-                alpha = (byte)Math.Max(12, alpha / 2);
-            }
-
             sk = sk.WithAlpha(alpha);
             if (sk.Alpha == 0)
             {
                 return;
             }
 
-            // SoftLight (4fcc41a), SrcOver over dark frost reads as a matte tint slab.
+            // SoftLight: SrcOver over the dark frost reads as a matte tint slab.
             using SKPaint tintPaint = new()
             {
                 Color = sk,

@@ -111,7 +111,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             TextBlock title = TesseraChrome.Mono($"{vm.MediaTitle} > {state} <", 13);
             TextBlock artist = TesseraChrome.Mono(vm.MediaArtist, 12, muted: true);
             TextBlock prog = TesseraChrome.Mono(
-                $"{FormatTime(vm.MediaPositionSeconds)} {TesseraChrome.SlashFill(vm.MediaProgress, 16)} {FormatTime(vm.MediaDurationSeconds)}",
+                $"{TesseraChrome.FormatTime(vm.MediaPositionSeconds)} {TesseraChrome.SlashFill(vm.MediaProgress, 16)} {TesseraChrome.FormatTime(vm.MediaDurationSeconds)}",
                 12);
             TesseraLiveAmbient.RegisterPlainTextMedia(vm, title, artist, prog);
             // Narrower than the card's own top width (340, minus 32 of content padding) on
@@ -141,11 +141,11 @@ namespace MosaicShell.Host.Tiles.Tessera
         {
             // Stacked native translucency already supplies the window's backing material for the styles
             // that actually run under H3 multi-window acrylic (Gnome/Compact/ModernFlyouts/Meter
-            // skip theirs the same way) - a second flat background there doubles up on it instead
+            // skip theirs the same way): a second flat background there doubles up on it instead
             // of the intended bare card. PlainText is not one of those styles
             // (TesseraStackedPlacementPolicy.SupportsStackedNativeTranslucency is false for it), so
             // UseNativeTranslucencyChrome being true elsewhere in the process must not make this shell skip
-            // its own background - nothing else would be painting one behind it, leaving a
+            // its own background: nothing else would be painting one behind it, leaving a
             // transparent hole. The explicit eligibility check is what makes that always false.
             if (stackedSegment
                 && TesseraGlass.UseNativeTranslucencyChrome
@@ -163,8 +163,8 @@ namespace MosaicShell.Host.Tiles.Tessera
             // The card is a slanted quadrilateral, not a rectangle. Stroking a rectangular
             // Border and then Clip-ing the result to this shape drew the accent outline around
             // the rectangle first and cropped it afterward, so the diagonal edge had no stroke at
-            // all - it just looked cut off. The fill is the full closed silhouette; the outline is
-            // a separate, deliberately open path covering only top/left/bottom - the right slant
+            // all, it just looked cut off. The fill is the full closed silhouette; the outline is
+            // a separate, deliberately open path covering only top/left/bottom: the right slant
             // is a bare cut edge by design and was never meant to carry a stroke.
             PathFigures cardFillFigures =
             [

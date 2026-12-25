@@ -23,7 +23,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             HostUi = hostUi;
             Kind = kind;
             StyleId = styleId;
-            Payload = payload;
             Ani = ani;
             AutoDismissMs = autoDismissMs;
             Volume = Parse(payload, "volume", services.Audio.MasterVolume);
@@ -61,7 +60,6 @@ namespace MosaicShell.Host.Tiles.Tessera
         public int Ani { get; }
         public string Kind { get; }
         public string StyleId { get; }
-        public IReadOnlyDictionary<string, string> Payload { get; }
         public double Volume { get; set; }
         public bool IsMuted { get; set; }
         public double Brightness { get; set; }

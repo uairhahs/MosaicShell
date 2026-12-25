@@ -118,7 +118,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Resolve_volume_media_panels_returns_volume_and_media()
         {
-            _ = TesseraNativeTranslucencyStackedPolicy.ResolveVolumeMediaPanels(StyleIds.Fluent)
+            _ = TesseraNativeTranslucencyStackedPolicy.ResolveVolumeMediaPanels()
                 .Should().Equal(TesseraStackedPanelRole.Volume, TesseraStackedPanelRole.Media);
             _ = TesseraNativeTranslucencyStackedPolicy.ResolvePanels(
                     new Dictionary<string, string> { ["showMediaStrip"] = "1" },
@@ -154,16 +154,6 @@ namespace MosaicShell.Core.Tests
                 .Should().BeGreaterThan(TesseraNativeTranslucencyStackedPolicy.ZOrderRank(TesseraStackedPanelRole.Media));
         }
 
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Stacked_slots_stay_presenter_driven_whether_or_not_the_entrance_replays(bool entranceReplays)
-        {
-            // ApplyRequest clears the window's flag, and only an entrance replay set it again. A slot rebuilt while
-            // visible then ran its own exit after the presenter's, so it faded out twice (KDE, 2026-11-23).
-            _ = TesseraNativeTranslucencyStackedPolicy.SlotMotionIsPresenterDriven(entranceReplays).Should().BeTrue();
-        }
-
         [Fact]
         public void Superseded_status_dismiss_must_not_cascade_into_stacked_volume()
         {
@@ -183,7 +173,6 @@ namespace MosaicShell.Core.Tests
             _ = TesseraNativeTranslucencyStackedPolicy
                 .ShouldCascadeTransientDismissToStackedSession(null, live)
                 .Should().BeFalse();
-            _ = TesseraStatusFlyoutPolicy.SupersededStatusMustCancelDismissBeforeClose.Should().BeTrue();
         }
 
         [Fact]

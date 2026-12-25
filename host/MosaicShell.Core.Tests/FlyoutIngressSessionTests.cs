@@ -22,7 +22,7 @@ namespace MosaicShell.Core.Tests
         public void A_revived_hidden_flyout_presents_the_session()
         {
             // Transient dismiss closes the layer (the dim and outside-click hitbox) with the hide. The revive path
-            // skipped it, so a revived flyout had no dim and ignored outside clicks (found 2026-11-23).
+            // skipped it, so a revived flyout had no dim and ignored outside clicks.
             _ = FlyoutIngressPolicy.PresentsSession(FlyoutIngressDecision.ReviveHidden).Should().BeTrue();
         }
 

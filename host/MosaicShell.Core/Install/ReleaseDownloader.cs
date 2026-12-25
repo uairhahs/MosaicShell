@@ -26,7 +26,7 @@ namespace MosaicShell.Core.Install
             }
         }
 
-        public async Task<string> DownloadAsync(ReleaseAsset asset, string destinationDirectory, CancellationToken ct = default)
+        public async Task<string> DownloadAsync(ReleaseAsset asset, string destinationDirectory)
         {
             _ = Directory.CreateDirectory(destinationDirectory);
             string name = asset.FileName
@@ -34,15 +34,15 @@ namespace MosaicShell.Core.Install
                        ?? "download.bin";
             string path = Path.Combine(destinationDirectory, name);
 
-            await using (Stream remote = await _http.GetStreamAsync(asset.Url, ct))
+            await using (Stream remote = await _http.GetStreamAsync(asset.Url))
             await using (FileStream local = File.Create(path))
             {
-                await remote.CopyToAsync(local, ct);
+                await remote.CopyToAsync(local);
             }
 
             if (!string.IsNullOrWhiteSpace(asset.Sha256))
             {
-                string hash = await ComputeSha256Async(path, ct);
+                string hash = await ComputeSha256Async(path);
                 if (!hash.Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))
                 {
                     File.Delete(path);
@@ -54,10 +54,10 @@ namespace MosaicShell.Core.Install
             return path;
         }
 
-        public static async Task<string> ComputeSha256Async(string filePath, CancellationToken ct = default)
+        public static async Task<string> ComputeSha256Async(string filePath)
         {
             await using FileStream stream = File.OpenRead(filePath);
-            byte[] hash = await SHA256.HashDataAsync(stream, ct);
+            byte[] hash = await SHA256.HashDataAsync(stream);
             return Convert.ToHexString(hash).ToLowerInvariant();
         }
     }

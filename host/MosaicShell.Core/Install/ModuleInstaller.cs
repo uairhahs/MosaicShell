@@ -4,29 +4,18 @@ using MosaicShell.Core.Runtime;
 
 namespace MosaicShell.Core.Install
 {
-    public sealed class ModuleInstallProgress
-    {
-        public required string Stage { get; init; }
-        public string? Detail { get; init; }
-    }
-
     /// <summary>
     /// Installs modules from repo <c>Tiles/{Id}/</c> stubs, a packaged folder, or a zip
     /// containing <c>module.manifest.json</c> (+ optional DLLs).
     /// </summary>
     public sealed class ModuleInstaller
     {
-        public Task InstallAsync(
-            string moduleId,
-            IProgress<ModuleInstallProgress>? progress = null,
-            CancellationToken ct = default,
-            string? sourceTreeRoot = null)
+        public Task InstallAsync(string moduleId, string? sourceTreeRoot = null)
         {
-            ct.ThrowIfCancellationRequested();
             AppPaths.EnsureLayout();
             _ = ModulePackagePolicy.EnsureValidModuleId(moduleId);
 
-            return TryInstallFromSourceTree(moduleId, progress, sourceTreeRoot)
+            return TryInstallFromSourceTree(moduleId, sourceTreeRoot)
                 ? Task.CompletedTask
                 : throw new InvalidOperationException(
                 $"No native install stub for '{moduleId}'. Expected Tiles/{moduleId}/module.native.json " +
@@ -40,20 +29,16 @@ namespace MosaicShell.Core.Install
         /// <exception cref="InvalidOperationException">
         /// No manifest, an unsafe id, or the id of a module MosaicShell ships (installing replaces the folder).
         /// </exception>
-        public Task<string> InstallFromPackageAsync(
-            string packagePath,
-            IProgress<ModuleInstallProgress>? progress = null,
-            CancellationToken ct = default)
+        public Task<string> InstallFromPackageAsync(string packagePath)
         {
-            ct.ThrowIfCancellationRequested();
-            return Task.FromResult(InstallFromPackage(packagePath, progress));
+            return Task.FromResult(InstallFromPackage(packagePath));
         }
 
         /// <summary>
         /// <see cref="InstallFromPackageAsync"/> without the task, for a caller with nothing to await on (the Host's
         /// <c>--install-package</c>, before any window exists).
         /// </summary>
-        public string InstallFromPackage(string packagePath, IProgress<ModuleInstallProgress>? progress = null)
+        public string InstallFromPackage(string packagePath)
         {
             AppPaths.EnsureLayout();
 
@@ -63,7 +48,6 @@ namespace MosaicShell.Core.Install
             }
 
             string full = Path.GetFullPath(packagePath);
-            progress?.Report(new ModuleInstallProgress { Stage = "package", Detail = full });
 
             string staging;
             bool cleanupStaging = false;
@@ -129,7 +113,6 @@ namespace MosaicShell.Core.Install
                     Path.Combine(dest, "module.json"),
                     JsonSerializer.Serialize(marker, new JsonSerializerOptions { WriteIndented = true }));
 
-                progress?.Report(new ModuleInstallProgress { Stage = "done", Detail = dest });
                 return moduleId;
             }
             finally
@@ -141,10 +124,7 @@ namespace MosaicShell.Core.Install
             }
         }
 
-        public bool TryInstallFromSourceTree(
-            string moduleId,
-            IProgress<ModuleInstallProgress>? progress = null,
-            string? repoRoot = null)
+        public bool TryInstallFromSourceTree(string moduleId, string? repoRoot = null)
         {
             string? root = repoRoot ?? FindRepoRoot();
             if (root is null)
@@ -164,7 +144,6 @@ namespace MosaicShell.Core.Install
                 return false;
             }
 
-            progress?.Report(new ModuleInstallProgress { Stage = "local", Detail = source });
             string dest = Path.Combine(AppPaths.ModulesDirectory, moduleId);
             if (Directory.Exists(dest))
             {
@@ -184,12 +163,6 @@ namespace MosaicShell.Core.Install
                 Path.Combine(dest, "module.json"),
                 JsonSerializer.Serialize(marker, new JsonSerializerOptions { WriteIndented = true }));
             ModuleManifest.WriteDefault(moduleId);
-
-            progress?.Report(new ModuleInstallProgress
-            {
-                Stage = "done",
-                Detail = $"{dest} (native stub)"
-            });
             return true;
         }
 

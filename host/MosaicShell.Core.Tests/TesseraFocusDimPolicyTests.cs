@@ -26,22 +26,6 @@ namespace MosaicShell.Core.Tests
                 new Dictionary<string, string> { ["focusDim"] = "0" }).Should().BeFalse();
         }
 
-        [Fact]
-        public void Must_never_block_input_or_linger_on_click()
-        {
-            _ = TesseraFocusDimPolicy.InstantDismissMustCloseFocusDim.Should().BeTrue();
-            _ = TesseraFocusDimPolicy.ShouldCloseFocusDimOnTransientDismiss().Should().BeTrue();
-        }
-
-        [Fact]
-        public void The_layer_never_takes_a_click()
-        {
-            // The layer used to be the outside-click hitbox: a click outside the flyout closed it and was swallowed,
-            // with nothing on screen to say so (UX audit U26). Clicks now always reach the window underneath, on every
-            // platform, and the flyout leaves on its timer, after the pointer leaves it, or from its Dismiss link.
-            _ = TesseraFocusDimPolicy.LayerPassesClicksThrough.Should().BeTrue();
-        }
-
         [Theory]
         [InlineData(true, false, false, false, FocusDimRoute.Win32LayeredAlpha)]
         [InlineData(true, false, true, true, FocusDimRoute.Win32LayeredAlpha)]
@@ -53,7 +37,7 @@ namespace MosaicShell.Core.Tests
             bool isWindows, bool isLinux, bool hasX11Display, bool x11Composited, FocusDimRoute expected)
         {
             // Without a compositor an ARGB window's alpha is ignored and the dim is an opaque sheet that hides the
-            // flyouts and swallows clicks, as it was on KDE before any route existed (2026-11-22).
+            // flyouts and swallows clicks.
             _ = TesseraFocusDimPolicy.ResolveRoute(isWindows, isLinux, hasX11Display, x11Composited).Should().Be(expected);
         }
 
@@ -77,7 +61,7 @@ namespace MosaicShell.Core.Tests
         public void Every_ingress_that_shows_or_rebuilds_the_flyout_syncs_the_dim(FlyoutIngressDecision decision)
         {
             // A revived flyout skipped the dim: transient dismiss closes it, and only a cold build or rebuild opened
-            // it again, so every press after the first came without one (KDE, 2026-11-23).
+            // it again, so every press after the first came without one (KDE).
             _ = TesseraFocusDimPolicy.MustSyncOnIngress(decision).Should().BeTrue();
         }
 
@@ -110,7 +94,7 @@ namespace MosaicShell.Core.Tests
         public void The_dim_never_outlives_every_tessera_flyout(bool dimOpen, bool anyTesseraFlyoutShowing, bool expected)
         {
             // A request during a stacked exit re-opened the dim, then the slots finished their exit and hid; nothing
-            // closed the dim, which stayed over the desktop with no flyout above it (KDE, 2026-11-23).
+            // closed the dim, which stayed over the desktop with no flyout above it (KDE).
             _ = TesseraFocusDimPolicy.ShouldCloseOrphanedDim(dimOpen, anyTesseraFlyoutShowing).Should().Be(expected);
         }
 

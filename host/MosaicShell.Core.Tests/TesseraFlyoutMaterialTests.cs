@@ -19,7 +19,7 @@ namespace MosaicShell.Core.Tests
         public void Solid_paints_a_dense_base_and_frost_a_see_through_one()
         {
             // The shell tint is blended SoftLight, which adds no opacity, so the base slab alone decides how much of
-            // the desktop shows. Solid and Frosted used the same base and looked alike (2026-11-22).
+            // the desktop shows. With the same base Solid and Frosted look alike.
             TesseraFlyoutMaterial solid = TesseraFlyoutMaterialFactory.Create(useAcrylic: false);
             TesseraFlyoutMaterial frost = TesseraFlyoutMaterialFactory.Create(useAcrylic: true);
 
@@ -82,12 +82,12 @@ namespace MosaicShell.Core.Tests
 
         /// <summary>
         /// Every style whose chrome leaves real unpainted window area with no local background to
-        /// fall back on - MaterialYou's inter-pill gaps, PlainText's slant-clipped card sliver -
+        /// fall back on (MaterialYou's inter-pill gaps, PlainText's slant-clipped card sliver)
         /// must never touch Native Translucency or the Skia soft-frost glass, regardless of settings.
-        /// Confirmed as a real, reproducible defect for MaterialYou (2026-09-07): AcrylicBlur
+        /// Confirmed as a real, reproducible defect for MaterialYou : AcrylicBlur
         /// reported success identically on two monitors while only one actually composited it,
         /// leaving raw desktop passthrough in the unpainted gap on the other. The window itself
-        /// stays plain <c>Transparent</c> either way - true per-pixel alpha, not an OS material -
+        /// stays plain <c>Transparent</c> either way (true per-pixel alpha, not an OS material),
         /// so the desktop still shows through those gaps exactly as intended; only the two glass
         /// paths are excluded.
         /// <para>
@@ -95,7 +95,7 @@ namespace MosaicShell.Core.Tests
         /// (a <c>StackPanel</c> with real <c>Spacing</c> between the volume and media pills when
         /// H3 stacked multi-window isn't engaged), but unlike MaterialYou/PlainText they also
         /// have a legitimate, tested, working stacked-window acrylic mode
-        /// (<c>SupportsStackedNativeTranslucency: true</c>, each HWND is one pill with no internal gap) -
+        /// (<c>SupportsStackedNativeTranslucency: true</c>, each HWND is one pill with no internal gap);
         /// see <c>TesseraNativeTranslucencyStackedPolicyTests.Stacked_volume_media_requests_acrylic_blur_on_each_hwnd</c>.
         /// Setting <c>RequiresMatteChrome</c> on them blocks that legitimate mode too, since the
         /// field is a blanket per-style switch with no notion of which render path is actually in

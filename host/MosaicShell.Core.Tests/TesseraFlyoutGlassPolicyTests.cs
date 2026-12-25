@@ -6,47 +6,13 @@ namespace MosaicShell.Core.Tests
     public class TesseraFlyoutGlassPolicyTests
     {
         [Theory]
-        [InlineData(true, false)]
-        [InlineData(false, true)]
-        public void Embedded_preview_for_live_depends_on_soft_frost_hwnd(
-            bool softFrostHwndReady,
-            bool expectEmbedded)
+        [InlineData(true, TesseraFlyoutGlassMode.NativeTranslucency)]
+        [InlineData(false, TesseraFlyoutGlassMode.SkiaFallback)]
+        public void Live_glass_is_native_when_eligible_and_skia_frost_otherwise(
+            bool nativeEligible,
+            TesseraFlyoutGlassMode expected)
         {
-            _ = TesseraFlyoutGlassPolicy
-                .ShouldUseEmbeddedPreviewBuild(isConfigOrExportPreview: false, softFrostHwndReady)
-                .Should().Be(expectEmbedded);
-        }
-
-        [Theory]
-        [InlineData(true, true, false)]
-        [InlineData(true, false, false)]
-        [InlineData(false, true, false)]
-        public void Backdrop_blur_stays_off_while_sampling_forbidden(
-            bool softFrostHwndReady,
-            bool settingsWantBlur,
-            bool expectEnabled)
-        {
-            _ = TesseraFlyoutGlassPolicy.ForbidLiveBackdropPixelSampling.Should().BeTrue();
-            _ = TesseraFlyoutGlassPolicy
-                .ShouldEnableBackdropBlur(softFrostHwndReady, settingsWantBlur)
-                .Should().Be(expectEnabled);
-            _ = TesseraFlyoutGlassPolicy
-                .ShouldAllowGdiScreenCapture(softFrostHwndReady, settingsWantBlur)
-                .Should().BeFalse();
-        }
-
-        [Theory]
-        [InlineData(true, true, true)]
-        [InlineData(true, false, false)]
-        [InlineData(false, true, false)]
-        public void Simulated_backdrop_blur_follows_user_setting_when_hwnd_ready(
-            bool softFrostHwndReady,
-            bool settingsWantBlur,
-            bool expectSimulated)
-        {
-            _ = TesseraFlyoutGlassPolicy
-                .ShouldUseSimulatedBackdropBlur(softFrostHwndReady, settingsWantBlur)
-                .Should().Be(expectSimulated);
+            _ = TesseraFlyoutGlassPolicy.ResolveLiveMode(nativeEligible).Should().Be(expected);
         }
 
         [Fact]
@@ -57,18 +23,6 @@ namespace MosaicShell.Core.Tests
             _ = m.TransparencyHints.Should().NotContain("AcrylicBlur");
             _ = m.TransparencyHints.Should().NotContain("Blur");
             _ = m.TransparencyHints.Should().NotContain("Mica");
-        }
-
-        [Theory]
-        [InlineData(TesseraFlyoutGlassMode.EmbeddedSimple, false)]
-        [InlineData(TesseraFlyoutGlassMode.SkiaFallback, true)]
-        [InlineData(TesseraFlyoutGlassMode.NativeTranslucency, true)]
-        [InlineData(TesseraFlyoutGlassMode.SkiaBackdrop, true)]
-        public void Meter_inner_skia_glass_suppressed_on_live_flyout_shells(
-            TesseraFlyoutGlassMode mode,
-            bool expectSuppressed)
-        {
-            _ = TesseraFlyoutGlassPolicy.SuppressMeterInnerSkiaGlass(mode).Should().Be(expectSuppressed);
         }
     }
 }

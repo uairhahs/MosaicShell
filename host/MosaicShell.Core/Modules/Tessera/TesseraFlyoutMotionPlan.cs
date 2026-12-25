@@ -31,31 +31,13 @@ namespace MosaicShell.Core.Modules.Tessera
     /// </summary>
     public sealed class TesseraFlyoutMotionPlan
     {
-        /// <summary>Host FlyoutMotionSession must run this plan for both topologies.</summary>
-        public const bool HostMustExecuteMotionPlanBothTopologies = true;
-
-        /// <summary>
-        /// Stacked slots share one plan (all phase 2, then all phase 1 on hide).
-        /// Do not WhenAll each HWND through the full entrance/exit independently.
-        /// </summary>
-        public const bool MotionPlanMustClusterStackedSlots = true;
-
-        /// <summary>
-        /// Clustered phase 2 must apply one progress per dispatcher tick to every slot.
-        /// WhenAll of independent 16 ms pumps lets divider and media drift.
-        /// </summary>
-        public const bool HostMustPumpSharedPhase2Progress = true;
-
         public static bool ShouldPumpSharedPhase2Progress(int slotCount)
         {
-            return HostMustPumpSharedPhase2Progress
-            && TesseraFlyoutAnimationPolicy.Phase2MustShareOneVsyncProgressAcrossStackedSlots
-            && slotCount > 1;
+            // Clustered phase 2 must apply one progress per dispatcher tick to every slot. WhenAll of independent 16
+            // ms pumps lets divider and media drift. Stacked volume divider and media clip/region must sample the
+            // same vsync p. Independent per-HWND pumps plus HRGN-only media wipe are two clocks.
+            return slotCount > 1;
         }
-
-        public required bool Entrance { get; init; }
-
-        public required bool Clustered { get; init; }
 
         public required IReadOnlyList<TesseraFlyoutMotionStep> Steps { get; init; }
 
@@ -65,13 +47,15 @@ namespace MosaicShell.Core.Modules.Tessera
             bool showMediaStrip,
             bool stacked)
         {
+            // Cluster show must not WhenAll each HWND through phase 1 then phase 2 independently: media phase 2 would
+            // start during the 100 ms pause while volume is still arriving, or worse, media would fade in as a
+            // finished card in phase 1.
             return Build(
                 entrance: true,
                 ani,
                 styleId,
                 showMediaStrip,
-                stacked,
-                TesseraFlyoutAnimationPolicy.StackedShowMustFinishVolumePhase1BeforeMediaPhase2);
+                stacked);
         }
 
         public static TesseraFlyoutMotionPlan ResolveHide(
@@ -80,13 +64,15 @@ namespace MosaicShell.Core.Modules.Tessera
             bool showMediaStrip,
             bool stacked)
         {
+            // Cluster hide must not WhenAll each HWND through the full exit. A volume slot without a phase-2 host
+            // would start sliding while media is still dissolving. Reverse of show: all phase 2, then pause, then all
+            // phase 1.
             return Build(
                 entrance: false,
                 ani,
                 styleId,
                 showMediaStrip,
-                stacked,
-                TesseraFlyoutAnimationPolicy.StackedHideMustFinishPhase2BeforeAnySlotPhase1);
+                stacked);
         }
 
         public static bool SlotParticipates(
@@ -113,14 +99,14 @@ namespace MosaicShell.Core.Modules.Tessera
             int ani,
             string? styleId,
             bool showMediaStrip,
-            bool stacked,
-            bool clusterFlag)
+            bool stacked)
         {
-            bool clustered = stacked && MotionPlanMustClusterStackedSlots && clusterFlag;
-            TesseraFlyoutMotionSlotFilter phase1Filter = clustered
+            // Stacked slots share one plan (all phase 2, then all phase 1 on hide). Do not WhenAll each HWND through
+            // the full entrance/exit independently.
+            TesseraFlyoutMotionSlotFilter phase1Filter = stacked
                 ? TesseraFlyoutMotionSlotFilter.Phase1Slots
                 : TesseraFlyoutMotionSlotFilter.All;
-            TesseraFlyoutMotionSlotFilter phase2Filter = clustered
+            TesseraFlyoutMotionSlotFilter phase2Filter = stacked
                 ? TesseraFlyoutMotionSlotFilter.Phase2Slots
                 : TesseraFlyoutMotionSlotFilter.All;
             bool runPhase2 = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(
@@ -163,8 +149,6 @@ namespace MosaicShell.Core.Modules.Tessera
 
             return new TesseraFlyoutMotionPlan
             {
-                Entrance = entrance,
-                Clustered = clustered,
                 Steps = steps,
             };
         }

@@ -14,29 +14,22 @@ namespace MosaicShell.Core.Update
     /// <summary>Launches a downloaded MosaicShell-Setup.exe for upgrade.</summary>
     public static class HostUpdateApplier
     {
-        public static ProcessStartInfo CreateSetupStartInfo(string setupExePath, string? extraArgs = null)
+        public static ProcessStartInfo CreateSetupStartInfo(string setupExePath)
         {
             string full = Path.GetFullPath(setupExePath);
-            if (!File.Exists(full))
-            {
-                throw new FileNotFoundException("Setup executable not found.", full);
-            }
-
-            string args = string.IsNullOrWhiteSpace(extraArgs)
-                ? HostUpdatePolicy.SilentSetupArgs
-                : $"{HostUpdatePolicy.SilentSetupArgs} {extraArgs.Trim()}";
-
-            return new ProcessStartInfo
-            {
-                FileName = full,
-                Arguments = args,
-                UseShellExecute = true,
-            };
+            return File.Exists(full)
+                ? new ProcessStartInfo
+                {
+                    FileName = full,
+                    Arguments = HostUpdatePolicy.SilentSetupArgs,
+                    UseShellExecute = true,
+                }
+                : throw new FileNotFoundException("Setup executable not found.", full);
         }
 
-        public static Process LaunchSetup(string setupExePath, string? extraArgs = null)
+        public static Process LaunchSetup(string setupExePath)
         {
-            ProcessStartInfo psi = CreateSetupStartInfo(setupExePath, extraArgs);
+            ProcessStartInfo psi = CreateSetupStartInfo(setupExePath);
             return Process.Start(psi)
                    ?? throw new InvalidOperationException($"Failed to start setup: {setupExePath}");
         }

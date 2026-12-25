@@ -10,11 +10,10 @@ namespace MosaicShell.Core.Modules.Tessera
     /// </summary>
     public static class TesseraNativeTranslucencySignOffPolicy
     {
-
         /// <summary>H2: single-shell NativeTranslucency on Win11 (--tessera-native-translucency, showMediaStrip=0).</summary>
         public const bool H2Win11EvalSignedOff = true;
 
-        /// <summary>H3 phase 1: N-window stacked volume+media acrylic on Win11.</summary>
+        /// <summary>H3: N-window stacked volume+media acrylic on Win11.</summary>
         public const bool H3StackedVolumeMediaSignedOff = true;
 
         /// <summary>Both H2 and H3 manual Win11 rows passed. Does not imply H4 ship.</summary>

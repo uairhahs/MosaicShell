@@ -5,9 +5,9 @@ using MosaicShell.Core.Services.BrowserBridge;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// Track change on the YouTube Music web app, desktop report 2026-10-04: the flyout title flashed
+    /// Track change on the YouTube Music web app, desktop report: the flyout title flashed
     /// through the "YouTube Music" placeholder and the previous title before the new title and artist,
-    /// while the art (Grout only) changed once. The log (run of 17:35) showed, per skip: Grout reports
+    /// while the art (Grout only) changed once. The log showed, per skip: Grout reports
     /// the new title and artist first; Windows (SMTC) still has the old page title, then the bare
     /// "YouTube Music" placeholder, then "New | YouTube Music" 100 to 300 ms later. The merge took the
     /// SMTC title whenever the two disagreed, so it showed old, placeholder, then new, and dropped the

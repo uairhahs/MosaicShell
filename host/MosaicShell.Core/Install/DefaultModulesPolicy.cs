@@ -1,8 +1,8 @@
 namespace MosaicShell.Core.Install
 {
     /// <summary>
-    /// The Host installs the default modules (<see cref="HostInstallPolicy.DefaultModuleIds"/>) itself on its first run. This
-    /// used to be the installer's job, through Mosaicist, a separate console program that releases shipped only for that.
+    /// The Host installs the default modules (<see cref="HostInstallPolicy.DefaultModuleIds"/>) itself on its first run,
+    /// so no installer has to.
     /// </summary>
     public static class DefaultModulesPolicy
     {

@@ -17,17 +17,4 @@ namespace MosaicShell.Core.Modules
             };
         }
     }
-
-    /// <summary>Contract for widget tile overlay context menu (Host must honor).</summary>
-    public static class TileOverlayChromeSpec
-    {
-        public static readonly string[] RequiredContextMenuHeaders =
-        [
-            "Configure in Host",
-            "Align",
-            "Change Z layer",
-            "Refresh",
-            "Unload"
-        ];
-    }
 }

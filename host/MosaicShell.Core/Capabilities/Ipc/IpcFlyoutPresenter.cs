@@ -29,8 +29,8 @@ namespace MosaicShell.Core.Capabilities.Ipc
         }
 
         /// <summary>
-        /// Keeps trying <see cref="ConnectAsync"/> until Host's flyout pipe accepts, so the Worker no longer has to
-        /// start within one attempt of Host.
+        /// Keeps trying <see cref="ConnectAsync"/> until Host's flyout pipe accepts, so the Worker and Host can
+        /// start in any order.
         /// </summary>
         /// <param name="window">How long to keep trying before giving up with a <see cref="TimeoutException"/>.</param>
         /// <param name="cancellationToken">Stops waiting; throws <see cref="OperationCanceledException"/>.</param>

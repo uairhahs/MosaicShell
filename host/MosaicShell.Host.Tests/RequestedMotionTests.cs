@@ -10,9 +10,9 @@ using MosaicShell.Host.Capabilities;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// The motion the user picked is the motion that plays. Twice on 2026-11-26 the suites stayed green while it was not:
-    /// the OS reduce-motion setting forced every flyout to a fade, and a reused flyout kept its old look. The A5 goldens
-    /// do not record the requested motion, so this reads the presenter's own <c>motion plan</c> line for it.
+    /// The motion the user picked is the motion that plays. Two ways it was not, unnoticed
+    /// by the suites: the OS reduce-motion setting forced every flyout to a fade, and a reused flyout kept its old look.
+    /// The goldens do not record the requested motion, so this reads the presenter's own <c>motion plan</c> line for it.
     /// </summary>
     public sealed partial class RequestedMotionTests : HeadlessHostTest
     {

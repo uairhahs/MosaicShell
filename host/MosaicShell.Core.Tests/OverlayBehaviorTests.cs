@@ -65,8 +65,10 @@ namespace MosaicShell.Core.Tests
         {
             ModuleSettingsStore.Save("Mixdeck", new MixdeckSettings { CloseOnEscape = false });
             ModuleSettingsStore.Save("Inlay", new InlaySettings { CloseOnEscape = false });
+            ModuleSettingsStore.Save("Substrate", new SubstrateSettings { CloseOnEscape = false });
             _ = ModuleOverlaySettings.CloseOnEscape("Mixdeck").Should().BeFalse();
             _ = ModuleOverlaySettings.CloseOnEscape("Inlay").Should().BeFalse();
+            _ = ModuleOverlaySettings.CloseOnEscape("Substrate").Should().BeFalse();
             _ = ModuleOverlaySettings.CloseOnEscape("Chord").Should().BeTrue();
         }
     }

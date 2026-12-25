@@ -5,10 +5,10 @@ namespace MosaicShell.Core.Modules.Tessera
     /// <summary>
     /// The layers Frosted paints over the OS blur to turn it into frosted glass: a light shade, white frost, a soft
     /// highlight from the top, a crisp edge, barely any grain and a shadow under the content. Native Translucency is the
-    /// plain blur, under <see cref="PlainTintAlpha"/> on KWin and bare on Windows (<see cref="PaintsPlainVeil"/>). Both backends draw only the blur: KWin's blur effect, and on Windows
-    /// the blur Avalonia's AcrylicBlur level asks the compositor for (a Gaussian blur of the host backdrop, with no tint,
-    /// luminosity or noise). Windows' own acrylic material (DWM's transient window backdrop) would carry those, but it
-    /// draws only its solid fallback for a window that is never activated, as a flyout is (spike 2026-11-28). So the card
+    /// plain blur, under <see cref="PlainTintAlpha"/> on KWin and bare on Windows (<see cref="PaintsPlainVeil"/>). Both
+    /// backends draw only the blur: KWin's blur effect, and on Windows the blur Avalonia's AcrylicBlur
+    /// level asks the compositor for (a Gaussian blur of the host backdrop, with no tint, luminosity or noise). Windows' own acrylic material (DWM's transient window backdrop) would carry those, but it
+    /// draws only its solid fallback for a window that is never activated, as a flyout is. So the card
     /// paints them on both; Host reads these values, never parallel numbers.
     /// </summary>
     public static class NativeTranslucencyAcrylicSpec
@@ -36,8 +36,8 @@ namespace MosaicShell.Core.Modules.Tessera
         public const byte TintAlpha = 30;
 
         /// <summary>
-        /// White frost over the shade, about 5%: the glass reads light and lets the colours behind through. At 7% it read
-        /// too white (2026-11-28).
+        /// White frost over the shade, about 5%: the glass reads light and lets the colours behind through. At 7% it reads
+        /// too white.
         /// </summary>
         public const byte FrostAlpha = 12;
 
@@ -62,7 +62,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// Frosted's lighter text shadow: its shade already sits under the text, and at the plain glass's values the
-        /// text wore a dark halo that read as an old Aero glow (2026-11-28).
+        /// text wears a dark halo that reads as an old Aero glow.
         /// </summary>
         public const double FrostedContentShadowOpacity = 0.3;
 
@@ -100,7 +100,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// Whether Native Translucency paints <see cref="PlainTintAlpha"/>'s veil and <see cref="PlainEdgeAlpha"/>'s edge
-        /// over the blur. Only on KWin: on Windows the plain material is Windows' own, shown bare (asked 2026-11-28).
+        /// over the blur. Only on KWin: on Windows the plain material is Windows' own, shown bare.
         /// </summary>
         public static bool PaintsPlainVeil(NativeTranslucencyBackend backend)
         {
@@ -109,7 +109,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// Whether Frosted draws its light edge (<see cref="EdgeAlpha"/>). Not on Windows: the window's hard-edged
-        /// region and the flyout scale left it smeared or harsh however it was sized (asked 2026-11-28).
+        /// region and the flyout scale left it smeared or harsh however it was sized.
         /// </summary>
         public static bool FrostedHasEdge(NativeTranslucencyBackend backend)
         {

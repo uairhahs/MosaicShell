@@ -7,7 +7,7 @@ using MosaicShell.Core.Services.Xdg;
 namespace MosaicShell.Host.Theming
 {
     /// <summary>
-    /// The OS reduce-motion setting, read once on first use (audit U30). The reading is here; what it means is
+    /// The OS reduce-motion setting, read once on first use. The reading is here; what it means is
     /// <see cref="ReducedMotionPolicy"/>'s. A setting that cannot be read counts as motion on.
     /// </summary>
     internal static class ReducedMotion
@@ -51,7 +51,7 @@ namespace MosaicShell.Host.Theming
                         return File.Exists(path) && ReducedMotionPolicy.FromKdeGlobals(File.ReadAllText(path));
                     }
 
-                    return ReducedMotionPolicy.FromGnomeEnableAnimations(Gsettings(ReducedMotionPolicy.GnomeSchema, ReducedMotionPolicy.GnomeKey));
+                    return ReducedMotionPolicy.FromGnomeEnableAnimations(GnomeEnableAnimations());
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ExternalException or InvalidOperationException)
@@ -62,8 +62,8 @@ namespace MosaicShell.Host.Theming
             return false;
         }
 
-        /// <summary>The value gsettings prints, or null; Core's gsettings reader is in the Linux-only build.</summary>
-        private static string? Gsettings(string schema, string key)
+        /// <summary>What gsettings prints for enable-animations, or null; Core's gsettings reader is in the Linux-only build.</summary>
+        private static string? GnomeEnableAnimations()
         {
             System.Diagnostics.ProcessStartInfo info = new("gsettings")
             {
@@ -72,8 +72,8 @@ namespace MosaicShell.Host.Theming
                 UseShellExecute = false,
             };
             info.ArgumentList.Add("get");
-            info.ArgumentList.Add(schema);
-            info.ArgumentList.Add(key);
+            info.ArgumentList.Add(ReducedMotionPolicy.GnomeSchema);
+            info.ArgumentList.Add(ReducedMotionPolicy.GnomeKey);
             using System.Diagnostics.Process process = System.Diagnostics.Process.Start(info)
                 ?? throw new InvalidOperationException("gsettings did not start");
             string output = process.StandardOutput.ReadToEnd();

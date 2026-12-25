@@ -144,4 +144,4 @@ Do **not** multiply OS DPI into layout. Avalonia uses per-monitor DIPs ([docs](h
 
 ## Flyout transparency
 
-Prefer Avalonia `TransparencyLevelHint` + `Background=Transparent` + `TransparencyBackgroundFallback`. GDI BitBlt glass is Tessera-only and opt-in (`TesseraGlass.AllowGdiScreenCapture`).
+Prefer Avalonia `TransparencyLevelHint` + `Background=Transparent` + `TransparencyBackgroundFallback`. Do not capture the screen behind a flyout to blur it: the capture includes the flyout itself and paints opaque black.

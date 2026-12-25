@@ -4,9 +4,8 @@ using MosaicShell.Core.Services;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// Guards the album-art contract that first made Tessera covers work: a cover a browser source
-    /// supplies must reach <see cref="MediaSessionInfo.ThumbnailPng"/> with the ≥32-byte acceptance
-    /// the UI ApplyArt path uses.
+    /// The album-art contract: a cover a browser source supplies must reach
+    /// <see cref="MediaSessionInfo.ThumbnailPng"/> with the 32 bytes or more the UI accepts.
     /// </summary>
     public class TesseraAlbumArtRegressionTests
     {

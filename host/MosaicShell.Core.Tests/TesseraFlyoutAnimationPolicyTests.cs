@@ -73,7 +73,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void An_native_translucency_window_slides_as_a_whole_so_its_blur_moves_with_the_card()
         {
-            // Modern Flyouts, 2026-10-04 (motion frame trace, run ff725208): the content slid 30 dip
+            // Modern Flyouts (motion frame trace): the content slid 30 dip
             // by RenderTransform inside an acrylic pane that stayed put, so the card's border travelled
             // across a still blurred pane (the "shake while sliding"). YourFlyouts moves the skin window.
             _ = TesseraFlyoutAnimationPolicy.ResolvePhase1SlideTarget(nativeTranslucencyBackdrop: true)
@@ -83,7 +83,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void A_sliding_acrylic_window_starts_its_entrance_at_the_slide_offset()
         {
-            // Modern Flyouts, 2026-10-04 (run c585c57c): the volume pane was shown at rest, then the
+            // Modern Flyouts: the volume pane was shown at rest, then the
             // slide began 30 px to the left and travelled back, so the visible pane jumped left and
             // returned (the jiggle). The start pose has to be in place before the pane is shown.
             (int dx, int dy) = TesseraFlyoutAnimationPolicy.ResolveSlideOffsetPx("left", 30);
@@ -206,8 +206,8 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Entrance_last_quarter_settles_instead_of_slamming()
         {
-            string showEase = TesseraFlyoutAnimationPolicy.ResolvePhase1MotionEase(
-                TesseraFlyoutAnimationPolicy.EaseOutQuart, entrance: true);
+            string showEase = TesseraFlyoutAnimationPolicy.NormalizeEase(
+                TesseraFlyoutAnimationPolicy.EaseOutQuart);
             double late = TesseraFlyoutAnimationPolicy.InterpolateStepped(
                 0, 1, 15, 20, showEase, entrance: true);
             _ = (1 - late).Should().BeLessThan(0.1);
@@ -243,16 +243,6 @@ namespace MosaicShell.Core.Tests
                 .Should().BeApproximately(0, 0.01);
         }
 
-        [Theory]
-        [InlineData(true, false, true)]
-        [InlineData(true, true, true)]
-        [InlineData(false, true, false)]
-        public void Relayout_deferred_for_entire_motion_including_phase2(bool motion, bool phase2, bool defer)
-        {
-            _ = TesseraFlyoutAnimationPolicy.ShouldDeferRelayoutDuringMotion(motion, phase2)
-                .Should().Be(defer);
-        }
-
         [Fact]
         public void Square_phase2_runs_without_media_strip()
         {
@@ -267,8 +257,6 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Show_phase2_overlaps_phase1_until_mid_band_and_skips_pause()
         {
-            _ = TesseraFlyoutAnimationPolicy.ShowMustSkipFancyPauseBeforePhase2.Should().BeTrue();
-            _ = TesseraFlyoutAnimationPolicy.ShowPhase2MustOverlapUntilMidBand.Should().BeTrue();
             _ = TesseraFlyoutAnimationPolicy.ResolveInterPhaseWaitMs(entrance: true).Should().Be(0);
             _ = TesseraFlyoutAnimationPolicy.ResolveInterPhaseWaitMs(entrance: false)
                 .Should().Be(TesseraFlyoutAnimationPolicy.FancyPauseMs);
@@ -279,8 +267,8 @@ namespace MosaicShell.Core.Tests
             int lead = TesseraFlyoutAnimationPolicy.ResolveShowPhase2LeadDelayMs(
                 TesseraFlyoutAnimationPolicy.EaseInOutQuint, steps);
             int phaseMs = TesseraFlyoutAnimationPolicy.ResolvePhaseDurationMs(steps);
-            string showEase = TesseraFlyoutAnimationPolicy.ResolvePhase2MotionEase(
-                TesseraFlyoutAnimationPolicy.EaseInOutQuint, entrance: true);
+            string showEase = TesseraFlyoutAnimationPolicy.NormalizeEase(
+                TesseraFlyoutAnimationPolicy.EaseInOutQuint);
             int overlapSteps = overlap / TesseraFlyoutAnimationPolicy.StepPresentationIntervalMs;
             double p = TesseraFlyoutAnimationPolicy.ResolvePhase2RevealProgress(
                 entrance: true, overlapSteps, steps, showEase);
@@ -300,11 +288,6 @@ namespace MosaicShell.Core.Tests
         public void Stacked_phase1_skips_media_on_show_only(
             TesseraStackedPanelRole role, bool entrance, bool expected)
         {
-            _ = TesseraFlyoutAnimationPolicy.StackedMediaMustSkipPhase1OnShow.Should().BeTrue();
-            _ = TesseraFlyoutAnimationPolicy.StackedShowMustFinishVolumePhase1BeforeMediaPhase2
-                .Should().BeTrue();
-            _ = TesseraFlyoutAnimationPolicy.StackedHideMustFinishPhase2BeforeAnySlotPhase1
-                .Should().BeTrue();
             _ = TesseraFlyoutAnimationPolicy.ShouldRunPhase1(
                     ani: 2,
                     styleId: "Fluent",
@@ -333,7 +316,6 @@ namespace MosaicShell.Core.Tests
             _ = TesseraFlyoutAnimationPolicy.ShouldHoldStackedMediaHiddenThroughShowPhase1(
                     ani: 2, "Fluent", showMediaStrip: true, TesseraStackedPanelRole.Volume)
                 .Should().BeFalse();
-            _ = TesseraFlyoutAnimationPolicy.PreparePhase2ShowMustUnhideStackedMedia.Should().BeTrue();
         }
 
         [Fact]
@@ -428,16 +410,11 @@ namespace MosaicShell.Core.Tests
         // ---- What you pick is what plays: no remapping of the chosen curve (the Hub preview shows the same curve) ----
 
         [Fact]
-        public void Every_curve_plays_exactly_as_chosen_in_both_phases_and_both_directions()
+        public void Every_curve_plays_exactly_as_chosen()
         {
             foreach (string id in TesseraFlyoutAnimationPolicy.AllEaseTypes)
             {
-                foreach (bool entrance in new[] { true, false })
-                {
-                    _ = TesseraFlyoutAnimationPolicy.ResolvePhase1MotionEase(id, entrance).Should().Be(id);
-                    _ = TesseraFlyoutAnimationPolicy.ResolvePhase1OpacityEase(id, entrance).Should().Be(id);
-                    _ = TesseraFlyoutAnimationPolicy.ResolvePhase2MotionEase(id, entrance).Should().Be(id);
-                }
+                _ = TesseraFlyoutAnimationPolicy.NormalizeEase(id).Should().Be(id);
             }
         }
 

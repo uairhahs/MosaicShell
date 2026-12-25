@@ -9,7 +9,7 @@ using MosaicShell.Host.ViewModels;
 
 namespace MosaicShell.Host.Tests
 {
-    /// <summary>The tray menu's switches (U24) turn modules on and off through the same steps as the Hub's.</summary>
+    /// <summary>The tray menu's switches turn modules on and off through the same steps as the Hub's.</summary>
     public sealed class TrayMenuHostTests : HeadlessHostTest
     {
         private sealed class ShowsEverything : ITileSurfaceHost

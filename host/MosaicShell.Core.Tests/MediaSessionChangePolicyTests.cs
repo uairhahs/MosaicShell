@@ -22,7 +22,6 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Timeline_poll_must_run_without_visible_flyout()
         {
-            _ = MediaSessionChangePolicy.MustPollTimelineIndependentlyOfFlyout.Should().BeTrue();
             _ = MediaSessionChangePolicy.TimelinePollMs.Should().BePositive();
         }
 
@@ -78,7 +77,6 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Playing_scrubber_must_not_rewind_on_sticky_api()
         {
-            _ = MediaSessionChangePolicy.MustNotRewindPlayingScrubber.Should().BeTrue();
             _ = MediaSessionChangePolicy.PlayingPositionJitterSeconds.Should().BeGreaterThan(0);
 
             _ = MediaSessionChangePolicy.ResolvePlayingPosition(
@@ -132,6 +130,5 @@ namespace MosaicShell.Core.Tests
                     incomingReportedChange: true)
                 .Should().BeApproximately(40, 0.01);
         }
-
     }
 }

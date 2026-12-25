@@ -9,7 +9,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void It_reads_Dismiss()
         {
-            // The user's call (2026-11-26), as Fluent's toasts word it; a bare cross read as "close the app".
+            // As Fluent's toasts word it; a bare cross read as "close the app".
             _ = TesseraFlyoutDismissSpec.Label.Should().Be("Dismiss");
         }
 
@@ -41,7 +41,7 @@ namespace MosaicShell.Core.Tests
         public void A_brief_loss_of_hover_does_not_hide_it()
         {
             // Windows, stacked Modern Flyouts, pointer held still: the flyout reported the pointer leaving and coming
-            // back 220 to 310 ms later (2026-11-26). The grace also carries the pointer across the gap to the link.
+            // back 220 to 310 ms later. The grace also carries the pointer across the gap to the link.
             _ = TesseraFlyoutDismissSpec.HideGraceMs.Should().BeGreaterThan(310);
             _ = TesseraFlyoutDismissSpec.HideGraceMs.Should().BeLessThan(TesseraFlyoutDismissPolicy.PointerLeaveDismissMs);
         }

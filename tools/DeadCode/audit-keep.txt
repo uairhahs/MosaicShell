@@ -1,0 +1,52 @@
+# Findings of `audit` that are right as they are. One per line: the rule, a space, then a .NET regex matched against the
+# finding's last column in .local/deadcode/audit.tsv. An entry that matches nothing any more fails the audit, so this
+# list only shrinks. Add a line only with a comment saying why the finding stays; otherwise fix the code or the comment.
+
+# Names that belong to other programs, not to this repo
+# YourFlyouts, YourMixer and the Rainmeter skins they came from
+comment-names-nothing ^(YourFlyouts|YourMixer|JaxCore|CoreWebResources|SkinList|CoreShell|RunMosaicist)$
+comment-names-nothing ^(TweenNode1?|ActionTimer|FadeDuration|FancyPause|ColumnW|VolumeB|VolumeH)$
+# ModernFlyouts, and the Windows interfaces and settings it documents
+comment-names-nothing ^(NativeFlyoutHandler|ShellMessageHookHandler|HookMessageEnum|AboveLockUX|PolicyConfig)$
+comment-names-nothing ^(ShellHook|WinEvents|WinUI|EcoQoS)$
+# Android, whose marquee speed the title marquee follows
+comment-names-nothing ^TextView$
+# GNOME Shell and KDE (KGlobalAccel flags)
+comment-names-nothing ^(ShowOSD|OsdWindowManager|SetPresent|NoAutoloading)$
+# D-Bus
+comment-names-nothing ^(ListNames|MatchRuleInvalid)$
+# Linux audio and distributions
+comment-names-nothing ^(PulseAudio|NixOS)$
+# A width by height size, and a colour value
+comment-names-nothing ^(WxH|F5F5FA)$
+
+# Records compared as a whole: a field no one reads by name still decides equality
+never-read \.(FlyoutStructureKey|MprisArtSource\.FileStamp)\.
+never-read \.MprisTimelineMatch\.BusName\b
+
+# Fields of an outside format, decoded in full so the parser and its tests say what the format holds
+never-read \.(BrowserHello\.(ExtensionVersion|Protocol)|RfkillEvent\.Type)\b
+write-only \.MprisPlayerState\.(Identity|CanSeek)\b
+
+# Awaited by tests, so they start from a finished first read
+write-only \.MprisMediaSessionService\.Initialization\b
+
+# Read through nameof in the main window's PropertyChanged handler
+write-only \.MainViewModel\.SelectedPage\b
+
+# The Library search's "no results" state: computed, but no page shows it yet
+write-only \.MainViewModel\.HasNo(Module|Widget)Matches\b
+never-read \.MainViewModel\.LibraryNoResultsText\b
+
+# Kill switches, and records of what a person signed off: constant until someone changes them on purpose
+fixed-flag \.TesseraNativeTranslucencyPolicy\.Available\b
+fixed-flag \.TesseraNativeTranslucencySignOffPolicy\.\w+SignedOff\b
+fixed-flag \.TesseraNativeTranslucencyStackedPolicy\.CoreUiMultiWindowEnabled\b
+
+# Easing functions keep the parameters of the published formulas (overshoot, period, amplitude)
+default-only-parameter TesseraFlyoutTweenEngine\.(InBack|OutBack|InOutBack|CalculatePas)\(
+# Clock seams, as every other service with a clock has
+default-only-parameter -> clock:
+
+# Steps of the scenario replay harness (keep.txt), played by tests only
+enum-member \.FlyoutScenarioStepKind\.

@@ -14,14 +14,9 @@ namespace MosaicShell.Core.Services.BrowserBridge
 
         /// <summary>
         /// <paramref name="smtcTitle"/> is the title Windows currently reports; when several tabs play, the one that
-        /// matches it is shown. Anything in <paramref name="owned"/> is disposed with the source.
+        /// matches it is shown. <paramref name="smtcAppId"/> is Windows' current app id; a web app's site ranks its tab
+        /// first. Anything in <paramref name="owned"/> is disposed with the source.
         /// </summary>
-        public BrowserMediaSource(BrowserSessionHub hub, BrowserArtworkFetcher fetcher, Func<string?> smtcTitle, params IDisposable[] owned)
-            : this(hub, fetcher, smtcTitle, static () => null, owned)
-        {
-        }
-
-        /// <summary><paramref name="smtcAppId"/> is Windows' current app id; a web app's site ranks its tab first.</summary>
         public BrowserMediaSource(
             BrowserSessionHub hub, BrowserArtworkFetcher fetcher, Func<string?> smtcTitle, Func<string?> smtcAppId, params IDisposable[] owned)
         {

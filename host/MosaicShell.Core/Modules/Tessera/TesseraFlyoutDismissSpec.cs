@@ -2,7 +2,7 @@ namespace MosaicShell.Core.Modules.Tessera
 {
     /// <summary>
     /// The "Dismiss" link a Tessera flyout shows while the pointer is over it. Clicks outside a flyout pass through
-    /// (<see cref="TesseraFocusDimPolicy.LayerPassesClicksThrough"/>), so this is how someone who has used the flyout
+    /// (<see cref="TesseraFocusDimPolicy"/>), so this is how someone who has used the flyout
     /// sends it away at once. It sits just outside the cluster, under its bottom-right edge like a toast's trailing
     /// action, so it covers none of the flyout; the styles copy OS pop-ups that have nothing like it, so it never shows
     /// at rest.
@@ -40,12 +40,6 @@ namespace MosaicShell.Core.Modules.Tessera
         /// Shorter than <see cref="TesseraFlyoutDismissPolicy.PointerLeaveDismissMs"/>, so it is gone before the flyout.
         /// </summary>
         public const int HideGraceMs = 400;
-
-        /// <summary>
-        /// Acts on release inside the link, so a press can be cancelled by sliding off, as OS buttons do. A property, not
-        /// a const, so the Host's branch on it is not folded away.
-        /// </summary>
-        public static bool ActsOnRelease => true;
 
         /// <summary>Status chips (lock keys, airplane mode) are one-line notices that leave on their own; they get none.</summary>
         public static bool ShowsOn(string? kind)

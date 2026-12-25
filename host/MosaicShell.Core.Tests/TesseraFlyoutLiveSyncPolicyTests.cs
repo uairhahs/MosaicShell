@@ -6,15 +6,6 @@ namespace MosaicShell.Core.Tests
     public class TesseraFlyoutLiveSyncPolicyTests
     {
         [Fact]
-        public void Registered_flyout_hwnd_must_be_reused_never_close_and_recreate()
-        {
-            // Close()+immediate Show() overlaps SoftFrost composition surfaces (random stack/black).
-            // Host must Hide/revive the registered HWND instead of Close+new.
-            _ = TesseraFlyoutLiveSyncPolicy.MustReuseRegisteredFlyoutHwnd.Should().BeTrue();
-            _ = TesseraFlyoutLiveSyncPolicy.TransientDismissMustHideNotClose.Should().BeTrue();
-        }
-
-        [Fact]
         public void Soft_frost_opacity_zero_is_not_effectively_showing()
         {
             _ = TesseraFlyoutLiveSyncPolicy.IsEffectivelyShowing(windowVisible: true, opacity: 0).Should().BeFalse();
@@ -23,18 +14,8 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Soft_frost_reveal_must_be_generation_gated()
-        {
-            // HideUntilCompositionReady posts Opacity=1; rapid rebuild must invalidate stale reveals
-            // or SoftFrost paints stacked/black frames mid-swap.
-            _ = TesseraFlyoutWindowPolicy.HideUntilCompositionReady.Should().BeTrue();
-            _ = TesseraFlyoutWindowPolicy.RevealMustBeGenerationGated.Should().BeTrue();
-        }
-
-        [Fact]
         public void Tessera_content_requires_live_host_for_successful_session()
         {
-            _ = TesseraFlyoutLiveSyncPolicy.LiveHostRequiredForTesseraSuccess.Should().BeTrue();
             _ = TesseraFlyoutLiveSyncPolicy.IsSuccessfulTesseraContent(hasLiveHost: true, isFallbackContent: false)
                 .Should().BeTrue();
             _ = TesseraFlyoutLiveSyncPolicy.IsSuccessfulTesseraContent(hasLiveHost: false, isFallbackContent: false)
@@ -73,33 +54,14 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData(false, true, true)]
-        [InlineData(true, true, false)]
-        [InlineData(true, false, false)]
-        [InlineData(false, false, true)]
-        public void ApplyRequest_replays_show_only_when_session_was_not_showing(
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public void ApplyRequest_replays_show_and_zeros_the_surface_only_on_hidden_revive(
             bool reuseWasVisible,
-            bool hideUntilReady,
-            bool playShow)
+            bool revives)
         {
-            _ = TesseraFlyoutLiveSyncPolicy
-                .ShouldPlayShowAnimationAfterApplyRequest(reuseWasVisible, hideUntilReady)
-                .Should().Be(playShow);
-        }
-
-        [Theory]
-        [InlineData(false, true, true)]
-        [InlineData(true, true, false)]
-        [InlineData(true, false, false)]
-        [InlineData(false, false, false)]
-        public void ApplyRequest_zeros_motion_surface_only_on_hidden_revive(
-            bool reuseWasVisible,
-            bool hideUntilReady,
-            bool zero)
-        {
-            _ = TesseraFlyoutLiveSyncPolicy
-                .ShouldZeroMotionSurfaceOnApplyRequest(reuseWasVisible, hideUntilReady)
-                .Should().Be(zero);
+            _ = TesseraFlyoutLiveSyncPolicy.ShouldPlayShowAnimationAfterApplyRequest(reuseWasVisible).Should().Be(revives);
+            _ = TesseraFlyoutLiveSyncPolicy.ShouldZeroMotionSurfaceOnApplyRequest(reuseWasVisible).Should().Be(revives);
         }
 
         [Theory]

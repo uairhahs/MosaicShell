@@ -81,19 +81,14 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Status_shell_is_content_sized_not_volume_sized()
         {
-            _ = TesseraStatusFlyoutPolicy.ForbidFixedVolumeShellSize.Should().BeTrue();
-            _ = TesseraStatusFlyoutPolicy.PreferNativeTranslucencyEdgeOnlyChrome.Should().BeTrue();
             _ = TesseraStatusFlyoutPolicy.ChipHeightDip.Should().Be(50);
             _ = TesseraStatusFlyoutPolicy.ResolveChipCornerRadiusDip(StyleIds.Windows11).Should().Be(12f);
             _ = TesseraStatusFlyoutPolicy.ResolveChipCornerRadiusDip(StyleIds.Square).Should().Be(24f);
-            _ = TesseraStatusFlyoutPolicy.SupersededStatusMustCancelDismissBeforeClose.Should().BeTrue();
         }
 
         [Fact]
         public void Status_must_round_clip_hwnd_before_reveal_including_softfrost()
         {
-            _ = TesseraStatusFlyoutPolicy.MustRoundClipHwndBeforeReveal.Should().BeTrue();
-            _ = TesseraStatusFlyoutPolicy.SoftFrostMustRoundClipHwnd.Should().BeTrue();
             _ = TesseraFlyoutHwndRegionSpec.ResolveBackdropClipWrite(
                     StyleIds.Windows11, musicVisible: true, stackedRole: null, statusKind: true)
                 .Should().Be(TesseraBackdropClipWrite.Synchronous);
@@ -102,8 +97,6 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Media_to_status_must_not_keep_stale_media_bounds()
         {
-            _ = TesseraStatusFlyoutPolicy.StackedToStatusMustHideSlotsBeforeStatusReveal.Should().BeTrue();
-            _ = TesseraStatusFlyoutPolicy.MustRecreateHwndAfterMediaShell.Should().BeTrue();
             _ = TesseraStatusFlyoutPolicy
                 .MustRecreateHwndAfterMediaShellKind("vol", "locks")
                 .Should().BeTrue();

@@ -35,7 +35,6 @@ namespace MosaicShell.Host.Tests
             MainViewModel vm = OpenTesseraSettings();
 
             _ = vm.TesseraMotionPresetName.Should().Be("Classic");
-            _ = vm.TesseraMotionIsCustom.Should().BeFalse();
             _ = vm.TesseraMotionPresetItems.Where(p => p.IsSelected).Select(p => p.Id).Should().Equal("classic");
         }
 
@@ -50,7 +49,6 @@ namespace MosaicShell.Host.Tests
                 s.AnimationDisplacement = 50;
             });
 
-            _ = vm.TesseraMotionIsCustom.Should().BeTrue();
             _ = vm.TesseraMotionPresetName.Should().Be("Custom");
             _ = vm.TesseraMotionPresetItems.Should().OnlyContain(p => !p.IsSelected);
             _ = vm.TesseraMotionDurationMs.Should().Be(480);
@@ -97,7 +95,7 @@ namespace MosaicShell.Host.Tests
 
             vm.TesseraMotionDurationMs = TesseraMotionPresets.DurationMsFromSteps(glide.AniSteps) + 64;
 
-            _ = vm.TesseraMotionIsCustom.Should().BeTrue();
+            _ = vm.TesseraMotionPresetName.Should().Be("Custom");
             _ = vm.TesseraAniSteps.Should().Be(glide.AniSteps + 4);
 
             vm.TesseraMotionDurationMs = TesseraMotionPresets.DurationMsFromSteps(glide.AniSteps);

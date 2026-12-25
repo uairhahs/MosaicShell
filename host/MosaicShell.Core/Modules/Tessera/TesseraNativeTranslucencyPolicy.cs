@@ -7,7 +7,7 @@ namespace MosaicShell.Core.Modules.Tessera
     /// Default-off OS AcrylicBlur spike for single-shell Tessera flyouts (H1).
     /// Alpha ships Skia frost; enable with hub <c>UseNativeTranslucency</c> (when signed off) or
     /// <see cref="HostLaunchOptions.TesseraNativeTranslucencyTrialFlag"/>.
-    /// Stacked volume+media uses N FlyoutWindows under H3; see TesseraNativeTranslucencyStackedPolicy.
+    /// Stacked volume and media use one flyout window each under H3; see TesseraNativeTranslucencyStackedPolicy.
     /// Windows 11 is the supported evaluation and ship target. Windows 10 may pass the
     /// technical gate below but is best-effort only; MosaicShell makes no Win10 acrylic promises.
     /// </summary>
@@ -40,7 +40,7 @@ namespace MosaicShell.Core.Modules.Tessera
             string? styleId = null)
         {
             // A style whose spec calls for matte-only chrome (MaterialYou, PlainText) must never
-            // be eligible for any window-level transparency, Native Translucency included - the unpainted
+            // be eligible for any window-level transparency, Native Translucency included: the unpainted
             // window area around its shape has no local background to fall back on if the OS
             // composite silently fails, unlike every other style.
             return !TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId).RequiresMatteChrome

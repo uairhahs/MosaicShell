@@ -77,7 +77,7 @@ namespace MosaicShell.Core.Capabilities.Platform
     public sealed record FlyoutScenario(string Name, IReadOnlyList<FlyoutScenarioStep> Steps);
 
     /// <summary>
-    /// The scenarios of the flyout baseline (audit task A5): skips, a volume scrub, caps presses, and the
+    /// The scenarios of the flyout baseline: skips, a volume scrub, caps presses, and the
     /// overlaps where one action lands in the middle of another's motion. Requests carry the same payload
     /// keys the Tessera request builder produces.
     /// </summary>

@@ -3,23 +3,20 @@ using MosaicShell.Core.Capabilities.Platform;
 namespace MosaicShell.Core.Modules.Tessera
 {
     /// <summary>
-    /// H3 (a): per-panel FlyoutWindows for stacked Tessera shells under the native translucency trial.
+    /// H3: one flyout window per panel for stacked Tessera shells under the native translucency trial.
     /// Single-shell acrylic stays on <see cref="TesseraNativeTranslucencyPolicy"/>; this policy
-    /// covers volume+media strip and (later) CoreUI multi-tile forks.
+    /// covers the volume and media strip, and the CoreUI multi-tile split behind its kill switch.
     /// </summary>
     public enum TesseraStackedPanelRole
     {
         Volume,
         Media,
-        /// <summary>CoreUI device tile (phase 2).</summary>
+        /// <summary>CoreUI device tile, behind <see cref="TesseraNativeTranslucencyStackedPolicy.CoreUiMultiWindowEnabled"/>.</summary>
         Device,
     }
 
     public static class TesseraNativeTranslucencyStackedPolicy
     {
-        /// <summary>Compile gate for Host N-window presenter work (H3 phase 1+).</summary>
-        public const bool Available = true;
-
         /// <summary>CoreUI N-window fork ships after volume+media strip is signed off.</summary>
         public const bool CoreUiMultiWindowEnabled = false;
 
@@ -29,7 +26,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// Win32 region clip radius for stacked native translucency HWNDs. Caps design radius (owned by
-        /// the profile - ADR-0001) at half the shorter client edge so capsules (GNOME pill, Meter
+        /// the profile, ADR-0001) at half the shorter client edge so capsules (GNOME pill, Meter
         /// spine) do not leak square corners.
         /// </summary>
         public static float ResolvePanelCornerRadiusDip(
@@ -54,10 +51,8 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// Is this style the CoreUI multi-tile style, owned by the profile (ADR-0001)? Gated
-        /// behind the <see cref="CoreUiMultiWindowEnabled"/> kill switch - that flag is a global
-        /// ship gate, not a per-style fact, so it stays local rather than joining the profile.
-        /// styleId is flagged unused only because the const-false gate makes the analyzer treat
-        /// the right side of the && as dead code; it is read again the moment the flag flips on.
+        /// behind the <see cref="CoreUiMultiWindowEnabled"/> kill switch, a global ship gate rather than a
+        /// per-style fact, so it stays here. The analyzer calls styleId unused only while that constant is false.
         /// </summary>
 #pragma warning disable IDE0060
         public static bool IsCoreUiMultiTile(string? styleId)
@@ -68,7 +63,7 @@ namespace MosaicShell.Core.Modules.Tessera
         }
 
         /// <summary>
-        /// True when Host should present N FlyoutWindows instead of one frost shell.
+        /// True when Host should present one flyout window per panel instead of one frost shell.
         /// Mutually exclusive with <see cref="TesseraNativeTranslucencyPolicy.IsEligible"/>.
         /// </summary>
         public static bool UseMultiWindowFromPayload(
@@ -91,20 +86,18 @@ namespace MosaicShell.Core.Modules.Tessera
             bool trialRequested,
             bool platformSupported,
             bool nativeTranslucencyRenderingAvailable = true,
-            bool compileAvailable = Available,
             string? kind = null)
         {
             return !TesseraStatusFlyoutPolicy.MustUseDedicatedSingleWindow(kind)
-                && compileAvailable && trialRequested && platformSupported && nativeTranslucencyRenderingAvailable
+                && trialRequested && platformSupported && nativeTranslucencyRenderingAvailable
                 && TesseraFlyoutMaterialFactory.UseAcrylicFromPayload(payload)
                 && IsVolumeMediaStripStacked(payload)
                 && TesseraStackedPlacementPolicy.SupportsStackedNativeTranslucency(styleId);
         }
 
         /// <summary>Logical panels for volume+media strip (phase 1).</summary>
-        public static IReadOnlyList<TesseraStackedPanelRole> ResolveVolumeMediaPanels(string? styleId)
+        public static IReadOnlyList<TesseraStackedPanelRole> ResolveVolumeMediaPanels()
         {
-            _ = styleId;
             return [TesseraStackedPanelRole.Volume, TesseraStackedPanelRole.Media];
         }
 
@@ -120,7 +113,7 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             return IsCoreUiMultiTile(styleId)
                 ? ResolveCoreUiPanels()
-                : IsVolumeMediaStripStacked(payload) ? ResolveVolumeMediaPanels(styleId) : [];
+                : IsVolumeMediaStripStacked(payload) ? ResolveVolumeMediaPanels() : [];
         }
 
         public static string SlotSuffix(TesseraStackedPanelRole role)
@@ -177,7 +170,7 @@ namespace MosaicShell.Core.Modules.Tessera
         }
 
         /// <summary>
-        /// Win32 Z-order rank (higher = closer to user). FocusDim is below all flyout slots.
+        /// Win32 Z-order rank (higher = closer to user). The focus dim is below all flyout slots.
         /// Volume is topmost so the slider thumb wins overlapping edge cases.
         /// </summary>
         public static int ZOrderRank(TesseraStackedPanelRole role)
@@ -191,17 +184,6 @@ namespace MosaicShell.Core.Modules.Tessera
             };
         }
 
-        /// <summary>Transient dismiss / Hide must affect every slot in the session.</summary>
-        public const bool TransientDismissMustHideAllSlots = true;
-
-        /// <summary>
-        /// Caps/airplane use module key <c>Tessera</c>. When Host swaps that HWND for stacked
-        /// <c>Tessera:vol</c>/<c>Tessera:media</c>, it must cancel the status auto-dismiss and
-        /// detach <c>TransientDismissed</c> before Close. A late Tick otherwise cascades into
-        /// the live volume session via <see cref="ShouldCascadeTransientDismissToStackedSession"/>.
-        /// </summary>
-        public const bool SupersededSingleHwndMustCancelDismissBeforeClose = true;
-
         /// <summary>
         /// Cascade only when the notifying key is a live stacked slot. A superseded single-shell
         /// status dismiss (<c>Tessera</c>) must not hide volume/media.
@@ -210,8 +192,7 @@ namespace MosaicShell.Core.Modules.Tessera
             string? dismissedKey,
             IReadOnlyList<string> liveSlotKeys)
         {
-            if (!TransientDismissMustHideAllSlots
-                || string.IsNullOrWhiteSpace(dismissedKey)
+            if (string.IsNullOrWhiteSpace(dismissedKey)
                 || liveSlotKeys.Count == 0)
             {
                 return false;
@@ -226,20 +207,6 @@ namespace MosaicShell.Core.Modules.Tessera
             }
 
             return false;
-        }
-
-        /// <summary>Each slot reuses its own registered HWND (SoftFrost overlap rule).</summary>
-        public const bool MustReuseRegisteredFlyoutHwndPerSlot = true;
-
-        /// <summary>
-        /// Whether a stacked slot's motion is driven by the presenter (one cluster-wide entrance and exit) rather than by
-        /// the window itself. Always: a slot rebuilt while visible does not replay the entrance, and if it were left
-        /// window-driven, the presenter's exit would be followed by the window's own, a second fade-out.
-        /// </summary>
-        public static bool SlotMotionIsPresenterDriven(bool entranceReplays)
-        {
-            _ = entranceReplays;
-            return true;
         }
 
         /// <summary>

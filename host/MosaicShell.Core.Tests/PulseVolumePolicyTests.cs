@@ -49,7 +49,7 @@ namespace MosaicShell.Core.Tests
             _ = PulseVolumePolicy.ScaleTo([new PulseChannel("mono", 30000)], target).Should().Equal(expected);
         }
 
-        // pactl 17.0 as NixOS ships it (2026-11-23): `-f json list sinks` is JSON, but `-f json get-sink-volume` and
+        // pactl 17.0 as some distributions ship it: `-f json list sinks` is JSON, but `-f json get-sink-volume` and
         // `get-sink-mute` still print text, so the service read neither and showed 0% and muted.
         private const string ListSinks =
             "[{\"index\":131,\"state\":\"SUSPENDED\",\"name\":\"alsa_output.usb-headset\",\"mute\":true,"

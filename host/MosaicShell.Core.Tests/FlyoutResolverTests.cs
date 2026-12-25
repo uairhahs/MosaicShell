@@ -7,9 +7,9 @@ using MosaicShell.Core.Modules.Tessera;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// One resolver for "what does the presenter do with this request", for both topologies (audit F06). It must agree
+    /// One resolver for "what does the presenter do with this request", for both topologies. It must agree
     /// with the legacy single-window <see cref="FlyoutIngressPolicy"/> wherever that was right, and differ from it on
-    /// purpose in two places: a changed structure is a rebuild (F02) and a request during an exit revives (F04).
+    /// purpose in two places: a changed structure is a rebuild and a request during an exit revives.
     /// </summary>
     public sealed class FlyoutResolverTests
     {
@@ -76,7 +76,7 @@ namespace MosaicShell.Core.Tests
         [InlineData(TesseraFlyoutSessionMode.Stacked)]
         public void The_same_structure_on_a_visible_window_with_no_active_session_is_a_coalesced_patch(TesseraFlyoutSessionMode topology)
         {
-            // SoftFrost keeps the HWND visible at opacity zero: no session phase, but a window that can take a patch.
+            // A transient dismiss keeps the HWND visible at opacity zero: no session phase, but a window that can take a patch.
             _ = FlyoutResolver.Resolve(State(Request(), Request(), TesseraFlyoutPhase.Hidden, topology, visible: true))
                 .Should().Be(FlyoutIngressDecision.PatchVisibleCoalesced);
         }

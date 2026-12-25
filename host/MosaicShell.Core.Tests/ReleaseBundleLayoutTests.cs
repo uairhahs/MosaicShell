@@ -56,7 +56,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void A_bundle_needs_no_Mosaicist()
         {
-            // Mosaicist was removed (2026-11-26); the Host installs the default modules itself.
+            // The Host installs the default modules itself.
             _ = Directory.Exists(Path.Combine(_root, "Mosaicist")).Should().BeFalse();
             _ = ReleaseBundleLayout.IsBundleRoot(_root).Should().BeTrue();
         }

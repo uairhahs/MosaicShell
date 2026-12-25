@@ -3,8 +3,8 @@ namespace MosaicShell.Core.Capabilities
     /// <summary>
     /// The motion half of a <see cref="FlyoutRequest"/>: how it enters and leaves (<c>Ani</c>, <c>AniDir</c>,
     /// <c>AniEase</c>, <c>AniSteps</c>, <c>AnimationDisplacement</c>). Each stacked flyout window animates from its own
-    /// request, and a live patch or revive used to hand the new request to the Volume window only, so the Media window
-    /// kept playing the look it was built with (a Spring wobble after the user had picked a plain fade).
+    /// request, so a live patch or revive must hand the new motion to every one of them, or the Media window keeps playing
+    /// the look it was built with.
     /// </summary>
     public static class FlyoutRequestMotion
     {

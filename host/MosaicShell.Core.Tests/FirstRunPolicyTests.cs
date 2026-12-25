@@ -4,7 +4,7 @@ using MosaicShell.Core.Install;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// First run (U25): one screen with the modules that were set up, already on. It must never show after an update:
+    /// First run: one screen with the modules that were set up, already on. It must never show after an update:
     /// <c>DefaultModulesOffered</c> is new and reads false on every existing install, so an install that has saved any
     /// settings is not a first run.
     /// </summary>

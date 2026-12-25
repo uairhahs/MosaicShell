@@ -22,7 +22,7 @@ namespace MosaicShell.Core.Services.BrowserBridge
         /// and tab id so the answer does not depend on enumeration order. A stopped tab with no title has nothing to show and is never chosen.
         /// The site comes from the web app Windows reports as the current session, when its app id names one: mid-skip
         /// the playing tab can briefly report stopped, and another site's paused tab must not take over the flyout for
-        /// that moment (2026-10-04: a paused YouTube video replaced YouTube Music).
+        /// that moment (for example a paused YouTube video replacing YouTube Music).
         /// </summary>
         public static BrowserSessionEntry? Select(
             IEnumerable<BrowserSessionEntry> entries, DateTimeOffset now, string? smtcTitle, string? smtcSite = null)

@@ -175,7 +175,7 @@ namespace MosaicShell.Core.Services.Linux
         private async Task<bool> RefreshAsync(CancellationToken ct)
         {
             // `list sinks` rather than `get-sink-volume`/`get-sink-mute`: pactl 17.0 as NixOS ships it prints those two
-            // as text even with `-f json`, so neither parsed and the flyout showed 0% and muted (2026-11-23).
+            // as text even with `-f json`, so neither parsed and the flyout showed 0% and muted.
             string? sinkOut = await _pactl.RunAsync(["get-default-sink"], ct).ConfigureAwait(false);
             string sink = sinkOut?.Trim() ?? "";
             string? listOut = await _pactl.RunAsync(["-f", "json", "list", "sinks"], ct).ConfigureAwait(false);

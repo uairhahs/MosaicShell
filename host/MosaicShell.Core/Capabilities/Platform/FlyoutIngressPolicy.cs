@@ -28,12 +28,12 @@ namespace MosaicShell.Core.Capabilities.Platform
 
         /// <summary>
         /// Same kind and style but a different structure (media strip, scale, material): a patch would leave the
-        /// content out of step with the request, so rebuild (F02). Produced by <see cref="FlyoutResolver"/> only.
+        /// content out of step with the request, so rebuild. Produced by <see cref="FlyoutResolver"/> only.
         /// </summary>
         RebuildStructure = 7,
 
         /// <summary>
-        /// A request arrived during an exit: cancel the exit and fade back in from the current opacity (F04).
+        /// A request arrived during an exit: cancel the exit and fade back in from the current opacity.
         /// Produced by <see cref="FlyoutResolver"/> only.
         /// </summary>
         ReviveDuringExit = 8,
@@ -44,7 +44,7 @@ namespace MosaicShell.Core.Capabilities.Platform
     {
         public required bool HasExistingWindow { get; init; }
 
-        /// <summary>Mirrors <see cref="TesseraFlyoutLiveSyncPolicy.MustReuseRegisteredFlyoutHwnd"/>.</summary>
+        /// <summary>A registered HWND takes the request in place; false closes it and builds a new one.</summary>
         public required bool ReuseRegisteredHwnd { get; init; }
 
         public required string? OpenKind { get; init; }
@@ -64,9 +64,9 @@ namespace MosaicShell.Core.Capabilities.Platform
     }
 
     /// <summary>
-    /// The single owner of "what does the presenter do with this request". The Host used to derive
-    /// this from window state inline, in parallel with <see cref="CapabilityFlyoutSession"/> and
-    /// <see cref="FlyoutRefreshPolicy"/>, with nothing checking the two agreed.
+    /// The single owner of "what does the presenter do with this request". The Host never derives
+    /// it from window state inline: that would run in parallel with <see cref="CapabilityFlyoutSession"/> and
+    /// <see cref="FlyoutRefreshPolicy"/>, with nothing checking that they agree.
     /// </summary>
     public static class FlyoutIngressPolicy
     {

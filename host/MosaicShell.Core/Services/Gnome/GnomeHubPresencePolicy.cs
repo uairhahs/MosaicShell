@@ -5,7 +5,7 @@ namespace MosaicShell.Core.Services.Gnome
     /// <see cref="BusName"/> and answers <see cref="ShowHubMethod"/> and <see cref="QuitMethod"/>; MosaicShell's Shell
     /// extension (<see cref="GnomeOsdGuardExtension"/>) shows an icon in the top bar while the name has an owner. This is
     /// not the pop-up guard name, which is owned only while Tessera is on. The icon's menu also lists the installed modules
-    /// with a switch each (U24): it asks <see cref="ModulesMethod"/> when it opens and calls <see cref="SetModuleOnMethod"/>.
+    /// with a switch each: it asks <see cref="ModulesMethod"/> when it opens and calls <see cref="SetModuleOnMethod"/>.
     /// </summary>
     public static class GnomeHubPresencePolicy
     {

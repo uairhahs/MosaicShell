@@ -10,7 +10,7 @@ using MosaicShell.Core.HubShell;
 namespace MosaicShell.Host.Views
 {
     /// <summary>
-    /// The tray icon's quick panel (U24): a switch per installed module, then Open and Quit. Windows and Plasma close a
+    /// The tray icon's quick panel: a switch per installed module, then Open and Quit. Windows and Plasma close a
     /// native tray menu on every click, so turning several modules on or off meant reopening it each time; this panel
     /// stays open until a click elsewhere or Esc. It opens by the pointer (<see cref="TrayPanelPlacement"/>).
     /// </summary>

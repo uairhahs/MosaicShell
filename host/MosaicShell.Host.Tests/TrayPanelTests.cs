@@ -15,7 +15,7 @@ using MosaicShell.Host.Views;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// The tray's quick panel (U24): a native tray menu closes on every click, so flipping several modules meant reopening
+    /// The tray's quick panel: a native tray menu closes on every click, so flipping several modules meant reopening
     /// it each time. The panel stays open while its switches are flipped.
     /// </summary>
     public sealed class TrayPanelTests : HeadlessHostTest
@@ -62,7 +62,7 @@ namespace MosaicShell.Host.Tests
         {
             (TrayPanel panel, _, _) = Open();
 
-            _ = Switches(panel).Select(s => Avalonia.Automation.AutomationProperties.GetName(s)).Should().Equal("Chrono", "Phono");
+            _ = Switches(panel).Select(Avalonia.Automation.AutomationProperties.GetName).Should().Equal("Chrono", "Phono");
         }
 
         [AvaloniaFact]
@@ -100,7 +100,7 @@ namespace MosaicShell.Host.Tests
             int opened = 0;
             panel.OpenRequested += (_, _) => opened++;
 
-            Button open = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Open MosaicShell");
+            Button open = panel.GetVisualDescendants().OfType<Button>().Single(b => (b.Content as string) == "Open MosaicShell");
             open.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
 

@@ -2,7 +2,7 @@ namespace MosaicShell.Core.Services.Kde
 {
     /// <summary>
     /// Hides Plasma's volume and brightness pop-ups through KWin, for Plasma versions whose osdService has no
-    /// <c>hide</c> (6.6, checked on NixOS 2026-11-23). While Tessera is armed the Host loads <see cref="Script"/> into
+    /// <c>hide</c> (checked on 6.6). While Tessera is armed the Host loads <see cref="Script"/> into
     /// KWin and owns <see cref="GuardBusName"/>. The script hides each OSD window as KWin adds it (opacity 0, before
     /// its first frame), then asks the Host whether to keep it hidden: the Host has seen the osdService call that
     /// opened it, so only volume and brightness stay hidden (see <see cref="PlasmaOsdPolicy"/>). Kept pure so it is

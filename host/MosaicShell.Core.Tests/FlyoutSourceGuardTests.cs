@@ -4,10 +4,8 @@ using FluentAssertions;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// A4 ratchet guard: fails the build on a new blocking call. It is seeded with today's offenders;
-    /// an allow-list entry that no longer matches also fails, so the list can only shrink. The task
-    /// named on each entry is the one that removes it. (The unreferenced-member guard that used to
-    /// live here is now the solution-wide check in tools/DeadCode.)
+    /// Fails the build on a new blocking call. An allow-list entry that no longer matches also fails, so
+    /// the list can only shrink. Each entry says how its call would go away.
     /// </summary>
     public partial class FlyoutSourceGuardTests
     {

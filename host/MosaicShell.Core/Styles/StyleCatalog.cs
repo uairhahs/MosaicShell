@@ -2,7 +2,7 @@ using MosaicShell.Core.Runtime;
 
 namespace MosaicShell.Core.Styles
 {
-    public sealed record StyleDescriptor(string ModuleId, string StyleId, string DisplayName)
+    public sealed record StyleDescriptor(string StyleId, string DisplayName)
     {
         public override string ToString()
         {
@@ -55,7 +55,7 @@ namespace MosaicShell.Core.Styles
 
         public static IReadOnlyList<StyleDescriptor> For(string moduleId)
         {
-            return [.. IdsFor(moduleId).Select(id => new StyleDescriptor(moduleId, id, StyleIds.DisplayName(id)))];
+            return [.. IdsFor(moduleId).Select(id => new StyleDescriptor(id, StyleIds.DisplayName(id)))];
         }
 
         public static bool IsValid(string moduleId, string styleId)

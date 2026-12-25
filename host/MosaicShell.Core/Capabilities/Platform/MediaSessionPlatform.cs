@@ -56,7 +56,7 @@ namespace MosaicShell.Core.Capabilities.Platform
 
         /// <summary>
         /// Unsubscribe and drop per-session state. Separate from <see cref="Release"/> so
-        /// <see cref="Dispose"/> can tear down without going through the refcount - Release
+        /// <see cref="Dispose"/> can tear down without going through the refcount: Release
         /// early-returns once disposed, so draining consumers through it would never decrement
         /// <c>_consumers</c> and would spin forever.
         /// </summary>
@@ -87,7 +87,7 @@ namespace MosaicShell.Core.Capabilities.Platform
             // tab title, then real metadata. Announcing a boundary for each stage rebinds the
             // flyout mid-entrance and shows placeholder text (see MediaSessionChangePolicy).
             // Hold the boundary while metadata is still settling and let the stage that carries
-            // a real artist announce it - or the settle timer, if none ever does.
+            // a real artist announce it, or the settle timer, if none ever does.
             if (trackBoundary
                 && MediaSessionChangePolicy.IsMetadataSettling(current?.Title, current?.Artist))
             {

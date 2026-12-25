@@ -68,7 +68,7 @@ namespace MosaicShell.Core.Modules.Tessera
                 p["mediaPlaying"] = "0";
             }
 
-            // A standalone "media" flyout is always itself a media presentation - it must not
+            // A standalone "media" flyout is always itself a media presentation: it must not
             // depend on ShowMediaStripOnVolume, which is specifically about whether the "vol"
             // flyout also shows media. Reading false here skips the media card's own phase-2
             // reveal entirely (FlyoutMotionSession.Filter finds nothing phase-2-eligible) while

@@ -39,8 +39,6 @@ namespace MosaicShell.Host.Capabilities
         private bool _motionAnimating;
         private bool _motionEntrance;
         private bool _syncingRevealRegion;
-        private double? _motionRegionProgress;
-        private bool _suppressRegionClientRedraw;
         private double _signedRevealRestWidthDip;
         private double _signedRevealRestHeightDip;
         private int _stackedShowGeneration;
@@ -77,14 +75,14 @@ namespace MosaicShell.Host.Capabilities
 
         /// <summary>
         /// Media-strip presence of the request the current content was built from. A live patch
-        /// replaces <see cref="FlyoutRequest"/> without rebuilding, so the two can disagree (audit
-        /// F02); the relayout trace logs both.
+        /// replaces <see cref="FlyoutRequest"/> without rebuilding, so the two can disagree;
+        /// the relayout trace logs both.
         /// </summary>
         private bool _builtShowMedia;
 
         /// <summary>
         /// What the current content was built from, as a single-window flyout. Set on construction and on a rebuild,
-        /// never on a live patch, so the pipeline shadow can tell when a request no longer fits the content (F02).
+        /// never on a live patch, so the pipeline shadow can tell when a request no longer fits the content.
         /// </summary>
         internal FlyoutStructureKey BuiltStructure { get; private set; }
 
@@ -117,9 +115,10 @@ namespace MosaicShell.Host.Capabilities
 
             Content = MotionSurface;
             SetFlyoutContent(content);
-            // Keep HWND composited; fade the motion surface (glass + controls) instead of Window.Opacity alone.
+            // Keep HWND composited; fade the motion surface (glass + controls) instead of Window.Opacity alone. It starts at
+            // 0: a Transparent window paints solid black for a frame or more until composition settles.
             Opacity = 1;
-            MotionSurface.Opacity = TesseraFlyoutWindowPolicy.HideUntilCompositionReady ? 0 : 1;
+            MotionSurface.Opacity = 0;
             PointerEntered += (_, _) =>
             {
                 IsFlyoutHovered = true;
@@ -170,7 +169,7 @@ namespace MosaicShell.Host.Capabilities
         public event Action<FlyoutWindow, TesseraFlyoutPhase>? PhaseChanged;
 
         /// <summary>
-        /// True only when the SoftFrost session is user-visible (not pre-reveal / transient-dismissed).
+        /// True only when the flyout is user-visible (not pre-reveal / transient-dismissed).
         /// </summary>
         public bool IsFlyoutSessionShowing =>
             TesseraFlyoutLiveSyncPolicy.IsEffectivelyShowing(IsVisible, MotionSurface.Opacity);
@@ -202,7 +201,7 @@ namespace MosaicShell.Host.Capabilities
         /// True while this window's own entrance sequence is still running. Opacity ramps from 0,
         /// so IsFlyoutSessionShowing reads false for the whole entrance even though the window is
         /// not "closed" and does not need reviving. A same-kind/style Present that arrives during
-        /// this window must patch content in place and let the in-flight entrance finish - treating
+        /// this window must patch content in place and let the in-flight entrance finish: treating
         /// it as not-showing restarts BeginMotion (resets Position/Opacity) before the previous run
         /// completes, which is why a rapid string of track-change Present calls looked choppy and
         /// never finished.
@@ -264,12 +263,11 @@ namespace MosaicShell.Host.Capabilities
                     }
                 }
 
-                double progress = _motionRegionProgress
-                               ?? TesseraFlyoutHwndRegionSpec.ResolveRegionProgress(
-                                   hosts.ConvertAll(static h => h.RevealProgress),
-                                   _motionAnimating,
-                                   Phase2Animating,
-                                   IsFlyoutSessionShowing);
+                double progress = TesseraFlyoutHwndRegionSpec.ResolveRegionProgress(
+                    hosts.ConvertAll(static h => h.RevealProgress),
+                    _motionAnimating,
+                    Phase2Animating,
+                    IsFlyoutSessionShowing);
                 bool engaged = forceRest
                               || TesseraFlyoutHwndRegionSpec.IsRestRevealProgress(progress)
                               || hosts.Exists(static h => h.Phase2Engaged);
@@ -327,9 +325,7 @@ namespace MosaicShell.Host.Capabilities
                     this,
                     WidthPx,
                     HeightPx,
-                    CornerRadiusPx,
-                    applySynchronously: true,
-                    redrawClient: !_suppressRegionClientRedraw);
+                    CornerRadiusPx);
                 if (UsesNativeTranslucencyBackdrop())
                 {
                     // KWin blurs only where told; the reveal's region is the card's shape at this frame.
@@ -342,7 +338,7 @@ namespace MosaicShell.Host.Capabilities
             }
         }
 
-        /// <summary>Raised after auto-dismiss / TransientDismiss so Host can close FocusDim.</summary>
+        /// <summary>Raised after auto-dismiss / TransientDismiss so Host can close the focus dim.</summary>
         public event Action<string>? TransientDismissed;
 
         /// <summary>Pointer enter or wheel on this flyout (stacked cluster dismiss coordination).</summary>
@@ -516,13 +512,13 @@ namespace MosaicShell.Host.Capabilities
             }
 
             // Do NOT force a full rebuild when media-strip presence flips mid-volume.
-            // Rebuild + PresentFlyout (Win32 restack ×3) on every Audio.Changed freezes the app.
+            // Rebuild + PresentFlyout (three Win32 restacks) on every Audio.Changed freezes the app.
             // Strip structure can catch up on the next cold Show.
             liveHost.ApplyLive(services, request);
             // The window's transparency hints, shell alpha and OS blur are set when it is built, and
             // a patch does not change them. A request for another material (Hub Material: Solid,
-            // Frosted, Native Translucency) must rebuild, or the old look stays: the drift logged
-            // here since 2026-09-07 was exactly that, and made every material look the same.
+            // Frosted, Native Translucency) must rebuild, or the old look stays and
+            // every material looks the same.
             TesseraFlyoutMaterial freshMaterial = TesseraFlyoutMaterialFactory.FromPayload(
                 request.Payload, request.StyleId, request.Kind);
             if (!_material.SameWindowMaterial(freshMaterial))
@@ -573,14 +569,11 @@ namespace MosaicShell.Host.Capabilities
             _builtShowMedia = TesseraFlyoutRequestBuilder.ShowMediaStripFromPayload(request.Payload);
             BuiltStructure = FlyoutStructureKey.From(request, TesseraFlyoutSessionMode.Single);
             ApplyFlyoutMaterial(TesseraFlyoutMaterialFactory.FromPayload(request.Payload, request.StyleId, request.Kind));
-            // Invalidate any posted SoftFrost reveal from the previous surface.
+            // Invalidate any posted reveal from the previous surface.
             _revealGeneration++;
             SupersedeMotion();
             _entranceStartPoseArmed = false;
-            if (TesseraFlyoutAnimationPolicy.MotionAnimatingMustClearOnSupersede)
-            {
-                _motionAnimating = false;
-            }
+            _motionAnimating = false;
 
             // A cancelled exit never reaches its own cleanup. Left as it was, the flyout stayed in Exiting while it was
             // showing: every later change rebuilt it, and the next dismiss hid it without the exit animation.
@@ -594,8 +587,7 @@ namespace MosaicShell.Host.Capabilities
             PresenterDrivesMotion = false;
             RenderTransform = null;
             Opacity = 1;
-            bool hideUntilReady = TesseraFlyoutWindowPolicy.HideUntilCompositionReady;
-            if (TesseraFlyoutLiveSyncPolicy.ShouldZeroMotionSurfaceOnApplyRequest(wasShowing, hideUntilReady))
+            if (TesseraFlyoutLiveSyncPolicy.ShouldZeroMotionSurfaceOnApplyRequest(wasShowing))
             {
                 MotionSurface.Opacity = 0;
             }
@@ -611,7 +603,7 @@ namespace MosaicShell.Host.Capabilities
             }
 
             _lastSize = default;
-            // Media/stacked → CapsLock: drop cluster placement and stale Win32 region.
+            // From a media or stacked flyout to a lock key chip: drop cluster placement and stale Win32 region.
             ClusterOriginX = null;
             ClusterOriginY = null;
             PanelOffsetXDip = 0;
@@ -648,30 +640,14 @@ namespace MosaicShell.Host.Capabilities
         private bool _exitAnimating;
 
         /// <summary>
-        /// SoftFrost: reveal after layout with optional slide + eased opacity (settings Motion page).
+        /// Reveal after layout with the slide and eased opacity from the settings Motion page.
         /// Generation-gated so rapid ApplyRequest does not apply a stale entrance.
         /// </summary>
         public void RevealAfterLayout()
         {
             SetPhase(TesseraFlyoutPhase.Entering);
-            void Run()
-            {
-                if (!IsVisible)
-                {
-                    return;
-                }
-
-                RunEntranceAnimation();
-            }
-
-            if (!TesseraFlyoutWindowPolicy.HideUntilCompositionReady)
-            {
-                Run();
-                return;
-            }
-
             int generation = _revealGeneration;
-            // One Loaded + one Render frame so SoftFrost composition settles before motion starts.
+            // One Loaded and one Render frame, so composition settles before motion starts.
             Dispatcher.UIThread.Post(() =>
             {
                 Dispatcher.UIThread.Post(() =>
@@ -681,8 +657,8 @@ namespace MosaicShell.Host.Capabilities
                         return;
                     }
 
-                    if (TesseraFlyoutWindowPolicy.RevealMustBeGenerationGated
-                        && generation != _revealGeneration)
+                    // A rebuild since this was posted owns the reveal now; running both flashes a half-built frame.
+                    if (generation != _revealGeneration)
                     {
                         return;
                     }
@@ -712,8 +688,9 @@ namespace MosaicShell.Host.Capabilities
 
         private void EnsureStatusRoundClipBeforeReveal()
         {
-            if (!TesseraStatusFlyoutPolicy.IsStatusKind(FlyoutRequest.Kind)
-                || !TesseraStatusFlyoutPolicy.MustRoundClipHwndBeforeReveal)
+            // Transparent and AcrylicBlur status HWNDs are rectangular. Composition clears corners to black
+            // until (or unless) Win32 round-clips before Opacity reveal.
+            if (!TesseraStatusFlyoutPolicy.IsStatusKind(FlyoutRequest.Kind))
             {
                 return;
             }
@@ -745,7 +722,7 @@ namespace MosaicShell.Host.Capabilities
 
         private void OnLayoutUpdated(object? sender, EventArgs e)
         {
-            if (_relayouting || TesseraFlyoutAnimationPolicy.ShouldDeferRelayoutDuringMotion(_motionAnimating, Phase2Animating))
+            if (_relayouting || _motionAnimating)
             {
                 return;
             }
@@ -792,7 +769,7 @@ namespace MosaicShell.Host.Capabilities
                 return;
             }
 
-            if (TesseraFlyoutAnimationPolicy.ShouldDeferRelayoutDuringMotion(_motionAnimating, Phase2Animating))
+            if (_motionAnimating)
             {
                 return;
             }
@@ -807,8 +784,9 @@ namespace MosaicShell.Host.Capabilities
                 double dipW = Math.Max(Bounds.Width, DesiredSize.Width);
                 double dipH = Math.Max(Bounds.Height, DesiredSize.Height);
                 bool stackedCluster = ClusterOriginX is not null && ClusterOriginY is not null;
-                bool statusChip = TesseraStatusFlyoutPolicy.IsStatusKind(FlyoutRequest.Kind)
-                    && TesseraStatusFlyoutPolicy.ForbidFixedVolumeShellSize;
+                // Status chips must measure to content. Forcing volume Width×Height leaves a square AcrylicBlur /
+                // Transparent HWND with black corners around the pill.
+                bool statusChip = TesseraStatusFlyoutPolicy.IsStatusKind(FlyoutRequest.Kind);
                 if (statusChip)
                 {
                     (dipW, dipH) = TesseraStatusFlyoutPolicy.ResolveStatusClientSizeDip(
@@ -870,14 +848,14 @@ namespace MosaicShell.Host.Capabilities
 
                 // docs: Screens API for placement; Position is pixel coordinates
                 List<Screen> screens = Screens?.All?.ToList() ?? [];
-                Screen? screen = ResolveScreen(screens, FlyoutRequest.MonitorIndex) ?? Screens?.Primary;
+                Screen? screen = MonitorScreen.Resolve(screens, FlyoutRequest.MonitorIndex) ?? Screens?.Primary;
                 PixelRect area = screen?.WorkingArea ?? new PixelRect(0, 0, 1920, 1080);
                 double scale = screen?.Scaling > 0.1 ? screen.Scaling : (Screens?.Primary?.Scaling ?? 1.0);
                 int w = Math.Max(1, (int)Math.Ceiling(dipW * scale));
                 int h = Math.Max(1, (int)Math.Ceiling(dipH * scale));
                 if (TesseraFlyoutDiagnostics.IsEnabled(DiagnosticLogLevel.Debug))
                 {
-                    // A2 (audit F02, H4): sizes that feed the region, and whether the built content
+                    // Sizes that feed the region, and whether the built content
                     // still matches the request after live patches.
                     bool requestedShowMedia = TesseraFlyoutRequestBuilder.ShowMediaStripFromPayload(FlyoutRequest.Payload);
                     TesseraFlyoutDiagnostics.Log(
@@ -943,8 +921,10 @@ namespace MosaicShell.Host.Capabilities
             }
 
             bool status = TesseraStatusFlyoutPolicy.IsStatusKind(FlyoutRequest.Kind);
+            // Round-clip a transparent status window too (not only AcrylicBlur). Nested Skia Glass is rounded; unclipped HWND
+            // corners paint solid black on first frames.
             if (!acrylic
-                && !(status && TesseraStatusFlyoutPolicy.SoftFrostMustRoundClipHwnd))
+                && !status)
             {
                 return;
             }
@@ -967,7 +947,7 @@ namespace MosaicShell.Host.Capabilities
                 return;
             }
 
-            Win32WindowChrome.ApplyRoundRectRegion(this, widthPx, heightPx, radiusPx, applySynchronously: true);
+            Win32WindowChrome.ApplyRoundRectRegion(this, widthPx, heightPx, radiusPx);
             if (acrylic)
             {
                 X11BlurBehind.SetRegion(this, KWinBlurRegion.FromRoundedRect(widthPx, heightPx, radiusPx));
@@ -989,22 +969,6 @@ namespace MosaicShell.Host.Capabilities
         internal bool UsesNativeTranslucencyBackdrop()
         {
             return _material.UseNativeTranslucency;
-        }
-
-        private static Screen? ResolveScreen(IReadOnlyList<Screen> screens, int monitorIndexOneBased)
-        {
-            if (screens.Count == 0)
-            {
-                return null;
-            }
-
-            if (monitorIndexOneBased <= 1)
-            {
-                return screens.FirstOrDefault(s => s.IsPrimary) ?? screens[0];
-            }
-
-            int idx = Math.Clamp(monitorIndexOneBased - 1, 0, screens.Count - 1);
-            return screens[idx];
         }
 
         private void CommitRestPosition(PixelPoint rest)
@@ -1196,17 +1160,7 @@ namespace MosaicShell.Host.Capabilities
             bool showMedia = TesseraFlyoutRequestBuilder.ShowMediaStripFromPayload(FlyoutRequest.Payload);
             if (entrance)
             {
-                bool willRunPhase2 = ShouldRunPhase2Reveal(showMedia);
-                bool wipe = TesseraFlyoutHwndRegionSpec.ShouldWipeShowRegionOverRestLayout(
-                    entrance: true, StackedRole, willRunPhase2);
-                ApplyPhase2Reveal(TesseraFlyoutHwndRegionSpec.ResolveShowLayoutRevealProgress(wipe));
-                if (wipe)
-                {
-                    _motionRegionProgress = TesseraFlyoutRevealSpec.RestRevealProgress;
-                    _suppressRegionClientRedraw = false;
-                    SyncRevealRegion();
-                }
-
+                ApplyPhase2Reveal(TesseraFlyoutRevealSpec.FancyPhase2StartProgress);
                 if (TesseraFlyoutAnimationPolicy.ShouldHoldStackedMediaHiddenThroughShowPhase1(
                         FlyoutRequest.Ani, FlyoutRequest.StyleId, showMedia, StackedRole))
                 {
@@ -1214,8 +1168,9 @@ namespace MosaicShell.Host.Capabilities
                     MotionSurface.Opacity = 0;
                 }
             }
-            else if (TesseraFlyoutAnimationPolicy.Phase2HideMustStartFromRestReveal)
+            else
             {
+                // From rest: a stuck partial clip would dissolve from the wrong width.
                 ApplyPhase2Reveal(TesseraFlyoutRevealSpec.RestRevealProgress);
                 SyncRevealRegion();
             }
@@ -1230,56 +1185,13 @@ namespace MosaicShell.Host.Capabilities
 
             bool showMedia = TesseraFlyoutRequestBuilder.ShowMediaStripFromPayload(FlyoutRequest.Payload);
             bool willRunPhase2 = ShouldRunPhase2Reveal(showMedia);
-            bool wipe = TesseraFlyoutHwndRegionSpec.ShouldWipeShowRegionOverRestLayout(
-                entrance: true, StackedRole, willRunPhase2);
 
-            if (wipe)
-            {
-                ApplyPhase2Reveal(TesseraFlyoutHwndRegionSpec.ResolveShowLayoutRevealProgress(true));
-                _motionRegionProgress = TesseraFlyoutRevealSpec.RestRevealProgress;
-                _suppressRegionClientRedraw = false;
-                SyncRevealRegion();
-                return;
-            }
-
-            if (TesseraFlyoutAnimationPolicy.PreparePhase2ShowMustUnhideStackedMedia)
-            {
-                Opacity = 1;
-                MotionSurface.Opacity = 1;
-            }
+            // Stacked media skips phase 1 and is still at opacity 0. Unhide it in the collapsed pose before phase 2, or the
+            // reveal never paints and the finished card pops in at the end.
+            Opacity = 1;
+            MotionSurface.Opacity = 1;
 
             ApplyPhase2Reveal(TesseraFlyoutRevealSpec.ResolveShowRevealProgress(willRunPhase2));
-        }
-
-        internal void PreparePhase2ShowArmWipe()
-        {
-            if (_stackedShowGeneration != MotionGeneration || !_motionAnimating)
-            {
-                return;
-            }
-
-            bool showMedia = TesseraFlyoutRequestBuilder.ShowMediaStripFromPayload(FlyoutRequest.Payload);
-            bool willRunPhase2 = ShouldRunPhase2Reveal(showMedia);
-            if (!TesseraFlyoutHwndRegionSpec.ShouldWipeShowRegionOverRestLayout(
-                    entrance: true, StackedRole, willRunPhase2))
-            {
-                return;
-            }
-
-            _motionRegionProgress = TesseraFlyoutRevealSpec.FancyPhase2StartProgress;
-            _suppressRegionClientRedraw = TesseraFlyoutHwndRegionSpec.ShowRegionWipeMustNotRedrawClient;
-            SyncRevealRegion();
-            if (TesseraFlyoutAnimationPolicy.PreparePhase2ShowMustUnhideStackedMedia)
-            {
-                Opacity = 1;
-                MotionSurface.Opacity = 1;
-            }
-        }
-
-        internal void SetMotionRegionProgress(double progress)
-        {
-            _motionRegionProgress = progress;
-            _suppressRegionClientRedraw = TesseraFlyoutHwndRegionSpec.ShowRegionWipeMustNotRedrawClient;
         }
 
         internal async Task RunMotionPhase1Async(bool entrance)
@@ -1351,7 +1263,7 @@ namespace MosaicShell.Host.Capabilities
 
             // A competing operation (e.g. a live-apply rebuild or kind/style handoff close)
             // can dispose this window's platform implementation while its own motion sequence
-            // was still in flight. That's an expected race, not a bug in this cleanup - the
+            // was still in flight. That's an expected race, not a bug in this cleanup: the
             // window is going away regardless, so there is nothing left to reset.
             if (PlatformImpl is null)
             {
@@ -1363,8 +1275,6 @@ namespace MosaicShell.Host.Capabilities
             TesseraFlyoutDiagnostics.Log(
                 $"motion complete entrance={entrance} elapsedMs={elapsed} {MotionStateTag}");
             _motionAnimating = false;
-            _motionRegionProgress = null;
-            _suppressRegionClientRedraw = false;
             RenderTransform = null;
             if (entrance)
             {
@@ -1372,10 +1282,8 @@ namespace MosaicShell.Host.Capabilities
                 Opacity = 1;
                 MotionSurface.Opacity = 1;
                 Position = _restPosition;
-                if (TesseraFlyoutAnimationPolicy.CancelledEntranceMustSnapToRest)
-                {
-                    ApplyPhase2Reveal(TesseraFlyoutRevealSpec.RestRevealProgress);
-                }
+                // An aborted entrance snaps the reveal to rest.
+                ApplyPhase2Reveal(TesseraFlyoutRevealSpec.RestRevealProgress);
             }
             else
             {
@@ -1469,7 +1377,7 @@ namespace MosaicShell.Host.Capabilities
         }
 
         /// <summary>
-        /// SoftFrost-safe dismiss: hide the HWND without destroying it so the next Present
+        /// Hides the HWND without destroying it so the next Present
         /// can revive the same surface (Close+new stacks composition layers).
         /// </summary>
         public void TransientDismiss()
@@ -1497,7 +1405,6 @@ namespace MosaicShell.Host.Capabilities
             }
 
             if (TesseraFlyoutAnimationPolicy.ShouldAnimateOpacity(FlyoutRequest.Ani)
-                && TesseraFlyoutAnimationPolicy.ExitMustMirrorEntrance
                 && !PresenterDrivesMotion)
             {
                 _exitAnimating = true;
@@ -1548,14 +1455,8 @@ namespace MosaicShell.Host.Capabilities
             Win32WindowChrome.ClearWindowRegion(this);
             try
             {
-                if (TesseraFlyoutLiveSyncPolicy.TransientDismissMustHideNotClose)
-                {
-                    Hide();
-                }
-                else
-                {
-                    Close();
-                }
+                // Hide, not Close, so the next Present revives the same surface without a dying window over it.
+                Hide();
             }
             catch { /* ignore */ }
 
@@ -1585,18 +1486,9 @@ namespace MosaicShell.Host.Capabilities
             TransparencyLevelHint = ParseTransparencyHints(
                 TesseraFlyoutWindowPolicy.ResolveTransparencyHints(_material));
 
-            Background = TesseraFlyoutWindowPolicy.WindowBackgroundBrushIsTransparent
-                ? Brushes.Transparent
-                : new SolidColorBrush(Color.FromArgb(
-                    TesseraFlyoutWindowPolicy.ResolveWindowBackgroundAlpha(_material),
-                    0x11,
-                    0x11,
-                    0x1b));
-
-            byte fallbackAlpha = TesseraFlyoutWindowPolicy.ResolveCompositionFallbackAlpha(_material);
-            TransparencyBackgroundFallback = fallbackAlpha == 0
-                ? Brushes.Transparent
-                : new SolidColorBrush(Color.FromArgb(fallbackAlpha, 0x11, 0x11, 0x1b));
+            // No fill anywhere behind the glass: a composition fallback paints a matte slab behind it.
+            Background = Brushes.Transparent;
+            TransparencyBackgroundFallback = Brushes.Transparent;
         }
 
         private void OnWheel(object? sender, PointerWheelEventArgs e)
@@ -1625,9 +1517,7 @@ namespace MosaicShell.Host.Capabilities
 
             if (list.Count == 0)
             {
-                list.Add(TesseraFlyoutWindowPolicy.MustRequestOpaqueToolWindow
-                    ? WindowTransparencyLevel.None
-                    : WindowTransparencyLevel.Transparent);
+                list.Add(WindowTransparencyLevel.Transparent);
             }
 
             return [.. list];

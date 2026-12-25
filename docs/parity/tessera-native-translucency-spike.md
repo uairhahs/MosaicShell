@@ -31,7 +31,7 @@ Compile kill-switch: `TesseraNativeTranslucencyPolicy.Available` in Core (set `f
 - AngleEgl pinned process-wide (`AngleEgl` then `Software`) via [`Win32HostCompositionPolicy`](../../host/MosaicShell.Core/HostPlatform/Win32HostCompositionPolicy.cs).
 - Corner radius `12` only when `--tessera-native-translucency` is on (process-wide).
 - Eligible only when: trial flag, technical WinUIComposition floor (build 17134+), soft frost on, **not** stacked (`showMediaStrip != 1`).
-- `HideUntilCompositionReady` + generation-gated reveal unchanged.
+- The window stays hidden until composition is ready, and the generation-gated reveal is unchanged.
 - Skia frost slab skipped when `TesseraFlyoutGlassMode.NativeTranslucency`; edge chrome only.
 - BitBlt / live backdrop sampling stays forbidden.
 
@@ -93,14 +93,14 @@ These affect frost baseline too. Fix or accept before alpha glass sign-off; they
 
 Per-panel rounded native translucency on Win11. Implementation plan: [tessera-native-translucency-h3-n-windows.md](tessera-native-translucency-h3-n-windows.md).
 
-| Option                        | Pros                                 | Cons                                                           | Status     |
-| ----------------------------- | ------------------------------------ | -------------------------------------------------------------- | ---------- |
-| **(a) N FlyoutWindows**       | Per-card rounded native translucency | Z-order, placement, focus-passthrough, outside-click, FocusDim | **Chosen** |
-| **(b) One HWND, inner seams** | Cheap                                | Square/mismatched inner card corners on volume+media           | Rejected   |
+| Option                        | Pros                                 | Cons                                                            | Status     |
+| ----------------------------- | ------------------------------------ | --------------------------------------------------------------- | ---------- |
+| **(a) N FlyoutWindows**       | Per-card rounded native translucency | Z-order, placement, focus-passthrough, outside-click, focus dim | **Chosen** |
+| **(b) One HWND, inner seams** | Cheap                                | Square/mismatched inner card corners on volume+media            | Rejected   |
 
 CoreUI multi-tile shells follow the same fork (phase 2 after volume+media strip).
 
-**Phase 0 (Core, in tree):** [`TesseraNativeTranslucencyStackedPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraNativeTranslucencyStackedPolicy.cs), [`TesseraFlyoutOutsideClickPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutOutsideClickPolicy.cs).
+**Phase 0 (Core, in tree):** [`TesseraNativeTranslucencyStackedPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraNativeTranslucencyStackedPolicy.cs).
 
 **Phase 1 (Host, signed off 2026-08-23):** split stacked volume+media into `Tessera:vol` + `Tessera:media` HWNDs under `--tessera-native-translucency`. Win11 manual sign-off rows in [tessera-native-translucency-h3-n-windows.md](tessera-native-translucency-h3-n-windows.md) **PASS** (Meter, Gnome, Compact, Modern Flyouts).
 
@@ -145,6 +145,5 @@ Solid, as Windows' own flyouts turn opaque (`ITransparencyEffects`, read at each
 
 - [`TesseraNativeTranslucencyPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraNativeTranslucencyPolicy.cs): single-shell acrylic
 - [`TesseraNativeTranslucencyStackedPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraNativeTranslucencyStackedPolicy.cs): H3 N-window stacked acrylic
-- [`TesseraFlyoutOutsideClickPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutOutsideClickPolicy.cs): union bounds
 - [`TesseraFlyoutGlassPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutGlassPolicy.cs): `NativeTranslucency` mode
 - Tests: [`TesseraNativeTranslucencyPolicyTests`](../../host/MosaicShell.Core.Tests/TesseraNativeTranslucencyPolicyTests.cs), [`TesseraNativeTranslucencyStackedPolicyTests`](../../host/MosaicShell.Core.Tests/TesseraNativeTranslucencyStackedPolicyTests.cs), [`TesseraNativeTranslucencySignOffPolicyTests`](../../host/MosaicShell.Core.Tests/TesseraNativeTranslucencySignOffPolicyTests.cs)

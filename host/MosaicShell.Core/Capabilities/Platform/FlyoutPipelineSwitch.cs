@@ -2,7 +2,7 @@ using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Core.Capabilities.Platform
 {
-    /// <summary>Which resolver executes the presenter's ingress decision (C3a).</summary>
+    /// <summary>Which resolver executes the presenter's ingress decision.</summary>
     public enum FlyoutPipelineMode
     {
         /// <summary>Today's <see cref="FlyoutIngressPolicy"/> executes; the unified resolver is not consulted.</summary>
@@ -10,7 +10,7 @@ namespace MosaicShell.Core.Capabilities.Platform
 
         /// <summary>
         /// The legacy decision executes, and the unified <see cref="FlyoutResolver"/> is run on the same inputs so each
-        /// disagreement can be traced. The default until the desktop pass (X2) passes.
+        /// disagreement can be traced. The default until a desktop pass has checked the unified resolver.
         /// </summary>
         Shadow = 1,
 

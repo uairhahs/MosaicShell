@@ -7,7 +7,7 @@ using MosaicShell.Core.Modules.Tessera;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// The pipeline switch (C3a): <c>Legacy</c> runs today's resolver, <c>Shadow</c> runs it too and records where the
+    /// The pipeline switch: <c>Legacy</c> runs today's resolver, <c>Shadow</c> runs it too and records where the
     /// unified resolver would have chosen differently, <c>Next</c> runs the unified resolver. Shadow must never change
     /// what executes, and every disagreement it reports must map to a row of the deliberate-changes ledger.
     /// </summary>

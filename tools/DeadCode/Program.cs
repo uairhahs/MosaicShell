@@ -11,6 +11,9 @@ namespace MosaicShell.DeadCode
     /// tests use is dead unless keep.txt lists it as a seam and a live test still reaches it.
     ///
     ///   check  [--sln path] [--keep path] [--out dir]   report dead code; exit 1 when there is any
+    ///   audit  [--sln path] [--exceptions path] [--out dir]
+    ///                                                report code that is reached but does nothing useful, and stale
+    ///                                                comments; exit 1 when a rule that must be clean is not
     ///   remove [--sln path] [--out dir]                 delete what the last check reported, then unneeded usings
     /// </summary>
     internal static class Program
@@ -25,13 +28,49 @@ namespace MosaicShell.DeadCode
             {
                 case "check":
                     return await Check(options);
+                case "audit":
+                    return await RunAudit(options);
                 case "remove":
                     await Removal.Run(options);
                     return 0;
                 default:
-                    await Console.Error.WriteLineAsync($"unknown mode '{mode}'; use check or remove");
+                    await Console.Error.WriteLineAsync($"unknown mode '{mode}'; use check, audit or remove");
                     return 2;
             }
+        }
+
+        private static async Task<int> RunAudit(Options options)
+        {
+            Audit audit = new(Audit.Accepted.Read(options.ExceptionsFile));
+            await audit.Load(options.Solution);
+            List<Audit.Finding> found = audit.Evaluate();
+            await Audit.Write(found, options.OutDir);
+
+            bool github = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
+            foreach (Audit.Finding f in found.Where(static f => f.Fails))
+            {
+                int colon = f.Where.LastIndexOf(':');
+                Console.WriteLine(github
+                    ? $"::error file={f.Where[..colon]},line={f.Where[(colon + 1)..]}::{f.Rule}: {f.What}"
+                    : $"  {f.Where}  {f.Rule}: {f.What}");
+            }
+
+            Console.WriteLine();
+            foreach (IGrouping<string, Audit.Finding> g in found.GroupBy(static f => f.Rule))
+            {
+                Console.WriteLine($"{g.Key}: {g.Count()}{(g.First().Fails ? "" : " (advisory)")}");
+            }
+
+            if (!found.Any(static f => f.Fails))
+            {
+                Console.WriteLine("Audit clean.");
+                return 0;
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Remove the code, or reword the comment. What has to stay goes in tools/DeadCode/audit-keep.txt, with a reason.");
+            Console.WriteLine($"All findings, advisory ones included: {Path.Combine(options.OutDir, "audit.tsv")}");
+            return 1;
         }
 
         private static async Task<int> Check(Options options)
@@ -67,12 +106,13 @@ namespace MosaicShell.DeadCode
         }
     }
 
-    internal sealed record Options(string Solution, string KeepFile, string OutDir)
+    internal sealed record Options(string Solution, string KeepFile, string ExceptionsFile, string OutDir)
     {
         public static Options Parse(string[] args)
         {
             string sln = Path.GetFullPath(Path.Combine("host", "MosaicShell.sln"));
             string keep = Path.GetFullPath(Path.Combine("tools", "DeadCode", "keep.txt"));
+            string exceptions = Path.GetFullPath(Path.Combine("tools", "DeadCode", "audit-keep.txt"));
             string outDir = Path.GetFullPath(Path.Combine(".local", "deadcode"));
             for (int i = 0; i + 1 < args.Length; i += 2)
             {
@@ -84,6 +124,9 @@ namespace MosaicShell.DeadCode
                     case "--keep":
                         keep = Path.GetFullPath(args[i + 1]);
                         break;
+                    case "--exceptions":
+                        exceptions = Path.GetFullPath(args[i + 1]);
+                        break;
                     case "--out":
                         outDir = Path.GetFullPath(args[i + 1]);
                         break;
@@ -94,7 +137,7 @@ namespace MosaicShell.DeadCode
 
             return !File.Exists(sln)
                 ? throw new FileNotFoundException($"{sln} not found; run from the repository root or pass --sln", sln)
-                : new Options(sln, keep, outDir);
+                : new Options(sln, keep, exceptions, outDir);
         }
 
         public List<System.Text.RegularExpressions.Regex> KeepPatterns()

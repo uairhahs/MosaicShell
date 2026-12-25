@@ -16,7 +16,6 @@ namespace MosaicShell.Host.Tiles.Tessera
     internal sealed partial class TesseraRevealHost : ContentControl
     {
         private Border? _mediaClipHost;
-        private Border? _mediaOverlay;
         private Control? _mediaLeaf;
 
         [GeneratedStyledProperty]
@@ -39,9 +38,6 @@ namespace MosaicShell.Host.Tiles.Tessera
 
         [GeneratedStyledProperty(DefaultValue = double.NaN)]
         public partial double FullVolumeHeight { get; set; }
-
-        [GeneratedStyledProperty(DefaultValue = double.NaN)]
-        public partial double FullVolumeWidth { get; set; }
 
         [GeneratedStyledProperty(DefaultValue = double.NaN)]
         public partial double FullShellWidth { get; set; }
@@ -150,7 +146,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 line.StartPoint = new Point(0, 0);
                 line.EndPoint = new Point(0, endY);
                 line.Height = Math.Max(0, endY);
-                line.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerOpacity(p, music);
+                line.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerOpacity(music);
                 line.IsVisible = music && endY > 0.5;
             }
             else if (Divider is Control divider
@@ -159,7 +155,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             {
                 divider.Height = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerHeightDip(
                     FullDividerHeight, p, music);
-                divider.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerOpacity(p, music);
+                divider.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerOpacity(music);
                 divider.IsVisible = music || p > 0.001;
             }
 
@@ -178,17 +174,11 @@ namespace MosaicShell.Host.Tiles.Tessera
                 _mediaClipHost.IsVisible = music || p > 0.001;
             }
 
-            if (_mediaOverlay is not null)
-            {
-                _mediaOverlay.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveFluentMediaOverlayAlpha(p, music);
-                _mediaOverlay.IsVisible = false;
-            }
-
             if (_mediaLeaf is not null
                 && !double.IsNaN(FullMediaWidth)
                 && FullMediaWidth > 0)
             {
-                _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveFluentMediaContentOpacity(p, music);
+                _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveClippedMediaLeafOpacity(music);
                 _mediaLeaf.RenderTransform = null;
                 _mediaLeaf.MaxWidth = FullMediaWidth;
                 _mediaLeaf.MaxHeight = double.PositiveInfinity;
@@ -222,9 +212,9 @@ namespace MosaicShell.Host.Tiles.Tessera
                     ? new RectangleGeometry(new Rect(0, 0, shellW, shellH), radius, radius)
                     : (Geometry?)null;
 
-                volumeRow.Opacity = TesseraFlyoutAnimatedTargetSpec.Win11VolumeControlsStayOpaque
-                    ? 1
-                    : TesseraFlyoutAnimatedTargetSpec.ResolveWin11VolumeFillOpacityFactor(p, music);
+                // Win11 VolumeB (Group=Standard) stays fully opaque. MediaB XOR fill alpha is shell frost, not the
+                // volume control tree.
+                volumeRow.Opacity = 1;
             }
 
             if (TesseraFlyoutHwndRegionSpec.StyleNeedsStrokeBRegion(StyleId, music)
@@ -252,15 +242,9 @@ namespace MosaicShell.Host.Tiles.Tessera
                 _mediaClipHost.IsVisible = music || p > 0.001;
             }
 
-            if (_mediaOverlay is not null)
-            {
-                _mediaOverlay.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveWin11MediaOverlayAlpha(p, music);
-                _mediaOverlay.IsVisible = false;
-            }
-
             if (_mediaLeaf is not null)
             {
-                _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveClippedMediaLeafOpacity(p, music);
+                _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveClippedMediaLeafOpacity(music);
                 _mediaLeaf.RenderTransform = null;
                 _mediaLeaf.MaxHeight = double.IsNaN(FullMediaHeight) ? double.PositiveInfinity : FullMediaHeight;
                 // Same as Modern: centred in the shrinking clip host, the panel drifted down as the
@@ -273,8 +257,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         {
             if (VolumeTrack is TesseraTrack track && !double.IsNaN(BaseTrackThickness) && BaseTrackThickness > 0)
             {
-                track.TrackThickness = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiLayoutTrackThicknessDip(
-                    BaseTrackThickness);
+                track.TrackThickness = BaseTrackThickness;
                 double scale = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiVolumeBarScaleFactor(p, music);
                 track.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
                 track.RenderTransform = Math.Abs(scale - 1) > 0.001
@@ -286,26 +269,18 @@ namespace MosaicShell.Host.Tiles.Tessera
                 && !double.IsNaN(FullMediaWidth)
                 && FullMediaWidth > 0)
             {
-                double layoutW = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaLayoutWidthDip(
-                    FullMediaWidth, music);
-                _mediaClipHost.Width = layoutW;
+                _mediaClipHost.Width = FullMediaWidth;
                 _mediaClipHost.ClipToBounds = true;
                 double clipW = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaClipWidthDip(
                     FullMediaWidth, p, music);
-                ApplyHorizontalClip(_mediaClipHost, clipW, layoutW);
+                ApplyHorizontalClip(_mediaClipHost, clipW, FullMediaWidth);
                 _mediaClipHost.IsVisible = music || p > 0.001;
-            }
-
-            if (_mediaOverlay is not null)
-            {
-                _mediaOverlay.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaOverlayAlpha(p, music);
-                _mediaOverlay.IsVisible = false;
             }
 
             if (_mediaLeaf is not null)
             {
                 _mediaLeaf.RenderTransform = null;
-                _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaContentOpacityFactor(p, music);
+                _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveClippedMediaLeafOpacity(music);
             }
         }
 
@@ -318,19 +293,11 @@ namespace MosaicShell.Host.Tiles.Tessera
                     _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveGnomeVolumeFillOpacity(p, music);
                     _mediaLeaf.RenderTransform = null;
                 }
-                _mediaOverlay?.IsVisible = false;
 
                 return;
             }
 
             double scale = TesseraFlyoutAnimatedTargetSpec.ResolveGnomeContentScale(p, music);
-            double alpha = TesseraFlyoutAnimatedTargetSpec.ResolveGnomeOverlayAlpha(p, music);
-
-            if (_mediaOverlay is not null)
-            {
-                _mediaOverlay.Opacity = alpha;
-                _mediaOverlay.IsVisible = false;
-            }
 
             if (_mediaLeaf is not null)
             {
@@ -432,8 +399,6 @@ namespace MosaicShell.Host.Tiles.Tessera
         private void ApplyMediaMask(double p, bool music)
         {
             _mediaLeaf?.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveMediaMaskOpacity(p, music);
-
-            _mediaOverlay?.IsVisible = false;
         }
 
         private static void ApplyHorizontalClip(Border host, double clipWidthDip, double layoutWidthDip)
@@ -524,13 +489,10 @@ namespace MosaicShell.Host.Tiles.Tessera
                 Spacing = 0,
                 Children = { volume, column }
             };
-            Border unusedClip = new() { IsVisible = false };
-            Border unusedOverlay = new() { IsVisible = false, IsHitTestVisible = false };
             return CreateHost(
                 vm,
                 row,
-                unusedClip,
-                unusedOverlay,
+                clipHost: null,
                 mediaLeaf: null,
                 divider: line,
                 fullDividerHeight: innerH);
@@ -539,37 +501,18 @@ namespace MosaicShell.Host.Tiles.Tessera
         internal static TesseraRevealHost WrapMedia(
             TesseraFlyoutViewModel vm,
             Control media,
-            Control? divider = null,
-            double fullMediaWidth = double.NaN,
-            double fullMediaHeight = double.NaN,
-            double fullDividerHeight = double.NaN,
-            bool vertical = false)
+            double fullMediaWidth,
+            double fullMediaHeight)
         {
-            (Border? clipHost, Border? overlay, Grid? clipGrid) = BuildMediaClip(media);
-
-            Control revealBody = clipGrid;
-            if (divider is not null)
-            {
-                revealBody = new StackPanel
-                {
-                    Orientation = vertical
-                        ? Orientation.Vertical
-                        : Orientation.Horizontal,
-                    Spacing = vertical ? 0 : 2,
-                    Children = { divider, clipGrid }
-                };
-            }
+            (Border clipHost, Grid clipGrid) = BuildMediaClip(media);
 
             return CreateHost(
                 vm,
-                revealBody,
+                clipGrid,
                 clipHost,
-                overlay,
                 media,
-                divider,
-                fullMediaWidth,
-                fullMediaHeight,
-                fullDividerHeight);
+                fullMediaWidth: fullMediaWidth,
+                fullMediaHeight: fullMediaHeight);
         }
 
         internal static TesseraRevealHost WrapWin11Fancy(
@@ -583,7 +526,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             double cornerRadius,
             IBrush shellBrush)
         {
-            (Border? clipHost, Border? overlay, Grid? clipGrid) = BuildMediaClip(media);
+            (Border clipHost, Grid clipGrid) = BuildMediaClip(media);
             StackPanel revealStack = new()
             {
                 Orientation = Orientation.Vertical,
@@ -602,7 +545,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 vm,
                 glass,
                 clipHost,
-                overlay,
                 media,
                 divider,
                 fullMediaHeight: mediaHeight,
@@ -620,12 +562,11 @@ namespace MosaicShell.Host.Tiles.Tessera
             double fullMediaWidth,
             double baseTrackThickness)
         {
-            (Border? clipHost, Border? overlay, Grid? clipGrid) = BuildMediaClip(media);
+            (Border clipHost, Grid clipGrid) = BuildMediaClip(media);
             return CreateHost(
                 vm,
                 clipGrid,
                 clipHost,
-                overlay,
                 media,
                 fullMediaWidth: fullMediaWidth,
                 volumeTrack: volumeTrack,
@@ -642,13 +583,10 @@ namespace MosaicShell.Host.Tiles.Tessera
         internal static TesseraRevealHost WrapRadialRingSweep(
             TesseraFlyoutViewModel vm, Control content, TesseraRingVolume ring)
         {
-            Border unusedClip = new() { IsVisible = false };
-            Border unusedOverlay = new() { IsVisible = false, IsHitTestVisible = false };
             return CreateHost(
                 vm,
                 content,
-                unusedClip,
-                unusedOverlay,
+                clipHost: null,
                 mediaLeaf: null,
                 styleOverride: TesseraFlyoutRevealSpec.StyleRadial,
                 ringVolume: ring);
@@ -656,42 +594,33 @@ namespace MosaicShell.Host.Tiles.Tessera
 
         internal static TesseraRevealHost WrapGnomeVolumeFill(TesseraFlyoutViewModel vm, Control volume)
         {
-            (Border? clipHost, Border? overlay, Grid? clipGrid) = BuildMediaClip(volume);
+            (Border clipHost, Grid clipGrid) = BuildMediaClip(volume);
             return CreateHost(
                 vm,
                 clipGrid,
                 clipHost,
-                overlay,
                 volume,
                 styleOverride: TesseraFlyoutRevealSpec.StyleGnome,
                 gnomeVolumeFillOnly: true);
         }
 
-        private static (Border ClipHost, Border Overlay, Grid ClipGrid) BuildMediaClip(Control media)
+        private static (Border ClipHost, Grid ClipGrid) BuildMediaClip(Control media)
         {
             Border clipHost = new()
             {
                 ClipToBounds = true,
                 Background = Brushes.Transparent,
             };
-            Border overlay = new()
-            {
-                Background = Brushes.Transparent,
-                IsHitTestVisible = false,
-                IsVisible = false,
-            };
             Grid clipGrid = new();
             clipGrid.Children.Add(clipHost);
-            clipGrid.Children.Add(overlay);
             clipHost.Child = media;
-            return (clipHost, overlay, clipGrid);
+            return (clipHost, clipGrid);
         }
 
         private static TesseraRevealHost CreateHost(
             TesseraFlyoutViewModel vm,
             Control content,
-            Border clipHost,
-            Border overlay,
+            Border? clipHost,
             Control? mediaLeaf,
             Control? divider = null,
             double fullMediaWidth = double.NaN,
@@ -735,7 +664,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 RingVolume = ringVolume,
                 Content = content,
                 _mediaClipHost = clipHost,
-                _mediaOverlay = overlay,
                 _mediaLeaf = mediaLeaf,
             };
         }

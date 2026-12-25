@@ -12,7 +12,7 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>Volume pill height; media card is taller per reference.</summary>
         public const double MeterVolumeHeightDip = 200;
         /// <summary>
-        /// Must clear <see cref="MeterMediaMinContentHeightDip"/> so transport glyphs are not clipped.
+        /// Tall enough for the card's content, so transport glyphs are not clipped.
         /// </summary>
         public const double MeterMediaHeightDip = 236;
         public const float MeterVolumeCornerRadiusDip = 14f;

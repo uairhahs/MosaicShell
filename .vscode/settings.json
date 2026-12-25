@@ -1,7 +1,5 @@
 {
-  "csharp-dev-tools.solutionViewer.selectedWorkspaceSolutions": [
-    "host/MosaicShell.sln"
-  ],
+  "csharp-dev-tools.solutionViewer.selectedWorkspaceSolutions": ["host/MosaicShell.sln"],
   "csharp-dev-tools.build.configuration": "Debug",
-  "dotnet.defaultSolution": "host/MosaicShell.App.sln"
+  "dotnet.defaultSolution": "host/MosaicShell.sln"
 }
