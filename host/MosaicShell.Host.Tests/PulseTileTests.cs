@@ -171,6 +171,78 @@ namespace MosaicShell.Host.Tests
             window.Close();
         }
 
+        /// <summary>Drags an edge or corner and leaves the pointer outside the widget, as a drag inwards does.</summary>
+        private static void Drag(TileOverlayWindow window, Avalonia.Point from, double width, double height)
+        {
+            window.MouseMove(from);
+            window.MouseDown(from, Avalonia.Input.MouseButton.Left);
+            window.SizeToContent = Avalonia.Controls.SizeToContent.Manual;
+            window.Width = width;
+            window.Height = height;
+            _ = HeadlessPump.Until(() => Math.Abs(window.ClientSize.Width - width) < 1 && Math.Abs(window.ClientSize.Height - height) < 1)
+                .Should().BeTrue();
+        }
+
+        private static Avalonia.Point Corner(TileOverlayWindow window)
+        {
+            return new(window.ClientSize.Width - 2, window.ClientSize.Height - 2);
+        }
+
+        [AvaloniaFact]
+        public void A_dragged_size_is_saved_even_if_the_pointer_never_comes_back()
+        {
+            Save("Regular", s => (s.Bands, s.Height) = (20, 200));
+            TileOverlayWindow window = Open();
+            _ = HeadlessPump.Until(() => window.ClientSize.Width > 300);
+
+            Drag(window, Corner(window), window.ClientSize.Width * 2, window.ClientSize.Height * 2);
+
+            _ = HeadlessPump.Until(() => SavedScale() > 190).Should().BeTrue();
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Quitting_right_after_a_drag_saves_its_size()
+        {
+            Save("Regular", s => (s.Bands, s.Height) = (20, 200));
+            TileOverlayWindow window = Open();
+            _ = HeadlessPump.Until(() => window.ClientSize.Width > 300);
+
+            Drag(window, Corner(window), window.ClientSize.Width * 2, window.ClientSize.Height * 2);
+            window.Close();
+
+            _ = SavedScale().Should().BeGreaterThan(190);
+        }
+
+        [AvaloniaFact]
+        public void Dragging_one_side_outwards_makes_the_drawing_bigger()
+        {
+            Save("Regular", s => (s.Bands, s.Height) = (20, 200));
+            TileOverlayWindow window = Open();
+            _ = HeadlessPump.Until(() => window.ClientSize.Width > 300);
+
+            Drag(window, new(window.ClientSize.Width - 2, window.ClientSize.Height / 2), window.ClientSize.Width * 1.5, window.ClientSize.Height);
+
+            _ = HeadlessPump.Until(() => SavedScale() > 140).Should().BeTrue();
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void A_wide_drawing_can_be_dragged_small()
+        {
+            Save("Regular", s => (s.Bands, s.BarWidth, s.Height) = (50, 40, 600));
+            TileOverlayWindow window = Open();
+            _ = HeadlessPump.Until(() => window.ClientSize.Width > 300);
+
+            Drag(window, Corner(window), 300, 200);
+            window.MouseUp(new(100, 100), Avalonia.Input.MouseButton.Left);
+            window.MouseMove(new(100, 100));
+
+            _ = HeadlessPump.Until(() => window.SizeToContent == Avalonia.Controls.SizeToContent.WidthAndHeight
+                && window.ClientSize.Width <= 301).Should().BeTrue();
+            window.Close();
+        }
+
         [AvaloniaFact]
         public void The_pointer_shows_where_the_widget_can_be_resized()
         {

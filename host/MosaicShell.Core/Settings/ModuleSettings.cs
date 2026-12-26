@@ -47,7 +47,7 @@ namespace MosaicShell.Core.Settings
         public const int MaxWaveWidth = 1920;
         public const int MaxFallMs = 1000;
         public const int MaxSmoothing = 10;
-        public const int MinScale = 25;
+        public const int MinScale = 5;
         public const int MaxScale = 400;
         public const string DefaultFirstColor = "#3FA9F5";
         public const string DefaultLastColor = "#B04CFF";
