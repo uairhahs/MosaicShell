@@ -12,7 +12,7 @@
 #     Host/        MosaicShell.Host and the browser relay (framework-dependent)
 #     Tiles/       bundled modules
 #     dotnet/      the .NET runtime every executable above runs on
-#     share/       desktop entry template and icons
+#     share/       desktop entry template, icons and mosaicist.sh, which the Hub updates with
 #     VERSION.txt
 #
 # Each executable finds dotnet/ relative to itself (AppHostDotNetSearch), so it
@@ -82,6 +82,8 @@ for size in 32 64 128 256 512; do
 	install -Dm644 "${repo}/.github/res/logo-variants/compact-${size}.png" \
 		"${stage}/share/icons/hicolor/${size}x${size}/apps/mosaicshell.png"
 done
+# The Hub updates an install with the script that came with it.
+install -Dm755 "${here}/mosaicist.sh" "${stage}/share/mosaicist.sh"
 install -Dm644 "${repo}/LICENSE" "${stage}/share/licenses/mosaicshell/LICENSE"
 printf '%s\n' "${version}" >"${stage}/VERSION.txt"
 

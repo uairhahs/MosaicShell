@@ -88,7 +88,7 @@ Native overlays must match that shape:
 | ---------------------------------------------------- | ----------------------------------------------- |
 | Single chrome frame (no nested module title)         | **required**: content fills `TileOverlayWindow` |
 | Whole-surface drag                                   | **required** (skip interactive controls)        |
-| Right-click: Configure in Host                       | **required**                                    |
+| Right-click: Configure in Hub                        | **required**                                    |
 | Right-click: Align (center / corners)                | **required**                                    |
 | Right-click: Z layer (desktop / normal / top)        | **required**                                    |
 | Right-click: Refresh / Unload                        | **required**                                    |

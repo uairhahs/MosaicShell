@@ -126,8 +126,8 @@ What to expect on Linux:
   fullscreen check.
 - **Other modules and desktops:** the other modules, and desktops other than Plasma and GNOME, have not been checked
   on Linux yet.
-- **Updates:** run the install command again. **Check for updates** in the Hub's Settings tells you when there is a newer
-  release and opens these instructions; it does not install it for you.
+- **Updates:** **Check for updates** in the Hub's Settings asks before it installs a newer release, then restarts
+  MosaicShell on it. Running the install command again does the same.
 - **Start at login:** **Start MosaicShell when I sign in** in the Hub's Settings writes an entry to
   `~/.config/autostart`, as it adds a Startup shortcut on Windows. **Start minimized to the tray** below it
   keeps the Hub window closed at sign-in.

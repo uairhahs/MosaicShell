@@ -255,7 +255,7 @@ namespace MosaicShell.Host.ViewModels
             OpenModuleConfigById(item.Id);
         }
 
-        /// <summary>Opened from overlay context menu (Configure in Host).</summary>
+        /// <summary>Opened from overlay context menu (Configure in Hub).</summary>
         public void OpenModuleConfigById(string moduleId)
         {
             if (!ModuleCatalog.TryGet(moduleId, out ModuleInfo? info) || info is null)
@@ -660,7 +660,8 @@ namespace MosaicShell.Host.ViewModels
 
                 UpdateBanner = HubBanner.UpdateReady(result.LatestVersion ?? "");
 
-                if (route == Core.HostPlatform.UpdateRoute.InstallScript)
+                LinuxInstall? linux = route == Core.HostPlatform.UpdateRoute.InstallScript ? LinuxInstall.Find(AppContext.BaseDirectory) : null;
+                if (route == Core.HostPlatform.UpdateRoute.InstallScript && linux is null)
                 {
                     UpdateStatus += ". Opened the install instructions.";
                     StatusMessage = UpdateStatus;
@@ -668,7 +669,7 @@ namespace MosaicShell.Host.ViewModels
                     return;
                 }
 
-                if (string.IsNullOrWhiteSpace(result.SetupDownloadUrl))
+                if (linux is null && string.IsNullOrWhiteSpace(result.SetupDownloadUrl))
                 {
                     UpdateStatus += "; no Setup.exe on release (opening release page).";
                     StatusMessage = UpdateStatus;
@@ -680,10 +681,16 @@ namespace MosaicShell.Host.ViewModels
                     return;
                 }
 
-                if (!ConfirmHostUpdate(result.LatestVersion!))
+                if (!await ConfirmUpdateAsync(result.LatestVersion!))
                 {
                     UpdateStatus = "Update cancelled.";
                     StatusMessage = UpdateStatus;
+                    return;
+                }
+
+                if (linux is not null)
+                {
+                    await UpdateLinuxInstallAsync(linux, result.LatestVersion!);
                     return;
                 }
 
@@ -712,17 +719,26 @@ namespace MosaicShell.Host.ViewModels
             finally { IsBusy = false; }
         }
 
-        private static bool ConfirmHostUpdate(string latestVersion)
+        private static async Task<bool> ConfirmUpdateAsync(string version)
         {
-            // Native confirm; Avalonia has no built-in MessageBox in this Host.
-            const uint mbYesNo = 0x00000004;
-            const uint mbIconQuestion = 0x00000020;
-            const uint idYes = 6;
-            string text =
-                $"Download and install MosaicShell {latestVersion} now?\n\n" +
-                "The silent Setup will close MosaicShell, upgrade files, then you can relaunch.";
-            int result = NativeMessageBox(IntPtr.Zero, text, "MosaicShell update", mbYesNo | mbIconQuestion);
-            return result == idYes;
+            return Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime { MainWindow: { } hub }
+                && await new Views.UpdatePrompt(version, HubSettingsLayout.UpdateSteps(OperatingSystem.IsWindows())).ShowDialog<bool>(hub);
+        }
+
+        /// <summary>Runs the install script. It stops this Host once the download is checked, so coming back means it did not update.</summary>
+        internal async Task UpdateLinuxInstallAsync(LinuxInstall install, string version)
+        {
+            UpdateStatus = $"Downloading {version}. MosaicShell restarts when it is ready.";
+            StatusMessage = UpdateStatus;
+            string log = LinuxInstall.LogPath;
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+            using System.Diagnostics.Process script = System.Diagnostics.Process.Start(install.CreateStartInfo(version, log))
+                ?? throw new InvalidOperationException("the install script did not start");
+            await script.WaitForExitAsync();
+            UpdateStatus = script.ExitCode == 0
+                ? $"MosaicShell {version} is installed. Restart MosaicShell to use it."
+                : $"Update failed: {LinuxInstall.FailureIn(await File.ReadAllTextAsync(log))}";
+            StatusMessage = UpdateStatus;
         }
 
         private static void TryOpenUrl(string url)
@@ -737,9 +753,6 @@ namespace MosaicShell.Host.ViewModels
             }
             catch { /* ignore */ }
         }
-
-        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "MessageBoxW")]
-        private static extern int NativeMessageBox(IntPtr hWnd, string text, string caption, uint type);
 
         [RelayCommand]
         private void ImportShp()

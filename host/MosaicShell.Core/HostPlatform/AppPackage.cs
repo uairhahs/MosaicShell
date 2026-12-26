@@ -47,7 +47,7 @@ namespace MosaicShell.Core.HostPlatform
         /// <summary>Download and run the release's Setup.exe from GitHub.</summary>
         GitHubSetup,
 
-        /// <summary>Linux: the user runs the install script again; send them to its instructions.</summary>
+        /// <summary>Linux: the install script that came with this copy, or its instructions for a copy without one.</summary>
         InstallScript,
 
         /// <summary>The Store updates the package; send the user to its listing.</summary>

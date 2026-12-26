@@ -79,7 +79,10 @@ install_sh --version "${base_tag}" | grep -q "already installed and up to date" 
 pass "repeat run is a no-op"
 
 release 2999.1.1-b1
-install_sh --version 2999.1.1-b1 >/dev/null || fail "update exited non-zero"
+# As the Hub does it: with the installed copy of the script, which the update replaces while it runs.
+env -i HOME="${home}" PATH=/usr/bin:/bin USER="${USER:-runner}" MOSAICSHELL_PREFIX="${home}/.local" \
+	MOSAICSHELL_RELEASES_URL="file://${rel}" bash "${app}/share/mosaicist.sh" --version 2999.1.1-b1 >/dev/null ||
+	fail "update exited non-zero"
 [[ $(<"${app}/VERSION.txt") == 2999.1.1-b1 ]] || fail "update did not take"
 [[ ! -e "${app}.old" && ! -e "${app}.new" ]] || fail "update left a stale folder"
 pass "update"

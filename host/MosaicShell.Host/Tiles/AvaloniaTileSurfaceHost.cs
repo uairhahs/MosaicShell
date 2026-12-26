@@ -541,7 +541,7 @@ namespace MosaicShell.Host.Tiles
         {
             ContextMenu menu = new();
 
-            MenuItem configure = new() { Header = "Configure in Host" };
+            MenuItem configure = new() { Header = "Configure in Hub" };
             configure.Click += (_, _) => _hostUi.OpenModuleConfig(ModuleId);
             _ = menu.Items.Add(configure);
 

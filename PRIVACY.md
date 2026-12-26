@@ -40,8 +40,8 @@ Only what its modules need, and only while they are switched on:
 - **Updates, outside the Store.** Setup, the portable zip and the Linux build ask GitHub's releases for a newer version
   once at each start, and when you press Check for updates in the Hub. The request says only which MosaicShell version
   is asking. Turn off **Check when MosaicShell starts** (Settings, Updates) to stop the check at start. On Windows,
-  Setup is downloaded if you choose to install it; the Linux build updates by running its installer again. The Microsoft
-  Store copy never does this; the Store updates it.
+  Setup is downloaded if you choose to install it; on Linux, the install script that came with MosaicShell downloads the
+  release from GitHub when you choose to. The Microsoft Store copy never does this; the Store updates it.
 
 Nothing MosaicShell reads about your music, apps, devices or keys is sent anywhere.
 
