@@ -4,6 +4,7 @@ using MosaicShell.Core;
 using MosaicShell.Core.Install;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Services;
+using MosaicShell.Host.Theming;
 
 namespace MosaicShell.Host.Tiles.Surfaces
 {
@@ -36,7 +37,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         public void RegisterBuiltIns()
         {
             Register(new DelegateTileViewFactory("Canvas", s => new CanvasTileView(s.Metrics)));
-            Register(new DelegateTileViewFactory("Chrono", _ => new ChronoTileView()));
+            Register(new DelegateTileViewFactory("Chrono", s => new ChronoTileView(s.Clock, static () => ReducedMotion.IsOn)));
             Register(new DelegateTileViewFactory("Phono", s => new PhonoTileView(s.Media)));
             Register(new DelegateTileViewFactory("Pulse", s => new PulseTileView(s.AudioLevels, s.Media, s.Accent)));
             Register(new DelegateTileViewFactory(ModuleIds.Tessera, s => new TesseraTileView(s.Audio, s.Brightness, s.Media)));

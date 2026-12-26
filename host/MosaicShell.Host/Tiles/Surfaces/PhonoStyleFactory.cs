@@ -44,13 +44,13 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
 
             textCol.Children.Add(transport);
-            return WidgetChrome.Wrap(new StackPanel
+            return new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 14,
                 VerticalAlignment = VerticalAlignment.Center,
                 Children = { art, textCol }
-            }, minWidth: 320);
+            };
         }
 
         private static Control CreateCentered(
@@ -79,14 +79,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             stack.Children.Add(transport);
             int pad = style.Equals("Card", StringComparison.OrdinalIgnoreCase) ? 16 : 8;
-            int corner = style.Equals(StyleIds.Windows11, StringComparison.OrdinalIgnoreCase) ? 14 : 10;
-            return WidgetChrome.Wrap(new Border
+            return new Border
             {
-                Background = WidgetChrome.Brush("#181825"),
-                CornerRadius = new Avalonia.CornerRadius(corner),
                 Padding = new Avalonia.Thickness(pad),
                 Child = stack
-            }, minWidth: 280);
+            };
         }
 
         private static Control CreateCircular(
@@ -123,7 +120,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
 
             stack.Children.Add(transport);
-            return WidgetChrome.Wrap(stack, minWidth: 280);
+            return stack;
         }
     }
 }

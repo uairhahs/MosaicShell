@@ -46,13 +46,13 @@ Screenshot proof checklist and process: [`screenshots/README.md`](screenshots/RE
 
 ## Widget MVP bars (B2)
 
-`Tiles/{Chrono,Phono,Pulse,Canvas}` are native install stubs. Runtime is `TileRuntime` + `LiveTilesA` only. Full StyleCatalog pixel skins remain later (`layout_fidelity`-style flags if added).
+`Tiles/{Chrono,Phono,Pulse,Canvas}` are native install stubs. Runtime is `TileRuntime` and the views in `host/MosaicShell.Host/Tiles/Surfaces` only. Full StyleCatalog pixel skins remain later (`layout_fidelity`-style flags if added).
 
 ### Chrono (`tile_chrono_mvp`)
 
 - Live clock + date from system time
-- `TwentyFourHour` / `ShowSeconds` from `ChronoSettings`
-- StyleCatalog style changes chrome (e.g. Center vs Text vs Minimal sizing)
+- `TwentyFourHour` / `ShowSeconds` / `ShowDate` from `ChronoSettings`
+- A style is a preset (`ChronoPreset`) with a clock of its own; its colours can be changed after that
 - Turning it on in the Hub opens the overlay via TileRuntime
 
 ### Phono (`tile_phono_mvp`)
@@ -76,6 +76,9 @@ Screenshot proof checklist and process: [`screenshots/README.md`](screenshots/RE
 - Turning it on in the Hub opens the overlay via TileRuntime
 
 ## Desktop widget chrome
+
+Every widget has the same background choice, `WidgetBackgrounds`: None, Solid, Frosted or Native Translucency, drawn with the
+values of Tessera's flyouts (`WidgetBackgroundPolicy`, `GlassFinish`). A third-party widget gets Solid.
 
 Legacy Chrono/Phono/Pulse/Canvas had **no product title strip**; content filled the skin. Shared right-click Ctx offered Configure, Align, Z layer, Refresh, Unload.
 

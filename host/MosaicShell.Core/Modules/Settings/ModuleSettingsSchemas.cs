@@ -1,7 +1,10 @@
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
+using MosaicShell.Core.Modules.Chrono;
 using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Modules.Slate;
+using MosaicShell.Core.Modules.Tessera;
+using MosaicShell.Core.Modules.Widgets;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Settings;
 
@@ -275,11 +278,57 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<ChronoSettings>(ModuleIds.Chrono)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Relaunch)
+                .Style(s => s.Style, (s, v) => ChronoPreset.For(v).ApplyTo(s), Live)
+                .Background()
+                .Color("TextColor", "Colour", ChronoSettings.DefaultColor, s => s.TextColor, (s, v) => s.TextColor = v, Live)
+                .Color("AccentColor", "Second colour", ChronoSettings.DefaultColor, s => s.AccentColor, (s, v) => s.AccentColor = v, Live)
+                .UnusedWhen(s => NotWith(s, p => p.AccentColor is not null))
+                .Toggle("Shadow", "Shadow", s => s.Shadow, (s, v) => s.Shadow = v, Live)
+                .Toggle("Upright", "Upright", s => s.Upright, (s, v) => s.Upright = v, Live)
+                .UnusedWhen(s => NotWith(s, p => p.Turns))
+                .WholeNumber("Scale", "Overall size", ChronoSettings.MinScale, ChronoSettings.MaxScale, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("Time")
-                .Toggle("TwentyFourHour", "24-hour clock", s => s.TwentyFourHour, (s, v) => s.TwentyFourHour = v, Relaunch)
-                .Toggle("ShowSeconds", "Show seconds", s => s.ShowSeconds, (s, v) => s.ShowSeconds = v, Relaunch)
+                .Toggle("TwentyFourHour", "24-hour clock", s => s.TwentyFourHour, (s, v) => s.TwentyFourHour = v, Live)
+                .UnusedWhen(s => s.Style is "Text" or "Light" ? $"{s.Style} says the time in words." : null)
+                .Toggle("ShowSeconds", "Show seconds", s => s.ShowSeconds, (s, v) => s.ShowSeconds = v, Live)
+                .UnusedWhen(s => NotWith(s, p => p.HasSeconds))
+                .Toggle("ShowDate", "Show the date", s => s.ShowDate, (s, v) => s.ShowDate = v, Live)
+                .UnusedWhen(s => NotWith(s, p => p.HasDate))
+                .Toggle(
+                    "SmoothMotion",
+                    "Smooth motion",
+                    s => s.SmoothMotion,
+                    (s, v) => s.SmoothMotion = v,
+                    Live,
+                    description: "Off moves the clock once a second, which uses less power.")
+                .UnusedWhen(s => NotWith(s, p => p.Moves))
                 .Build();
+        }
+
+        private static string? NotWith(ChronoSettings settings, Func<ChronoPreset, bool> uses)
+        {
+            return uses(ChronoPreset.For(settings.Style)) ? null : $"The {settings.Style} style does not use it.";
+        }
+
+        /// <summary>The row every widget has for what is behind it.</summary>
+        private static ModuleSettingsSchemaBuilder<T> Background<T>(this ModuleSettingsSchemaBuilder<T> page)
+            where T : class, IWidgetSettings, new()
+        {
+            return page
+                .Choice(
+                    "Background",
+                    "Background",
+                    [
+                        new(WidgetBackgrounds.None, "None"),
+                        new(WidgetBackgrounds.Solid, "Solid"),
+                        new(WidgetBackgrounds.Frosted, "Frosted"),
+                        new(WidgetBackgrounds.Native, "Native Translucency"),
+                    ],
+                    s => s.Background,
+                    (s, v) => s.Background = v,
+                    Live)
+                .OptionUnusableWhen((_, choice) =>
+                    WidgetBackgroundPolicy.WhyNot(choice, TesseraNativeTranslucencySignOffPolicy.HubOffersNativeTranslucency));
         }
 
         private static ModuleSettingsSchema Phono()
@@ -287,6 +336,7 @@ namespace MosaicShell.Core.Modules.Settings
             return ModuleSettingsSchema.For<PhonoSettings>(ModuleIds.Phono)
                 .Section("Look")
                 .Style(s => s.Style, (s, v) => s.Style = v, Relaunch)
+                .Background()
                 .Section("What to show")
                 .Toggle("ShowArtist", "Artist", s => s.ShowArtist, (s, v) => s.ShowArtist = v, Relaunch)
                 .Build();
@@ -297,6 +347,7 @@ namespace MosaicShell.Core.Modules.Settings
             return ModuleSettingsSchema.For<PulseSettings>(ModuleIds.Pulse)
                 .Section("Look")
                 .Style(s => s.Style, (s, v) => PulsePreset.For(v).ApplyTo(s), Live)
+                .Background()
                 .Choice(
                     "VisualizerType",
                     "Shape",
@@ -382,6 +433,7 @@ namespace MosaicShell.Core.Modules.Settings
             return ModuleSettingsSchema.For<CanvasSettings>(ModuleIds.Canvas)
                 .Section("Look")
                 .Style(s => s.Style, (s, v) => s.Style = v, Relaunch)
+                .Background()
                 .Section("What to show")
                 .Toggle("ShowHost", "Computer name", s => s.ShowHost, (s, v) => s.ShowHost = v, Relaunch)
                 .Toggle("ShowCpu", "CPU", s => s.ShowCpu, (s, v) => s.ShowCpu = v, Relaunch)

@@ -3,7 +3,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using FluentAssertions;
-using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Runtime;
@@ -26,11 +25,7 @@ namespace MosaicShell.Host.Tests
 
         private static TileOverlayWindow Open(HostServices? services = null)
         {
-            _ = ModuleCatalog.TryGet(ModuleIds.Pulse, out ModuleInfo? info);
-            services ??= HostServicesFakes.Create();
-            TileOverlayWindow window = new(info!, Tiles.Surfaces.TileSurfaceFactory.Create(info!, services), NullHostUiBridge.Instance);
-            window.Show();
-            return window;
+            return WidgetWindows.Open(ModuleIds.Pulse, services: services);
         }
 
         [AvaloniaFact]
