@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    A build that names no runtime copies the native libraries of every platform its packages support (about 550 MB per
+    project, a third of it Skia's debug symbols), and then loads one of them. Keep this machine's. Publishing with -r copies
+    only that runtime's already, so releases are the same either way.
+  -->
+  <Target Name="KeepNativeLibrariesOfThisMachine" AfterTargets="ResolvePackageAssets" Condition="'$(RuntimeIdentifier)' == ''">
+    <ItemGroup>
+      <_OtherPlatformLibrary Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(RuntimeTargetsCopyLocalItems.AssetType)' == 'native' and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != '$(NETCoreSdkPortableRuntimeIdentifier)' and '%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' != 'osx'" />
+      <_OtherPlatformLibrary Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)' == 'osx' and !$([MSBuild]::IsOSPlatform('OSX'))" />
+      <_OtherPlatformLibrary Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(RuntimeTargetsCopyLocalItems.AssetType)' == 'native' and '%(Extension)' == '.pdb'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(_OtherPlatformLibrary)" />
+    </ItemGroup>
+  </Target>
+</Project>
