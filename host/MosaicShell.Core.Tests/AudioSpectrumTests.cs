@@ -114,6 +114,23 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public void Bars_come_to_rest_soon_after_the_sound_stops()
+        {
+            PulseLevels levels = new(Bands);
+            AudioSpectrum silence = new();
+            silence.Analyze(new float[AudioSpectrum.Size]);
+            PulseSettings settings = Raw(fallMs: 100);
+
+            levels.Update(Tone(1000), Rate, settings, 33);
+            for (int elapsed = 0; elapsed < 1000; elapsed += 33)
+            {
+                levels.Update(silence, Rate, settings, 33);
+            }
+
+            _ = levels.Values.Should().OnlyContain(l => l == 0, "the widget draws for as long as a bar is above zero");
+        }
+
+        [Fact]
         public void Smoothing_spreads_a_bar_over_its_neighbours()
         {
             List<double> sharp = LevelsOf(Tone(1000), Raw());
