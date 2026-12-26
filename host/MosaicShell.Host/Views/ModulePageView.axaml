@@ -266,7 +266,8 @@
       <tessera:TesseraStylePreview DataContext="{Binding Hub}" x:DataType="vm:MainViewModel"
                                    Height="104" MinHeight="0" Padding="8,6" HorizontalAlignment="Stretch"
                                    IsVisible="{Binding TesseraConfigPreviewReady}"
-                                   StyleId="{Binding ModuleStyle}"
+                                   StyleId="{Binding TesseraPreviewLayout}"
+                                   Revision="{Binding TesseraPreviewRevision}"
                                    ShowMediaStrip="{Binding TesseraMediaStrip}"
                                    AccentColor="{Binding TesseraAccentHex}"
                                    SystemAccent="{Binding SystemAccent}" />

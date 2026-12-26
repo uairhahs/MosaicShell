@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Material.Icons.Avalonia;
 using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Host.Tiles.Tessera
@@ -19,14 +20,14 @@ namespace MosaicShell.Host.Tiles.Tessera
                 vm,
                 buildVolume: MeterVolumeCore,
                 buildMedia: v => TesseraMediaPanel.Create(v, TesseraMediaMode.MeterCard),
-                wrapVolume: MeterVolumeWrap,
+                wrapVolume: p => MeterVolumeWrap(p, vm.StyleId),
                 wrapMedia: static p => p);
             if (stacked is not null)
             {
                 return stacked;
             }
 
-            Control volPill = MeterVolumeWrap(MeterVolumeCore(vm));
+            Control volPill = MeterVolumeWrap(MeterVolumeCore(vm), vm.StyleId);
             return !vm.ShowMediaStrip
                 ? volPill
                 : new StackPanel
@@ -45,21 +46,12 @@ namespace MosaicShell.Host.Tiles.Tessera
 
         private static Control MeterVolumeCore(TesseraFlyoutViewModel vm)
         {
-            const double w = TesseraStackedPlacementSpec.MeterVolumeWidthDip;
-            const double h = TesseraStackedPlacementSpec.MeterVolumeHeightDip;
-            const double r = 14;
+            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(vm.StyleId);
+            (double w, double h, double r) = (profile.VolumeWidthDip, profile.VolumeHeightDip, profile.VolumeCornerRadiusDip);
+            bool tile = w >= h;
+            bool narrow = w < 40;
 
-            TextBlock percent = new()
-            {
-                Text = vm.PrimaryPercent,
-                FontSize = 11,
-                FontWeight = FontWeight.SemiBold,
-                Foreground = TesseraPalette.FontBrush,
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 8),
-                Name = "TesseraPercent"
-            };
+            TextBlock percent = VolumePercentLabel(vm, tile ? 22 : narrow ? 11 : 13);
 
             bool stackedNativeTranslucency = TesseraStackedBuildContext.IsActive && TesseraGlass.UseNativeTranslucencyChrome;
 
@@ -84,15 +76,24 @@ namespace MosaicShell.Host.Tiles.Tessera
             };
             track.ValueChanged += (_, v) => vm.ApplyPrimary(v);
 
-            TesseraLiveAmbient.RegisterVolume(track, percent, null);
+            MaterialIcon? glyph = narrow ? null : TesseraVolumeGlyph.Create(vm, tile ? 32 : 20) as MaterialIcon;
+            TesseraLiveAmbient.RegisterVolume(track, percent, glyph);
 
             StackPanel overlay = new()
             {
-                VerticalAlignment = VerticalAlignment.Bottom,
+                VerticalAlignment = tile ? VerticalAlignment.Center : VerticalAlignment.Bottom,
                 HorizontalAlignment = HorizontalAlignment.Center,
+                Spacing = tile ? 6 : 4,
+                Margin = new Thickness(0, 0, 0, tile ? 0 : narrow ? 8 : 14),
                 IsHitTestVisible = false,
-                Children = { percent }
             };
+            if (glyph is not null)
+            {
+                glyph.HorizontalAlignment = HorizontalAlignment.Center;
+                overlay.Children.Add(glyph);
+            }
+
+            overlay.Children.Add(percent);
             Grid inner = new()
             {
                 Width = w,
@@ -104,11 +105,10 @@ namespace MosaicShell.Host.Tiles.Tessera
             return inner;
         }
 
-        private static Control MeterVolumeWrap(Control inner)
+        private static Control MeterVolumeWrap(Control inner, string styleId)
         {
-            const double w = TesseraStackedPlacementSpec.MeterVolumeWidthDip;
-            const double h = TesseraStackedPlacementSpec.MeterVolumeHeightDip;
-            const double r = 14;
+            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId);
+            (double w, double h, double r) = (profile.VolumeWidthDip, profile.VolumeHeightDip, profile.VolumeCornerRadiusDip);
 
             return TesseraStackedBuildContext.IsActive && TesseraGlass.UseNativeTranslucencyChrome
                 ? TesseraGlassFinish.Over(
@@ -116,12 +116,12 @@ namespace MosaicShell.Host.Tiles.Tessera
                     {
                         Width = w,
                         Height = h,
-                        CornerRadius = new CornerRadius(TesseraStackedPlacementSpec.MeterVolumeCornerRadiusDip),
+                        CornerRadius = new CornerRadius(r),
                         Background = Brushes.Transparent,
                         ClipToBounds = true,
                         Child = inner
                     },
-                    TesseraStackedPlacementSpec.MeterVolumeCornerRadiusDip)
+                    r)
                 : TesseraGlass.SuppressInnerSkiaGlass
                 ? TesseraChrome.SolidPill(inner, TesseraChrome.TileFace, r, w, h)
                 : TesseraChrome.Glass(inner, r, w: w, h: h);

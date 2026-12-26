@@ -81,7 +81,7 @@ namespace MosaicShell.Core.Modules.Tessera
             return signedRestDip > 1 ? signedRestDip : liveBoundsDip > 1 ? liveBoundsDip : Math.Max(0, signedRestDip);
         }
 
-        /// <summary>Only Windows11 needs a dedicated StrokeB region, owned by the profile (ADR-0001).</summary>
+        /// <summary>Only Fluent as one card with the volume above needs a dedicated StrokeB region, owned by the profile (ADR-0001).</summary>
         public static bool StyleNeedsStrokeBRegion(string? styleId, bool musicVisible)
         {
             return musicVisible && TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId).NeedsStrokeBRegion;
@@ -89,7 +89,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// A style needs an animated HWND reveal region exactly when it has phase-2 targets and
-        /// those targets clip real chrome. Square animates labels in place, so it needs none.
+        /// those targets clip real chrome.
         /// Derived, not hand-listed (ADR-0001); pinned by
         /// <c>TesseraFlyoutStyleProfileConsistencyTests.Reveal_region_need_follows_phase2_support</c>.
         /// </summary>
@@ -100,10 +100,8 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             return StyleNeedsStrokeBRegion(styleId, musicVisible)
                 || (musicVisible && (stackedRole != TesseraStackedPanelRole.Volume
-                    || TesseraFlyoutTweenTargetCatalog.HasChannel(styleId, TesseraTweenChannel.VolumeFillOpacity)
-                    || TesseraFlyoutTweenTargetCatalog.StylePhase2WithoutMediaStrip(styleId))
-                    && TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(styleId)
-                    && !TesseraFlyoutTweenTargetCatalog.StylePhase2WithoutMediaStrip(styleId));
+                    || TesseraFlyoutTweenTargetCatalog.HasChannel(styleId, TesseraTweenChannel.VolumeFillOpacity))
+                    && TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(styleId));
         }
 
         /// <summary>
@@ -139,17 +137,19 @@ namespace MosaicShell.Core.Modules.Tessera
         }
 
         public static double ResolveRegionHeightDip(
+            string? styleId,
             double progress,
             bool phase2Engaged,
             bool musicVisible)
         {
-            double volume = TesseraStackedPlacementSpec.Win11VolumeHeightDip;
-            double media = TesseraStackedPlacementSpec.Win11MediaHeightDip;
+            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId);
+            double volume = profile.VolumeHeightDip;
+            double media = profile.MediaHeightDip;
             return !musicVisible
                 ? volume
                 : !phase2Engaged
                 ? volume
-                : TesseraFlyoutAnimatedTargetSpec.ResolveWin11BorderHeightDip(
+                : TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopBorderHeightDip(
                 volume, media, progress, musicVisible);
         }
 
@@ -171,19 +171,19 @@ namespace MosaicShell.Core.Modules.Tessera
             // identity here via a second normalize-and-compare chain.
             switch (TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId).RevealKind)
             {
-                case TesseraFlyoutRevealKind.Windows11:
-                    return ResolveWin11Region(stackedRole, p, phase2Engaged, musicVisible, restW);
+                case TesseraFlyoutRevealKind.FluentTop:
+                    return ResolveFluentTopRegion(styleId, stackedRole, p, phase2Engaged, musicVisible, restW);
 
                 case TesseraFlyoutRevealKind.Fluent:
                     return ResolveFluentRegion(stackedRole, p, musicVisible, restW, restH);
 
-                case TesseraFlyoutRevealKind.ModernFlyouts:
+                case TesseraFlyoutRevealKind.FluentTopSplit:
                     return ResolveClipHeightRegion(
                         stackedRole,
-                        TesseraFlyoutAnimatedTargetSpec.ResolveModernMediaClipHeightDip(
-                            TesseraStackedPlacementSpec.ModernFlyoutsMediaHeightDip, p, musicVisible),
+                        TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(
+                            TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId).MediaHeightDip, p, musicVisible),
                         restW,
-                        TesseraStackedPlacementSpec.ModernFlyoutsVolumeHeightDip);
+                        TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId).VolumeHeightDip);
 
                 case TesseraFlyoutRevealKind.CoreUi:
                     if (stackedRole == TesseraStackedPanelRole.Media)
@@ -332,15 +332,17 @@ namespace MosaicShell.Core.Modules.Tessera
             return new RevealRegionDip(w, h);
         }
 
-        private static RevealRegionDip ResolveWin11Region(
+        private static RevealRegionDip ResolveFluentTopRegion(
+            string? styleId,
             TesseraStackedPanelRole? role,
             double progress,
             bool phase2Engaged,
             bool musicVisible,
             double restWidthDip)
         {
-            double volume = TesseraStackedPlacementSpec.Win11VolumeHeightDip;
-            double media = TesseraStackedPlacementSpec.Win11MediaHeightDip;
+            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId);
+            double volume = profile.VolumeHeightDip;
+            double media = profile.MediaHeightDip;
             if (role == TesseraStackedPanelRole.Volume)
             {
                 return new RevealRegionDip(restWidthDip, volume);
@@ -348,12 +350,12 @@ namespace MosaicShell.Core.Modules.Tessera
 
             if (role == TesseraStackedPanelRole.Media)
             {
-                double h = TesseraFlyoutAnimatedTargetSpec.ResolveWin11MediaClipHeightDip(
+                double h = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(
                     media, progress, musicVisible);
                 return VerticalMediaRegion(restWidthDip, h);
             }
 
-            double shellH = ResolveRegionHeightDip(progress, phase2Engaged, musicVisible);
+            double shellH = ResolveRegionHeightDip(styleId, progress, phase2Engaged, musicVisible);
             return new RevealRegionDip(restWidthDip, shellH);
         }
 

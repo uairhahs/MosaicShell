@@ -12,7 +12,7 @@ namespace MosaicShell.Core.Modules.Tessera
         HorizontalMediaFirst,
         VerticalVolumeFirst,
         VerticalMediaFirst,
-        VerticalWin11,
+        VerticalJoined,
         HorizontalRadial,
         PlainTextColumn,
     }
@@ -51,17 +51,17 @@ namespace MosaicShell.Core.Modules.Tessera
             return id switch
             {
                 StyleIds.Fluent => FluentPlacements(),
-                StyleIds.Meter => MeterPlacements(),
-                StyleIds.Windows11 => Win11Placements(),
+                StyleIds.FluentSplit => FluentSplitPlacements(),
+                StyleIds.Meter or StyleIds.MeterWide or StyleIds.MeterSquare or StyleIds.MeterCircle => MeterPlacements(id),
+                StyleIds.FluentTop or StyleIds.FluentTopShort => FluentTopPlacements(id),
                 StyleIds.Radial => RadialPlacements(),
                 StyleIds.PlainText => PlainTextPlacements(),
                 StyleIds.Gnome => GnomePlacements(),
-                StyleIds.Compact => CompactPlacements(),
-                StyleIds.ModernFlyouts => ModernFlyoutsPlacements(),
+                StyleIds.FluentTopSplit or StyleIds.FluentTopSplitShort => VerticalVolumeFirstPlacements(id),
 
                 // Unlisted styles never reach here through the live H3 path (SupportsStackedNativeTranslucency
-                // gates it); this mirrors Compact's shape so an unexpected id still has a sane estimate.
-                _ => VerticalVolumeFirstPlacements(StyleIds.Compact),
+                // gates it); an unexpected id still gets a sane estimate.
+                _ => VerticalVolumeFirstPlacements(StyleIds.FluentTopSplit),
             };
         }
 
@@ -86,7 +86,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// HWND client floor is the placement estimate; never shrink below unconstrained measure
-        /// (MaxWidth/MaxHeight locks to undersized estimates clipped Compact/Gnome/Modern/Meter).
+        /// (MaxWidth/MaxHeight locks to undersized estimates clipped Gnome/Fluent/Meter).
         /// </summary>
         public static (double WidthDip, double HeightDip) ResolveStackedClientSize(
             double placementWidthDip,
@@ -148,16 +148,17 @@ namespace MosaicShell.Core.Modules.Tessera
             double mediaHeightDip)
         {
             string id = StyleIds.Normalize(styleId ?? StyleIds.Meter);
-            if (id == StyleIds.Meter)
+            if (ResolveLayoutKind(id) == TesseraStackedLayoutKind.HorizontalMediaFirst)
             {
                 double mediaH = SanitizeStackedPanelMeasure(
                     TesseraStackedPlacementSpec.MeterMediaHeightDip,
                     mediaHeightDip);
                 return MeterPlacements(
+                    id,
                     mediaH > 0 ? mediaH : TesseraStackedPlacementSpec.MeterMediaHeightDip);
             }
 
-            return id is StyleIds.Gnome or StyleIds.Compact or StyleIds.ModernFlyouts
+            return id is StyleIds.Gnome or StyleIds.FluentSplit or StyleIds.FluentTopSplit or StyleIds.FluentTopSplitShort
                 ? EstimatePlacements(styleId)
                 : ComputePlacementsFromMeasured(
 
@@ -195,21 +196,21 @@ namespace MosaicShell.Core.Modules.Tessera
                     StyleIds.Normalize(styleId ?? StyleIds.Meter) == StyleIds.Meter
                         ? HorizontalRowTop(
                             (TesseraStackedPanelRole.Media, 0, mediaW, mediaH),
-                            (TesseraStackedPanelRole.Volume, mediaW + TesseraStackedPlacementSpec.MeterGapDip, volW, volH))
+                            (TesseraStackedPanelRole.Volume, mediaW + TesseraStackedPlacementSpec.SplitGapDip, volW, volH))
                         : HorizontalRow(
                             (TesseraStackedPanelRole.Media, 0, mediaW, mediaH),
-                            (TesseraStackedPanelRole.Volume, mediaW + TesseraStackedPlacementSpec.MeterGapDip, volW, volH)),
+                            (TesseraStackedPanelRole.Volume, mediaW + TesseraStackedPlacementSpec.SplitGapDip, volW, volH)),
                 TesseraStackedLayoutKind.VerticalMediaFirst =>
                     VerticalColumn(
                         (TesseraStackedPanelRole.Media, mediaW, mediaH),
                         (TesseraStackedPanelRole.Volume, volW, volH),
                         TesseraStackedPlacementSpec.GnomeGapDip,
                         centerHorizontally: true),
-                TesseraStackedLayoutKind.VerticalWin11 =>
+                TesseraStackedLayoutKind.VerticalJoined =>
                     VerticalColumn(
                         (TesseraStackedPanelRole.Volume, volW, volH),
                         (TesseraStackedPanelRole.Media, mediaW, mediaH),
-                        TesseraStackedPlacementSpec.Win11GapDip,
+                        TesseraStackedPlacementSpec.FluentTopGapDip,
                         centerHorizontally: false),
                 TesseraStackedLayoutKind.HorizontalRadial =>
                     RadialRow(volW, volH, mediaW, mediaH),
@@ -236,7 +237,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// Gap used by the <see cref="TesseraStackedLayoutKind.VerticalVolumeFirst"/> arm only
-        /// (Compact, ModernFlyouts, and the shared default). Other layout kinds (Win11, Gnome,
+        /// (Fluent as two cards, and the shared default). Other layout kinds (Fluent as one card, Gnome,
         /// PlainText, Meter) keep their own dedicated gap constants below, owned by the profile
         /// (ADR-0001), not restated as a second switch.
         /// </summary>
@@ -330,11 +331,19 @@ namespace MosaicShell.Core.Modules.Tessera
             ];
         }
 
-        private static IReadOnlyList<TesseraStackedPanelPlacement> MeterPlacements(
-            double measuredMediaHeightDip = 0)
-
+        private static IReadOnlyList<TesseraStackedPanelPlacement> FluentSplitPlacements()
         {
-            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(StyleIds.Meter);
+            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(StyleIds.FluentSplit);
+            return HorizontalRow(
+                (TesseraStackedPanelRole.Volume, 0, profile.VolumeWidthDip, profile.VolumeHeightDip),
+                (TesseraStackedPanelRole.Media, profile.VolumeWidthDip + profile.StackedGapDip, profile.MediaWidthDip, profile.MediaHeightDip));
+        }
+
+        private static IReadOnlyList<TesseraStackedPanelPlacement> MeterPlacements(
+            string styleId,
+            double measuredMediaHeightDip = 0)
+        {
+            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId);
             double mediaW = profile.MediaWidthDip;
 
             // Width stays on the signed reference (transient measure parked the pill under media).
@@ -344,7 +353,7 @@ namespace MosaicShell.Core.Modules.Tessera
                 Math.Max(0, measuredMediaHeightDip));
             double volW = profile.VolumeWidthDip;
             double volH = profile.VolumeHeightDip;
-            double volX = mediaW + TesseraStackedPlacementSpec.MeterGapDip;
+            double volX = mediaW + TesseraStackedPlacementSpec.SplitGapDip;
             double volY = VerticalCenterOffset(volH, mediaH);
             return
             [
@@ -353,9 +362,9 @@ namespace MosaicShell.Core.Modules.Tessera
             ];
         }
 
-        private static IReadOnlyList<TesseraStackedPanelPlacement> Win11Placements()
+        private static IReadOnlyList<TesseraStackedPanelPlacement> FluentTopPlacements(string styleId)
         {
-            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(StyleIds.Windows11);
+            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId);
             double w = profile.VolumeWidthDip;
             double volH = profile.VolumeHeightDip;
             double mediaH = profile.MediaHeightDip;
@@ -405,16 +414,6 @@ namespace MosaicShell.Core.Modules.Tessera
                 (TesseraStackedPanelRole.Volume, profile.VolumeWidthDip, profile.VolumeHeightDip),
                 TesseraStackedPlacementSpec.GnomeGapDip,
                 centerHorizontally: true);
-        }
-
-        private static IReadOnlyList<TesseraStackedPanelPlacement> CompactPlacements()
-        {
-            return VerticalVolumeFirstPlacements(StyleIds.Compact);
-        }
-
-        private static IReadOnlyList<TesseraStackedPanelPlacement> ModernFlyoutsPlacements()
-        {
-            return VerticalVolumeFirstPlacements(StyleIds.ModernFlyouts);
         }
 
         private static IReadOnlyList<TesseraStackedPanelPlacement> VerticalVolumeFirstPlacements(string? styleId)

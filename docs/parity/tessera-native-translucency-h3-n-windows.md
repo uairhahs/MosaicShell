@@ -23,7 +23,7 @@ New installs start with Native Translucency; frost is the fallback where the sys
 
 ### Phase 1: volume+media strip (priority)
 
-**Styles:** Fluent, Windows11, Meter, Radial, Square, Compact, ModernFlyouts, Gnome (any layout using `ShowMediaStrip` + horizontal stack).
+**Styles (names of that time; Windows11, Square, Compact and ModernFlyouts are now settings of Fluent and Meter):** Fluent, Windows11, Meter, Radial, Square, Compact, ModernFlyouts, Gnome (any layout using `ShowMediaStrip` + horizontal stack).
 
 **Panels:** `Volume` + `Media` (two HWNDs).
 

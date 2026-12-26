@@ -6,29 +6,28 @@ namespace MosaicShell.Core.Tests
 {
     /// <summary>
     /// ADR-0001 enforcement. Per-style facts have one owner; these assert the derived answers
-    /// agree for every style in the catalog, so two tables cannot drift apart silently.
+    /// agree for every layout, so two tables cannot drift apart silently.
     /// Add an invariant here whenever a per-style dispatch point is folded into the profile.
     /// </summary>
     public class TesseraFlyoutStyleProfileConsistencyTests
     {
         public static TheoryData<string> TesseraStyleIds()
         {
-            TheoryData<string> data = [.. StyleCatalog.IdsFor("Tessera")];
+            TheoryData<string> data = [.. TesseraLayoutIds.All];
 
             return data;
         }
 
         /// <summary>
         /// A style needs an animated HWND reveal region exactly when it has phase-2 targets and
-        /// those targets clip real chrome. Square animates labels only, so it has no region.
+        /// those targets clip real chrome.
         /// Guards the former hand-maintained nine-style equality chain.
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]
         public void Reveal_region_need_follows_phase2_support(string styleId)
         {
-            bool expected = TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(styleId)
-                           && !TesseraFlyoutTweenTargetCatalog.StylePhase2WithoutMediaStrip(styleId);
+            bool expected = TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(styleId);
 
             _ = TesseraFlyoutHwndRegionSpec.StyleNeedsRevealRegion(styleId, musicVisible: true, stackedRole: null)
                 .Should().Be(expected);
@@ -61,8 +60,6 @@ namespace MosaicShell.Core.Tests
 
         /// <summary>
         /// A style advertises volume media chrome exactly when it animates a media meter.
-        /// Square runs Animated fonts on the volume card with no media strip, and Radial has no
-        /// phase-2 targets at all, so neither may claim it.
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]
@@ -76,10 +73,8 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Styles_without_a_media_strip_do_not_request_media_chrome()
+        public void Styles_with_a_player_request_media_chrome()
         {
-            _ = TesseraFlyoutTweenTargetCatalog.StyleRequestsVolumeMediaChrome(StyleIds.Square)
-                .Should().BeFalse();
             _ = TesseraFlyoutTweenTargetCatalog.StyleRequestsVolumeMediaChrome(StyleIds.MaterialYou)
                 .Should().BeTrue();
             // Radial's side media panel is tween-addressable, so it does present media chrome.
@@ -132,14 +127,15 @@ namespace MosaicShell.Core.Tests
         }
 
         /// <summary>
-        /// Styles Square, CoreUI, and MaterialYou never participate in H3 stacked placement
+        /// Styles CoreUI and MaterialYou never participate in H3 stacked placement
         /// (<c>ResolveLayoutKind</c> and <c>EstimatePlacements</c> both fall through to their
-        /// shared default arm for these three), so the rest-size invariant below does not apply
+        /// shared default arm for these two), so the rest-size invariant below does not apply
         /// to them: their profile sizes serve reveal binders, not a stacked-cluster estimate.
         /// </summary>
         private static readonly HashSet<string> StylesWithoutStackedPlacement =
         [
-with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.CoreUI, StyleIds.MaterialYou,
+            with(StringComparer.OrdinalIgnoreCase),
+            StyleIds.CoreUI, StyleIds.MaterialYou,
         ];
 
         /// <summary>
@@ -201,17 +197,6 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.Co
                 .Should().Be(StyleIds.Normalize(styleId).Equals(StyleIds.CoreUI, StringComparison.OrdinalIgnoreCase));
         }
 
-        /// <summary>
-        /// The profile owns which styles animate phase 2 without a media strip.
-        /// </summary>
-        [Theory]
-        [MemberData(nameof(TesseraStyleIds))]
-        public void Phase2_without_media_strip_matches_profile(string styleId)
-        {
-            _ = TesseraFlyoutTweenTargetCatalog.StylePhase2WithoutMediaStrip(styleId)
-                .Should().Be(TesseraFlyoutTweenTargetCatalog.ResolveProfile(styleId).PhaseTwoWithoutMediaStrip);
-        }
-
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]
         public void Phase2_uses_in_layout_media_matches_profile(string styleId)
@@ -232,7 +217,7 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.Co
         }
 
         /// <summary>
-        /// Only Windows11 needs a dedicated StrokeB HWND region.
+        /// Only Fluent as one card with the volume above needs a dedicated StrokeB HWND region.
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]

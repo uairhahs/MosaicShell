@@ -42,7 +42,7 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData("Tessera", /*lang=json,strict*/ """{"Style":"Pixel"}""", "MaterialYou")]
-        [InlineData("Tessera", /*lang=json,strict*/ """{"Style":"Win11"}""", "Windows11")]
+        [InlineData("Tessera", /*lang=json,strict*/ """{"Style":"Win11"}""", "Fluent")]
         [InlineData("Chrono", /*lang=json,strict*/ """{"Style":"Center","ShowSeconds":true}""", "Square")]
         [InlineData("Phono", /*lang=json,strict*/ """{"Style":"Simple","ShowArtist":true}""", "Compact")]
         [InlineData("Inlay", /*lang=json,strict*/ """{"Style":"Win11"}""", "Windows11")]

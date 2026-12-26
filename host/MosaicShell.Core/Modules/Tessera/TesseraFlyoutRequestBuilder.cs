@@ -3,7 +3,6 @@ using MosaicShell.Core.Capabilities.Platform;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
-using MosaicShell.Core.Styles;
 
 namespace MosaicShell.Core.Modules.Tessera
 {
@@ -23,7 +22,7 @@ namespace MosaicShell.Core.Modules.Tessera
             return new FlyoutRequest(
                 ModuleId,
                 kind,
-                StyleIds.Normalize(settings.Style),
+                TesseraLook.LayoutFor(settings),
                 settings.Position,
                 settings.AutoDismissMs,
                 payload,
@@ -76,7 +75,7 @@ namespace MosaicShell.Core.Modules.Tessera
             p["showMediaStrip"] = FlyoutKinds.Is(kind, FlyoutKinds.Media)
                                   || (!TesseraStatusFlyoutPolicy.IsStatusKind(kind)
                                       && settings.ShowMediaStripOnVolume
-                                      && TesseraFlyoutTweenTargetCatalog.StyleRequestsVolumeMediaChrome(settings.Style))
+                                      && TesseraFlyoutTweenTargetCatalog.StyleRequestsVolumeMediaChrome(TesseraLook.LayoutFor(settings)))
                 ? "1"
                 : "0";
             // The desktop's transparency switch outranks the choice: off, Frosted and Native draw as Solid, as the

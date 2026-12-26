@@ -25,8 +25,6 @@ namespace MosaicShell.Host.Tiles.Tessera
     {
         // Catppuccin Mocha crust #11111b, translucent (ClipToBounds off on stroke shell so outline reaches corners)
         public static IBrush DarkSolid => new SolidColorBrush(TesseraPalette.PrimarySolid);
-        public static IBrush ArtDim => new SolidColorBrush(Color.FromArgb(
-            (byte)Math.Clamp(TesseraPalette.ShellAlpha - 20, 80, 200), 0x11, 0x11, 0x1b));
         public static IBrush TileFace => new SolidColorBrush(Color.FromArgb(
             (byte)Math.Clamp(TesseraPalette.ShellAlpha + 10, 100, 230), 0x11, 0x11, 0x1b));
         public static IBrush TileFaceHi => new SolidColorBrush(Color.FromArgb(
@@ -116,47 +114,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             return Shell(child, radius, TesseraShellOptions.Tinted, background, pad, w);
         }
 
-        /// <summary>CoreUI grid cell, glass tinted tile matching the style reference.</summary>
-        public static Control CoreUiTile(
-            Control child,
-            double? w = null,
-            double? h = null,
-            Thickness? pad = null)
-        {
-            Control tile = Shell(
-                child,
-                8,
-                TesseraShellOptions.Tinted,
-                TesseraStylePalette.CoreUi.TileBrush,
-                pad,
-                w,
-                h);
-            if (w is null)
-            {
-                tile.HorizontalAlignment = HorizontalAlignment.Stretch;
-            }
-
-            return tile;
-        }
-
-        /// <summary>Frosted wash: translucent shell + soft art under solid tint (no native translucency).</summary>
-        public static Control WithArtWash(Control foreground, byte[]? png, double radius, Thickness pad, double? maxWidth = null, double? maxHeight = null)
-        {
-            Grid root = new();
-            Border wash = new()
-            {
-                Name = "TesseraMediaWash",
-                Background = Brushes.Transparent,
-                IsHitTestVisible = false,
-                Opacity = 0.55
-            };
-            TesseraMediaPanel.ApplyArtToBorder(wash, png, fillHost: true);
-            root.Children.Add(wash);
-            root.Children.Add(new Border { Background = ArtDim, IsHitTestVisible = false });
-            root.Children.Add(new Border { Padding = pad, Child = foreground });
-            return TesseraGlassPanel.Wrap(root, radius, maxWidth: maxWidth, maxHeight: maxHeight, tint: TesseraPalette.Primary);
-        }
-
         /// <summary>A media position or length as m:ss, or h:mm:ss from an hour on.</summary>
         public static string FormatTime(double seconds)
         {
@@ -167,23 +124,6 @@ namespace MosaicShell.Host.Tiles.Tessera
 
             TimeSpan t = TimeSpan.FromSeconds(seconds);
             return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
-        }
-
-        public static string SlashFill(double value, int segments = 20)
-        {
-            int n = Math.Clamp((int)Math.Round(Math.Clamp(value, 0, 1) * segments), 0, segments);
-            return new string('/', n) + new string('·', segments - n);
-        }
-
-        public static TextBlock Mono(string text, double size, bool muted = false)
-        {
-            return new()
-            {
-                Text = text,
-                FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
-                FontSize = size,
-                Foreground = muted ? TesseraPalette.FontMutedBrush : TesseraPalette.FontBrush
-            };
         }
 
         public static TextBlock Label(string text, double size, FontWeight weight = FontWeight.Normal, bool muted = false)
@@ -330,54 +270,57 @@ namespace MosaicShell.Host.Tiles.Tessera
         }
     }
 
-    /// <summary>Circular volume ring (Smouti / ref12).</summary>
-    internal static class TesseraVolumeLabel
-    {
-        public static string Volume(bool muted, int pct, bool plainextSpeakers)
-        {
-            return muted ? "Mute" : plainextSpeakers ? $"Speakers: {pct}%" : $"{pct}%";
-        }
-
-        public static string Brightness(int pct, bool plainext)
-        {
-            return plainext ? $"Brightness: {pct}%" : $"{pct}%";
-        }
-    }
-
+    /// <summary>The volume as a ring around the playing track's cover, with the level in the middle.</summary>
     public sealed partial class TesseraRingVolume : Panel
     {
         public static readonly StyledProperty<double> ValueProperty =
             AvaloniaProperty.Register<TesseraRingVolume, double>(nameof(Value), 0.5);
 
-        private readonly Border _glass = new() { IsHitTestVisible = false, IsVisible = false };
-        private readonly Arc _glow = new() { IsHitTestVisible = false, IsVisible = false };
-        private readonly Arc _back = new() { StrokeThickness = 8, Stroke = TesseraPalette.TrackBackBrush, IsHitTestVisible = false };
-        private readonly Arc _fill = new() { StrokeThickness = 8, Stroke = TesseraPalette.AccentBrush, IsHitTestVisible = false };
+        private const double Stroke = 10;
+        private const double CoverGap = 7;
+
+        private readonly double _size;
+        private readonly Avalonia.Controls.Shapes.Ellipse _dim = new() { Fill = new SolidColorBrush(Color.FromArgb(120, 0, 0, 0)), IsHitTestVisible = false };
+        private readonly Arc _halo = new() { IsHitTestVisible = false, StartAngle = -90, StrokeThickness = Stroke + 8 };
+        private readonly Arc _back = new() { IsHitTestVisible = false, StartAngle = -90, SweepAngle = 360, StrokeThickness = Stroke, Stroke = TesseraPalette.TrackBackBrush };
+        private readonly Arc _fill = new() { IsHitTestVisible = false, StartAngle = -90, StrokeThickness = Stroke };
         private bool _dragging;
         private bool _suppress;
-        private bool _hovered;
         private DateTime _userUntil = DateTime.MinValue;
 
-        public TesseraRingVolume()
+        public TesseraRingVolume(double size)
         {
-            Width = 64;
-            Height = 64;
-            MinWidth = 64;
-            MinHeight = 64;
-            MaxWidth = 64;
-            MaxHeight = 64;
-            HorizontalAlignment = HorizontalAlignment.Left;
-            VerticalAlignment = VerticalAlignment.Top;
-            Children.Add(_glass);
-            Children.Add(_glow);
-            Children.Add(_back);
-            Children.Add(_fill);
-            Children.Add(PercentLabel);
-            PointerEntered += (_, _) => { _hovered = true; SyncChrome(); };
-            PointerExited += (_, _) => { _hovered = false; SyncChrome(); };
-            PointerPressed += (_, e) => { _dragging = true; Mark(); e.Pointer.Capture(this); Apply(e.GetPosition(this)); SyncChrome(); e.Handled = true; };
-            PointerMoved += (_, e) => { if (!_dragging) { return; } Mark(); Apply(e.GetPosition(this)); SyncChrome(); e.Handled = true; };
-            PointerReleased += (_, e) => { _dragging = false; Mark(); SyncChrome(); e.Pointer.Capture(null); };
+            _size = size;
+            Width = size;
+            Height = size;
+            Background = Brushes.Transparent;
+            double cover = size - ((Stroke + CoverGap) * 2);
+            Cover = new Border
+            {
+                Name = "TesseraMediaArt",
+                Width = cover,
+                Height = cover,
+                CornerRadius = new CornerRadius(cover / 2),
+                ClipToBounds = true,
+                Background = TesseraChrome.TileFace,
+                IsHitTestVisible = false,
+            };
+            Color accent = TesseraPalette.Accent;
+            _fill.Stroke = new ConicGradientBrush
+            {
+                Angle = 0,
+                GradientStops =
+                [
+                    new GradientStop(accent, 0),
+                    new GradientStop(TesseraPalette.LightenAccent(0.45), 0.92),
+                    new GradientStop(accent, 1),
+                ],
+            };
+            _halo.Stroke = new SolidColorBrush(Color.FromArgb(36, accent.R, accent.G, accent.B));
+            Children.AddRange([Cover, _dim, _halo, _back, _fill, PercentLabel]);
+            PointerPressed += (_, e) => { _dragging = true; Mark(); e.Pointer.Capture(this); Apply(e.GetPosition(this)); e.Handled = true; };
+            PointerMoved += (_, e) => { if (!_dragging) { return; } Mark(); Apply(e.GetPosition(this)); e.Handled = true; };
+            PointerReleased += (_, e) => { _dragging = false; Mark(); e.Pointer.Capture(null); };
             PointerCaptureLost += (_, _) =>
             {
                 if (!_dragging)
@@ -386,14 +329,12 @@ namespace MosaicShell.Host.Tiles.Tessera
                 }
 
                 _dragging = false;
-                SyncChrome();
                 InvalidateArrange();
             };
             PointerWheelChanged += (_, e) =>
             {
                 Mark();
                 Value = VolumePercent.Step(Value, e.Delta.Y > 0 ? 2 : -2);
-                SyncChrome();
                 InvalidateArrange();
                 e.Handled = true;
             };
@@ -402,10 +343,7 @@ namespace MosaicShell.Host.Tiles.Tessera
 
         protected override Size MeasureOverride(Size availableSize)
         {
-            // Critical: default Panel measures to infinity and blows Smouti to full display height
-            double w = !double.IsNaN(Width) && Width > 0 ? Width : 64;
-            double h = !double.IsNaN(Height) && Height > 0 ? Height : 64;
-            return new Size(w, h);
+            return new Size(_size, _size);
         }
 
         public double Value
@@ -414,15 +352,8 @@ namespace MosaicShell.Host.Tiles.Tessera
             set => SetValue(ValueProperty, Math.Clamp(value, 0, 1));
         }
 
-        [GeneratedStyledProperty]
-        public partial IBrush? AccentBrushOverride { get; set; }
-
-        [GeneratedStyledProperty]
-        public partial IBrush? PercentBrushOverride { get; set; }
-
-        /// <summary>Hero ring: glass disc, glow bed, thick arc, Smouti centerpiece.</summary>
-        [GeneratedStyledProperty]
-        public partial bool Showcase { get; set; }
+        /// <summary>The playing track's cover; empty when nothing plays.</summary>
+        public Border Cover { get; }
 
         /// <summary>
         /// Fancy phase-2 entrance: scales the fill arc so it sweeps up from nothing to the live
@@ -435,9 +366,11 @@ namespace MosaicShell.Host.Tiles.Tessera
         public bool IsUserAdjusting => _dragging || DateTime.UtcNow < _userUntil;
         public TextBlock PercentLabel { get; } = new()
         {
-            FontSize = 16,
-            FontWeight = FontWeight.Bold,
+            FontSize = 26,
+            FontWeight = FontWeight.SemiBold,
             Foreground = TesseraPalette.FontBrush,
+            FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+            IsHitTestVisible = false,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Name = "TesseraPercent"
@@ -475,92 +408,30 @@ namespace MosaicShell.Host.Tiles.Tessera
                 return;
             }
 
-            if (change.Property == AccentBrushOverrideProperty || change.Property == PercentBrushOverrideProperty
-                || change.Property == ShowcaseProperty)
-            {
-                ClipToBounds = Showcase;
-                ApplyStyleBrushes();
-                SyncChrome();
-                InvalidateArrange();
-                return;
-            }
-
             if (change.Property == SweepFactorProperty)
             {
                 InvalidateArrange();
             }
         }
 
-        private void ApplyStyleBrushes()
-        {
-            IBrush accent = AccentBrushOverride ?? TesseraPalette.AccentBrush;
-            _fill.Stroke = accent;
-            PercentLabel.Foreground = PercentBrushOverride ?? TesseraPalette.FontBrush;
-        }
-
-        private void SyncChrome()
-        {
-            if (!Showcase)
-            {
-                _glass.IsVisible = false;
-                _glow.IsVisible = false;
-                PercentLabel.FontSize = 16;
-                return;
-            }
-
-            _glass.IsVisible = true;
-            _glow.IsVisible = true;
-            PercentLabel.FontSize = 22;
-
-            IBrush accent = AccentBrushOverride ?? TesseraPalette.AccentBrush;
-            Color accentColor = accent is SolidColorBrush scb ? scb.Color : Colors.Cyan;
-            bool lit = _hovered || _dragging || IsUserAdjusting;
-            _glass.Background = new SolidColorBrush(Color.FromArgb((byte)(lit ? 78 : 52), 255, 255, 255));
-            _glass.BorderBrush = new SolidColorBrush(Color.FromArgb(
-                (byte)(lit ? 110 : 70), accentColor.R, accentColor.G, accentColor.B));
-            _glass.BorderThickness = new Thickness(lit ? 2 : 1.5);
-            _glow.Stroke = new SolidColorBrush(Color.FromArgb(
-                (byte)(lit ? 55 : 32), accentColor.R, accentColor.G, accentColor.B));
-        }
-
         private void SyncLabel()
         {
-            ApplyStyleBrushes();
-            SyncChrome();
             PercentLabel.Text = $"{VolumePercent.ToPercent(Value)}%";
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            double s = Math.Min(finalSize.Width, finalSize.Height);
-            bool showcase = Showcase;
-            double stroke = showcase ? Math.Max(11, s * 0.105) : 8;
-            double pad = showcase ? s * 0.075 : 6.0;
-            Rect rect = new(pad, pad, s - (pad * 2), s - (pad * 2));
-
-            if (showcase)
-            {
-                _glass.CornerRadius = new CornerRadius(s / 2);
-                _glass.Arrange(new Rect(0, 0, s, s));
-                _glow.StrokeThickness = stroke + 4;
-                _glow.StartAngle = -90;
-                _glow.SweepAngle = 360;
-                _glow.Arrange(rect);
-                _back.Stroke = new SolidColorBrush(Color.FromArgb(72, 255, 255, 255));
-            }
-            else
-            {
-                _back.Stroke = TesseraPalette.TrackBackBrush;
-            }
-
-            _back.StrokeThickness = stroke;
-            _fill.StrokeThickness = stroke + (showcase && (_hovered || _dragging) ? 1.5 : 0);
-            _back.StartAngle = -90;
-            _back.SweepAngle = 360;
-            _back.Arrange(rect);
-            _fill.StartAngle = -90;
-            _fill.SweepAngle = 360 * Math.Clamp(Value, 0, 1) * Math.Clamp(SweepFactor, 0, 1);
-            _fill.Arrange(rect);
+            Rect ring = new(4, 4, _size - 8, _size - 8);
+            Rect cover = new Rect(0, 0, _size, _size).Deflate(Stroke + CoverGap);
+            double sweep = 360 * Math.Clamp(Value, 0, 1) * Math.Clamp(SweepFactor, 0, 1);
+            _halo.SweepAngle = sweep;
+            _fill.SweepAngle = sweep;
+            Cover.Arrange(cover);
+            _dim.Opacity = Cover.Child is null ? 0 : 1; // only there to keep the number readable on a picture
+            _dim.Arrange(cover);
+            _halo.Arrange(new Rect(0, 0, _size, _size));
+            _back.Arrange(ring);
+            _fill.Arrange(ring);
             PercentLabel.Arrange(new Rect(0, 0, finalSize.Width, finalSize.Height));
             return finalSize;
         }

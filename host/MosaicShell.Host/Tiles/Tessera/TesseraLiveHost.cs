@@ -18,7 +18,6 @@ namespace MosaicShell.Host.Tiles.Tessera
         public TesseraTrack? VolumeTrack { get; set; }
         public TesseraRingVolume? VolumeRing { get; set; }
         public TextBlock? Percent { get; set; }
-        public TextBlock? SlashMeter { get; set; }
         public MaterialIcon? Glyph { get; set; }
         /// <summary>Pixel M3: two-tone inset volume icon (on-primary / on-secondary-container).</summary>
         public bool MaterialYouVolumeGlyph { get; set; }
@@ -32,8 +31,8 @@ namespace MosaicShell.Host.Tiles.Tessera
         public MaterialIcon? LikeIcon { get; set; }
         public MaterialIcon? DislikeIcon { get; set; }
         public TextBlock? StatusLabel { get; set; }
-        /// <summary>Plainext: title uses {@code Title > Playing &lt;} and progress uses slash meter.</summary>
-        public bool PlainTextMedia { get; set; }
+        /// <summary>The play button of PlainText, which is a word.</summary>
+        public TextBlock? PlayPauseWord { get; set; }
         /// <summary>Hide percent at rest; show while dragging or wheeling (M3-style value indicator).</summary>
         public bool PercentOnAdjustOnly { get; set; }
     }
@@ -143,13 +142,12 @@ namespace MosaicShell.Host.Tiles.Tessera
                 if (b.Percent is not null)
                 {
                     int pct = VolumePercent.ToPercent(shown);
-                    b.Percent.Text = TesseraVolumeLabel.Volume(muted, pct, b.SlashMeter is not null);
+                    b.Percent.Text = muted ? "Mute" : $"{pct}%";
                     if (b.PercentOnAdjustOnly)
                     {
                         b.Percent.IsVisible = adjusting;
                     }
                 }
-                b.SlashMeter?.Text = TesseraChrome.SlashFill(shown);
 
                 if (b.Glyph is not null)
                 {
@@ -176,24 +174,12 @@ namespace MosaicShell.Host.Tiles.Tessera
                 if (b.Percent is not null)
                 {
                     double shown = b.VolumeTrack.IsUserAdjusting ? b.VolumeTrack.Value : br;
-                    b.Percent.Text = TesseraVolumeLabel.Brightness(VolumePercent.ToPercent(shown), b.PlainTextMedia);
+                    b.Percent.Text = $"{VolumePercent.ToPercent(shown)}%";
                 }
-                b.SlashMeter?.Text = TesseraChrome.SlashFill(br);
             }
 
-            if (b.MediaTitle is not null)
-            {
-                if (b.PlainTextMedia && media is not null)
-                {
-                    string title = string.IsNullOrWhiteSpace(media.Title) ? " " : media.Title;
-                    string state = media.IsPlaying ? "Playing" : "Paused";
-                    b.MediaTitle.Text = $"{title} > {state} <";
-                }
-                else
-                {
-                    b.MediaTitle.Text = string.IsNullOrWhiteSpace(media?.Title) ? " " : media.Title;
-                }
-            }
+            b.MediaTitle?.Text = string.IsNullOrWhiteSpace(media?.Title) ? " " : media.Title;
+            b.PlayPauseWord?.Text = media?.IsPlaying == true ? "Pause" : "Play";
             b.MediaArtist?.Text = string.IsNullOrWhiteSpace(media?.Artist) ? " " : media.Artist;
 
             if (b.MediaArt is not null)
@@ -224,11 +210,9 @@ namespace MosaicShell.Host.Tiles.Tessera
                 double pos = media.PositionSeconds;
                 double progress = dur > 0.5 ? Math.Clamp(pos / dur, 0, 1) : 0;
                 b.MediaScrub?.SetValueSilent(progress);
-                b.MediaPos?.Text = b.PlainTextMedia
-                        ? $"{TesseraChrome.FormatTime(pos)} {TesseraChrome.SlashFill(progress, 16)} {TesseraChrome.FormatTime(dur)}"
-                        : b.MediaDur is not null
-                            ? TesseraChrome.FormatTime(pos)
-                            : $"{TesseraChrome.FormatTime(pos)} / {TesseraChrome.FormatTime(dur)}";
+                b.MediaPos?.Text = b.MediaDur is not null
+                    ? TesseraChrome.FormatTime(pos)
+                    : $"{TesseraChrome.FormatTime(pos)} / {TesseraChrome.FormatTime(dur)}";
                 b.MediaDur?.Text = TesseraChrome.FormatTime(dur);
             }
         }

@@ -12,7 +12,6 @@ namespace MosaicShell.Core.Modules.Tessera
         VolumeFillOpacity,
         ContentScale,
         VolumeBarScale,
-        LabelScale,
         SlideOffset,
         ShellHeight,
 
@@ -27,14 +26,12 @@ namespace MosaicShell.Core.Modules.Tessera
     {
         None,
         Fluent,
-        Windows11,
+        FluentTop,
         Gnome,
-        Square,
         CoreUi,
         PlainText,
         Meter,
-        Compact,
-        ModernFlyouts,
+        FluentTopSplit,
         MaterialYou,
         Radial,
     }
@@ -58,7 +55,6 @@ namespace MosaicShell.Core.Modules.Tessera
         float VolumeCornerRadiusDip,
         float MediaCornerRadiusDip,
         bool SupportsCoreUiMultiTile,
-        bool PhaseTwoWithoutMediaStrip,
         bool PhaseTwoUsesInLayoutMedia,
         float StatusChipCornerRadiusDip,
         bool NeedsStrokeBRegion,
@@ -100,29 +96,27 @@ namespace MosaicShell.Core.Modules.Tessera
                 VolumeCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                 MediaCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                 SupportsCoreUiMultiTile: false,
-                PhaseTwoWithoutMediaStrip: false,
                 PhaseTwoUsesInLayoutMedia: false,
                 StatusChipCornerRadiusDip: TesseraStatusFlyoutPolicy.ChipCornerRadiusDip,
                 NeedsStrokeBRegion: false,
                 RequiresMatteChrome: false),
-                StyleIds.Windows11 => new(
+                StyleIds.FluentTop => new(
                     [
                         new("StrokeB", TesseraTweenChannel.ShellHeight),
                         new("MediaC", TesseraTweenChannel.ClipHeight),
                         new("MediaC", TesseraTweenChannel.ContentOpacity)
                     ],
-                    TesseraFlyoutRevealKind.Windows11,
-                    TesseraStackedPlacementSpec.Win11WidthDip,
-                    TesseraStackedPlacementSpec.Win11VolumeHeightDip,
-                    TesseraStackedPlacementSpec.Win11WidthDip,
-                    TesseraStackedPlacementSpec.Win11MediaHeightDip,
-                    TesseraStackedLayoutKind.VerticalWin11,
+                    TesseraFlyoutRevealKind.FluentTop,
+                    TesseraStackedPlacementSpec.FluentTopWidthDip,
+                    TesseraStackedPlacementSpec.FluentTopVolumeHeightDip,
+                    TesseraStackedPlacementSpec.FluentTopWidthDip,
+                    TesseraStackedPlacementSpec.FluentTopMediaHeightDip,
+                    TesseraStackedLayoutKind.VerticalJoined,
                     SupportsStackedNativeTranslucency: false,
                     StackedGapDip: TesseraStackedPlacementPolicy.VerticalGapDip,
                     VolumeCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                     MediaCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                     SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
                     PhaseTwoUsesInLayoutMedia: false,
                     StatusChipCornerRadiusDip: TesseraStatusFlyoutPolicy.ChipCornerRadiusDip,
                     NeedsStrokeBRegion: true,
@@ -144,28 +138,6 @@ namespace MosaicShell.Core.Modules.Tessera
                     VolumeCornerRadiusDip: TesseraStackedPlacementSpec.GnomePillCornerRadiusDip,
                     MediaCornerRadiusDip: TesseraStackedPlacementSpec.GnomePillCornerRadiusDip,
                     SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
-                    PhaseTwoUsesInLayoutMedia: false,
-                    StatusChipCornerRadiusDip: 24f,
-                    NeedsStrokeBRegion: false,
-                    RequiresMatteChrome: false),
-                StyleIds.Square => new(
-                    [
-                        new("VolumeIcon", TesseraTweenChannel.LabelScale),
-                        new("VolumeString", TesseraTweenChannel.LabelScale)
-                    ],
-                    TesseraFlyoutRevealKind.Square,
-                    72,
-                    TesseraFluentLayoutSpec.HeightDip,
-                    double.NaN,
-                    double.NaN,
-                    TesseraStackedLayoutKind.VerticalVolumeFirst,
-                    SupportsStackedNativeTranslucency: false,
-                    StackedGapDip: TesseraStackedPlacementPolicy.VerticalGapDip,
-                    VolumeCornerRadiusDip: (float)TesseraStackedPlacementSpec.SquareCornerRadiusDip,
-                    MediaCornerRadiusDip: (float)TesseraStackedPlacementSpec.SquareCornerRadiusDip,
-                    SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: true,
                     PhaseTwoUsesInLayoutMedia: false,
                     StatusChipCornerRadiusDip: 24f,
                     NeedsStrokeBRegion: false,
@@ -187,7 +159,6 @@ namespace MosaicShell.Core.Modules.Tessera
                     VolumeCornerRadiusDip: (float)TesseraStackedPlacementSpec.CoreUiShellCornerRadiusDip,
                     MediaCornerRadiusDip: (float)TesseraStackedPlacementSpec.CoreUiShellCornerRadiusDip,
                     SupportsCoreUiMultiTile: true,
-                    PhaseTwoWithoutMediaStrip: false,
                     PhaseTwoUsesInLayoutMedia: false,
                     StatusChipCornerRadiusDip: 8f,
                     NeedsStrokeBRegion: false,
@@ -208,14 +179,10 @@ namespace MosaicShell.Core.Modules.Tessera
                     VolumeCornerRadiusDip: (float)TesseraStackedPlacementSpec.PlainTextShellCornerRadiusDip,
                     MediaCornerRadiusDip: (float)TesseraStackedPlacementSpec.PlainTextShellCornerRadiusDip,
                     SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
                     PhaseTwoUsesInLayoutMedia: false,
                     StatusChipCornerRadiusDip: 4f,
                     NeedsStrokeBRegion: false,
-                    // PlainTextShell clips its card to a slanted PathGeometry (see
-                    // TesseraLayouts.PlainText.cs); the sliver that clip cuts away is unpainted
-                    // window area, the same shape of exposure as MaterialYou's inter-pill gaps.
-                    RequiresMatteChrome: true),
+                    RequiresMatteChrome: false),
                 StyleIds.Meter => new(
                     [
                         new("MediaB", TesseraTweenChannel.SlideOffset),
@@ -232,49 +199,26 @@ namespace MosaicShell.Core.Modules.Tessera
                     VolumeCornerRadiusDip: TesseraStackedPlacementSpec.MeterVolumeCornerRadiusDip,
                     MediaCornerRadiusDip: TesseraStackedPlacementSpec.MeterMediaCornerRadiusDip,
                     SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
                     PhaseTwoUsesInLayoutMedia: false,
                     StatusChipCornerRadiusDip: 16f,
                     NeedsStrokeBRegion: false,
                     RequiresMatteChrome: false),
-                StyleIds.Compact => new(
-                    [
-                        new("MediaB", TesseraTweenChannel.SlideOffset),
-                        new("MediaC", TesseraTweenChannel.ContentOpacity)
-                    ],
-                    TesseraFlyoutRevealKind.Compact,
-                    TesseraStackedPlacementSpec.CompactVolumeWidthDip,
-                    TesseraStackedPlacementSpec.CompactVolumeHeightDip,
-                    TesseraStackedPlacementSpec.CompactMediaWidthDip,
-                    TesseraStackedPlacementSpec.CompactMediaHeightDip,
-                    TesseraStackedLayoutKind.VerticalVolumeFirst,
-                    SupportsStackedNativeTranslucency: true,
-                    StackedGapDip: TesseraStackedPlacementSpec.CompactGapDip,
-                    VolumeCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
-                    MediaCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
-                    SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
-                    PhaseTwoUsesInLayoutMedia: false,
-                    StatusChipCornerRadiusDip: TesseraStatusFlyoutPolicy.ChipCornerRadiusDip,
-                    NeedsStrokeBRegion: false,
-                    RequiresMatteChrome: false),
-                StyleIds.ModernFlyouts => new(
+                StyleIds.FluentTopSplit => new(
                     [
                         new("MediaC", TesseraTweenChannel.ClipHeight),
                         new("MediaC", TesseraTweenChannel.ContentOpacity)
                     ],
-                    TesseraFlyoutRevealKind.ModernFlyouts,
-                    TesseraStackedPlacementSpec.ModernFlyoutsVolumeWidthDip,
-                    TesseraStackedPlacementSpec.ModernFlyoutsVolumeHeightDip,
-                    TesseraStackedPlacementSpec.ModernFlyoutsMediaWidthDip,
-                    TesseraStackedPlacementSpec.ModernFlyoutsMediaHeightDip,
+                    TesseraFlyoutRevealKind.FluentTopSplit,
+                    TesseraStackedPlacementSpec.FluentTopSplitVolumeWidthDip,
+                    TesseraStackedPlacementSpec.FluentTopSplitVolumeHeightDip,
+                    TesseraStackedPlacementSpec.FluentTopSplitMediaWidthDip,
+                    TesseraStackedPlacementSpec.FluentTopSplitMediaHeightDip,
                     TesseraStackedLayoutKind.VerticalVolumeFirst,
                     SupportsStackedNativeTranslucency: true,
-                    StackedGapDip: TesseraStackedPlacementSpec.ModernFlyoutsGapDip,
+                    StackedGapDip: TesseraStackedPlacementSpec.SplitGapDip,
                     VolumeCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                     MediaCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                     SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
                     PhaseTwoUsesInLayoutMedia: false,
                     StatusChipCornerRadiusDip: TesseraStatusFlyoutPolicy.ChipCornerRadiusDip,
                     NeedsStrokeBRegion: false,
@@ -295,7 +239,6 @@ namespace MosaicShell.Core.Modules.Tessera
                     VolumeCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                     MediaCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                     SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
                     PhaseTwoUsesInLayoutMedia: true,
                     StatusChipCornerRadiusDip: 24f,
                     NeedsStrokeBRegion: false,
@@ -317,11 +260,30 @@ namespace MosaicShell.Core.Modules.Tessera
                     VolumeCornerRadiusDip: (float)TesseraStackedPlacementSpec.RadialShellCornerRadiusDip,
                     MediaCornerRadiusDip: (float)TesseraStackedPlacementSpec.RadialShellCornerRadiusDip,
                     SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
                     PhaseTwoUsesInLayoutMedia: false,
                     StatusChipCornerRadiusDip: 10f,
                     NeedsStrokeBRegion: false,
                     RequiresMatteChrome: false),
+                StyleIds.FluentSplit => ResolveProfile(StyleIds.Meter) with
+                {
+                    VolumeWidthDip = TesseraFluentLayoutSpec.VolumeWidthDip,
+                    VolumeHeightDip = TesseraFluentLayoutSpec.HeightDip,
+                    MediaWidthDip = TesseraFluentLayoutSpec.MediaWidthDip,
+                    MediaHeightDip = TesseraFluentLayoutSpec.HeightDip,
+                    LayoutKind = TesseraStackedLayoutKind.HorizontalVolumeFirst,
+                    StackedGapDip = TesseraStackedPlacementSpec.SplitGapDip,
+                    VolumeCornerRadiusDip = TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
+                    MediaCornerRadiusDip = TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
+                    StatusChipCornerRadiusDip = TesseraStatusFlyoutPolicy.ChipCornerRadiusDip,
+                },
+                StyleIds.FluentTopShort => WithoutProgress(ResolveProfile(StyleIds.FluentTop)),
+                StyleIds.FluentTopSplitShort => WithoutProgress(ResolveProfile(StyleIds.FluentTopSplit)),
+                StyleIds.MeterWide => MeterBar(TesseraStackedPlacementSpec.MeterWideWidthDip, TesseraStackedPlacementSpec.MeterVolumeHeightDip, 18),
+                StyleIds.MeterSquare => MeterBar(TesseraStackedPlacementSpec.MeterTileSizeDip, TesseraStackedPlacementSpec.MeterTileSizeDip, 24),
+                StyleIds.MeterCircle => MeterBar(
+                    TesseraStackedPlacementSpec.MeterTileSizeDip,
+                    TesseraStackedPlacementSpec.MeterTileSizeDip,
+                    (float)(TesseraStackedPlacementSpec.MeterTileSizeDip / 2)),
                 _ => new(
                     [],
                     TesseraFlyoutRevealKind.None,
@@ -335,12 +297,21 @@ namespace MosaicShell.Core.Modules.Tessera
                     VolumeCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                     MediaCornerRadiusDip: TesseraNativeTranslucencyPolicy.SpikeCornerRadius,
                     SupportsCoreUiMultiTile: false,
-                    PhaseTwoWithoutMediaStrip: false,
                     PhaseTwoUsesInLayoutMedia: false,
                     StatusChipCornerRadiusDip: TesseraStatusFlyoutPolicy.ChipCornerRadiusDip,
                     NeedsStrokeBRegion: false,
                     RequiresMatteChrome: false),
             };
+        }
+
+        private static TesseraFlyoutStyleProfile WithoutProgress(TesseraFlyoutStyleProfile profile)
+        {
+            return profile with { MediaHeightDip = profile.MediaHeightDip - TesseraStackedPlacementSpec.FluentTopProgressHeightDip };
+        }
+
+        private static TesseraFlyoutStyleProfile MeterBar(double width, double height, float cornerRadius)
+        {
+            return ResolveProfile(StyleIds.Meter) with { VolumeWidthDip = width, VolumeHeightDip = height, VolumeCornerRadiusDip = cornerRadius };
         }
 
         public static bool HasChannel(string? styleId, TesseraTweenChannel channel)
@@ -361,11 +332,6 @@ namespace MosaicShell.Core.Modules.Tessera
             return ResolveAnimated(styleId).Count > 0;
         }
 
-        public static bool StylePhase2WithoutMediaStrip(string? styleId)
-        {
-            return ResolveProfile(styleId).PhaseTwoWithoutMediaStrip;
-        }
-
         /// <summary>Pixel.inc media column lives in the volume HWND (Host does not stack Material You).</summary>
         public static bool StylePhase2UsesInLayoutMedia(string? styleId)
         {
@@ -374,8 +340,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>
         /// Volume flyout may show media chrome (stacked HWND or in-layout column) exactly when the
-        /// style animates a media meter. Square runs Animated fonts on the volume card with no media
-        /// strip; Radial has no phase-2 targets. Derived, not restated (ADR-0001).
+        /// style animates a media meter. Derived, not restated (ADR-0001).
         /// </summary>
         public static bool StyleRequestsVolumeMediaChrome(string? styleId)
         {

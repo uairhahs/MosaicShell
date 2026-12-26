@@ -105,16 +105,13 @@ namespace MosaicShell.Core.Tests
             _ = changes.Should().Be(1, "setting the same backend again is not a change");
         }
 
-        public static TheoryData<string> AllStyles =>
-        [
-            "MaterialYou", "Fluent", "Windows11", "Gnome", "CoreUI", "ModernFlyouts", "Meter", "Square", "Compact", "PlainText", "Radial",
-        ];
+        public static TheoryData<string> AllStyles => [.. TesseraLayoutIds.All];
 
         [Theory]
         [InlineData("MaterialYou", false)]
-        [InlineData("PlainText", false)]
+        [InlineData("PlainText", true)]
         [InlineData("Fluent", true)]
-        [InlineData("ModernFlyouts", true)]
+        [InlineData("FluentTopSplit", true)]
         [InlineData("Meter", true)]
         public void Material_is_selectable_only_for_styles_it_changes(string styleId, bool expected)
         {

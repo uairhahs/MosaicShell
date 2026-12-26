@@ -63,9 +63,9 @@ namespace MosaicShell.Core.Tests
             ModuleSettingsStore.Save(ModuleIds.Tessera, new TesseraSettings { AutoDismissMs = 4000 });
             ModuleSettingsDocument doc = Schema.Open();
 
-            doc.Update<TesseraSettings>("Style", s => s.Style = "Windows11");
+            doc.Update<TesseraSettings>("Style", s => s.Style = "Meter");
 
-            _ = Saved.Style.Should().Be("Windows11");
+            _ = Saved.Style.Should().Be("Meter");
             _ = Saved.AutoDismissMs.Should().Be(4000);
         }
 
@@ -73,11 +73,11 @@ namespace MosaicShell.Core.Tests
         public void A_plain_row_never_undoes_what_a_custom_slot_saved()
         {
             ModuleSettingsDocument doc = Schema.Open();
-            doc.Update<TesseraSettings>("Style", s => s.Style = "Windows11");
+            doc.Update<TesseraSettings>("Style", s => s.Style = "Meter");
 
             doc.Set("UseFocusDim", false);
 
-            _ = Saved.Style.Should().Be("Windows11", "each change reads the file it writes");
+            _ = Saved.Style.Should().Be("Meter", "each change reads the file it writes");
             _ = Saved.UseFocusDim.Should().BeFalse();
         }
 

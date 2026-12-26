@@ -47,21 +47,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 : TesseraChrome.Glass(body, radius, new Thickness(12, 10), w: null, TesseraStatusFlyoutPolicy.ChipHeightDip);
         }
 
-        private static Control CoreUiIconBtn(MaterialIconKind kind, Action act, double size)
-        {
-            MaterialIcon icon = new()
-            {
-                Kind = kind,
-                Width = size * 0.55,
-                Height = size * 0.55,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Foreground = TesseraPalette.FontBrush
-            };
-            return TesseraChrome.IconButton(icon, act, size, circularHighlight: false,
-                hover: TesseraStylePalette.CoreUi.IconHoverBrush);
-        }
-
         private static MaterialIcon MaterialYouIcon(MaterialIconKind kind, bool muted = false)
         {
             return new()

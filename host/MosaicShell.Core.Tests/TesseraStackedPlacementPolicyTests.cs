@@ -24,8 +24,8 @@ namespace MosaicShell.Core.Tests
         [InlineData(StyleIds.Fluent, TesseraStackedLayoutKind.HorizontalVolumeFirst)]
         [InlineData(StyleIds.Meter, TesseraStackedLayoutKind.HorizontalMediaFirst)]
         [InlineData(StyleIds.Gnome, TesseraStackedLayoutKind.VerticalMediaFirst)]
-        [InlineData(StyleIds.Compact, TesseraStackedLayoutKind.VerticalVolumeFirst)]
-        [InlineData(StyleIds.Windows11, TesseraStackedLayoutKind.VerticalWin11)]
+        [InlineData(StyleIds.FluentTopSplit, TesseraStackedLayoutKind.VerticalVolumeFirst)]
+        [InlineData(StyleIds.FluentTop, TesseraStackedLayoutKind.VerticalJoined)]
         [InlineData(StyleIds.PlainText, TesseraStackedLayoutKind.PlainTextColumn)]
         [InlineData(StyleIds.Radial, TesseraStackedLayoutKind.HorizontalRadial)]
 
@@ -44,7 +44,7 @@ namespace MosaicShell.Core.Tests
             _ = placements[1].OffsetXDip.Should().BeGreaterThan(placements[0].OffsetXDip);
 
             _ = (placements[1].OffsetXDip - (placements[0].OffsetXDip + placements[0].WidthDip))
-                .Should().Be(TesseraStackedPlacementSpec.MeterGapDip);
+                .Should().Be(TesseraStackedPlacementSpec.SplitGapDip);
         }
 
         [Fact]
@@ -89,10 +89,9 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Compact_and_modern_media_estimates_clear_known_content_floors()
+        public void Media_estimates_clear_known_content_floors()
         {
-            _ = TesseraStackedPlacementSpec.CompactMediaHeightDip.Should().BeGreaterThanOrEqualTo(128);
-            _ = TesseraStackedPlacementSpec.ModernFlyoutsMediaHeightDip.Should().BeGreaterThanOrEqualTo(190);
+            _ = TesseraStackedPlacementSpec.FluentTopSplitMediaHeightDip.Should().BeGreaterThanOrEqualTo(190);
             _ = TesseraStackedPlacementSpec.GnomeMediaHeightDip.Should().BeGreaterThanOrEqualTo(64);
         }
 
@@ -109,7 +108,7 @@ namespace MosaicShell.Core.Tests
             _ = grown[0].HeightDip.Should().Be(260);
 
             _ = grown[1].OffsetXDip.Should().Be(
-                TesseraStackedPlacementSpec.MeterMediaWidthDip + TesseraStackedPlacementSpec.MeterGapDip);
+                TesseraStackedPlacementSpec.MeterMediaWidthDip + TesseraStackedPlacementSpec.SplitGapDip);
 
             _ = grown[1].OffsetYDip.Should().Be((260 - TesseraStackedPlacementSpec.MeterVolumeHeightDip) / 2);
         }
@@ -172,19 +171,19 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Modern_flyouts_estimate_cluster_size_uses_layout_spacing_gap()
         {
-            _ = TesseraStackedPlacementSpec.ModernFlyoutsGapDip.Should().Be(12);
-            (double w, double h) = TesseraStackedPlacementPolicy.EstimateClusterSize(StyleIds.ModernFlyouts);
-            _ = w.Should().Be(TesseraStackedPlacementSpec.ModernFlyoutsMediaWidthDip);
+            _ = TesseraStackedPlacementSpec.SplitGapDip.Should().Be(12);
+            (double w, double h) = TesseraStackedPlacementPolicy.EstimateClusterSize(StyleIds.FluentTopSplit);
+            _ = w.Should().Be(TesseraStackedPlacementSpec.FluentTopSplitMediaWidthDip);
             _ = h.Should().Be(
-                TesseraStackedPlacementSpec.ModernFlyoutsVolumeHeightDip
-                + TesseraStackedPlacementSpec.ModernFlyoutsGapDip
-                + TesseraStackedPlacementSpec.ModernFlyoutsMediaHeightDip);
+                TesseraStackedPlacementSpec.FluentTopSplitVolumeHeightDip
+                + TesseraStackedPlacementSpec.SplitGapDip
+                + TesseraStackedPlacementSpec.FluentTopSplitMediaHeightDip);
         }
 
         [Fact]
         public void Scale_placements_applies_flyout_scale_to_offsets_and_sizes()
         {
-            IReadOnlyList<TesseraStackedPanelPlacement> raw = TesseraStackedPlacementPolicy.EstimatePlacements(StyleIds.ModernFlyouts);
+            IReadOnlyList<TesseraStackedPanelPlacement> raw = TesseraStackedPlacementPolicy.EstimatePlacements(StyleIds.FluentTopSplit);
             IReadOnlyList<TesseraStackedPanelPlacement> scaled = TesseraStackedPlacementPolicy.ScalePlacements(raw, 1.25);
             _ = scaled[0].WidthDip.Should().BeApproximately(320 * 1.25, 0.01);
             _ = scaled[0].HeightDip.Should().BeApproximately(52 * 1.25, 0.01);
@@ -211,31 +210,13 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Compact_centers_narrow_volume_over_wider_media()
+        public void FluentTop_stacks_volume_above_media_with_no_gap()
         {
-            IReadOnlyList<TesseraStackedPanelPlacement> placements = TesseraStackedPlacementPolicy.ComputePlacements(
-                StyleIds.Compact,
-                TesseraStackedPlacementSpec.CompactVolumeWidthDip,
-                TesseraStackedPlacementSpec.CompactVolumeHeightDip,
-                TesseraStackedPlacementSpec.CompactMediaWidthDip,
-                TesseraStackedPlacementSpec.CompactMediaHeightDip);
-
+            IReadOnlyList<TesseraStackedPanelPlacement> placements = TesseraStackedPlacementPolicy.EstimatePlacements(StyleIds.FluentTop);
             _ = placements[0].Role.Should().Be(TesseraStackedPanelRole.Volume);
-            _ = placements[1].Role.Should().Be(TesseraStackedPanelRole.Media);
-            _ = placements[0].OffsetXDip.Should().Be(
-                (TesseraStackedPlacementSpec.CompactMediaWidthDip - TesseraStackedPlacementSpec.CompactVolumeWidthDip) / 2);
-            _ = placements[1].OffsetYDip.Should().Be(
-                TesseraStackedPlacementSpec.CompactVolumeHeightDip + TesseraStackedPlacementSpec.CompactGapDip);
-        }
-
-        [Fact]
-        public void Win11_stacks_volume_above_media_with_no_gap()
-        {
-            IReadOnlyList<TesseraStackedPanelPlacement> placements = TesseraStackedPlacementPolicy.EstimatePlacements(StyleIds.Windows11);
-            _ = placements[0].Role.Should().Be(TesseraStackedPanelRole.Volume);
-            _ = placements[1].OffsetYDip.Should().Be(TesseraStackedPlacementSpec.Win11VolumeHeightDip);
-            _ = placements[0].WidthDip.Should().Be(TesseraStackedPlacementSpec.Win11WidthDip);
-            _ = placements[1].WidthDip.Should().Be(TesseraStackedPlacementSpec.Win11WidthDip);
+            _ = placements[1].OffsetYDip.Should().Be(TesseraStackedPlacementSpec.FluentTopVolumeHeightDip);
+            _ = placements[0].WidthDip.Should().Be(TesseraStackedPlacementSpec.FluentTopWidthDip);
+            _ = placements[1].WidthDip.Should().Be(TesseraStackedPlacementSpec.FluentTopWidthDip);
         }
 
         [Fact]
@@ -260,9 +241,9 @@ namespace MosaicShell.Core.Tests
         [InlineData(StyleIds.MaterialYou, false)]
         [InlineData(StyleIds.Meter, true)]
         [InlineData(StyleIds.Gnome, true)]
-        [InlineData(StyleIds.Compact, true)]
+        [InlineData(StyleIds.FluentTopSplit, true)]
         [InlineData(StyleIds.Fluent, false)]
-        [InlineData(StyleIds.Windows11, false)]
+        [InlineData(StyleIds.FluentTop, false)]
         [InlineData(StyleIds.PlainText, false)]
         [InlineData(StyleIds.Radial, false)]
 
@@ -300,7 +281,7 @@ namespace MosaicShell.Core.Tests
             _ = placements[1].Role.Should().Be(TesseraStackedPanelRole.Volume);
 
             _ = placements[1].OffsetXDip.Should().Be(
-                TesseraStackedPlacementSpec.MeterMediaWidthDip + TesseraStackedPlacementSpec.MeterGapDip);
+                TesseraStackedPlacementSpec.MeterMediaWidthDip + TesseraStackedPlacementSpec.SplitGapDip);
 
             _ = placements[0].HeightDip.Should().Be(TesseraStackedPlacementSpec.MeterMediaHeightDip);
             _ = placements[1].HeightDip.Should().Be(TesseraStackedPlacementSpec.MeterVolumeHeightDip);
@@ -317,7 +298,7 @@ namespace MosaicShell.Core.Tests
                 mediaHeightDip: 200);
 
             _ = placements[1].OffsetXDip.Should().Be(
-                TesseraStackedPlacementSpec.MeterMediaWidthDip + TesseraStackedPlacementSpec.MeterGapDip);
+                TesseraStackedPlacementSpec.MeterMediaWidthDip + TesseraStackedPlacementSpec.SplitGapDip);
 
             _ = placements[1].WidthDip.Should().Be(TesseraStackedPlacementSpec.MeterVolumeWidthDip);
         }

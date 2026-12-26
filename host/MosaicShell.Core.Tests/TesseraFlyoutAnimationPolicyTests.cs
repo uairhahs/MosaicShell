@@ -244,13 +244,13 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Square_phase2_runs_without_media_strip()
+        public void Phase2_needs_the_player()
         {
-            _ = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(2, "Square", showMediaStrip: false)
+            _ = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(2, "Fluent", showMediaStrip: true)
                 .Should().BeTrue();
             _ = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(2, "Fluent", showMediaStrip: false)
                 .Should().BeFalse();
-            _ = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(1, "Square", showMediaStrip: false)
+            _ = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(1, "Fluent", showMediaStrip: true)
                 .Should().BeFalse();
         }
 

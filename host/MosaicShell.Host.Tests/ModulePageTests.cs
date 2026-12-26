@@ -119,13 +119,13 @@ namespace MosaicShell.Host.Tests
 
             ((NumberRowViewModel)page.Row("FlyoutScalePercent")).Value = 120;
             await page.FlushAsync();
-            vm.ModuleStyle = "Windows11";
+            vm.ModuleStyle = "Meter";
             vm.SelectedTesseraPosition = vm.TesseraPositionChoices.Single(c => c.Code == "BR");
             vm.TesseraAniDir = "Top";
             await page.FlushAsync();
 
             TesseraSettings saved = ModuleSettingsStore.Load(ModuleIds.Tessera, () => new TesseraSettings());
-            _ = saved.Style.Should().Be("Windows11");
+            _ = saved.Style.Should().Be("Meter");
             _ = saved.Position.Should().Be("BR");
             _ = saved.AniDir.Should().Be("Top");
             _ = saved.FlyoutScalePercent.Should().Be(120, "a slot never writes the plain rows");
@@ -134,7 +134,8 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public async Task Opening_Tessera_saves_nothing()
         {
-            ModuleSettingsStore.Save(ModuleIds.Tessera, new TesseraSettings { Style = "Compact", Position = "TR" });
+            ModuleSettingsStore.Save(ModuleIds.Tessera, new TesseraSettings { Style = "Meter", Position = "TR" });
+            _ = ModuleSettingsStore.Load(ModuleIds.Tessera, () => new TesseraSettings()); // brought up to date, as at start
             DateTime before = File.GetLastWriteTimeUtc(ModuleSettingsStore.PathFor(ModuleIds.Tessera));
             MainViewModel vm = new();
 

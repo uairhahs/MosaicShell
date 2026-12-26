@@ -29,7 +29,7 @@ namespace MosaicShell.Host.Tests
         public static TheoryData<string, string> Cases()
         {
             TheoryData<string, string> cases = [];
-            foreach (string style in new[] { "Fluent", "Windows11" })
+            foreach (string style in new[] { "Fluent", "FluentTop" })
             {
                 foreach (FlyoutScenario scenario in FlyoutScenarios.All(style))
                 {

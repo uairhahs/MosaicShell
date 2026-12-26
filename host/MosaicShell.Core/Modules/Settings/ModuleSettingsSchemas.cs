@@ -7,6 +7,7 @@ using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Modules.Widgets;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Settings;
+using MosaicShell.Core.Styles;
 
 namespace MosaicShell.Core.Modules.Settings
 {
@@ -62,6 +63,39 @@ namespace MosaicShell.Core.Modules.Settings
                 .Custom("Style", "TesseraLook", "Style", Live)
                 .Custom("AccentColor", "TesseraAccent", "Accent colour", Live)
                 .Custom("Material", "TesseraMaterial", "Material", Live)
+                .Choice(
+                    "VolumePlace",
+                    "Volume slider",
+                    [new(TesseraVolumePlaces.Beside, "Beside the player"), new(TesseraVolumePlaces.Above, "Above the player")],
+                    s => s.VolumePlace,
+                    (s, v) => s.VolumePlace = v,
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Fluent))
+                .Toggle("SplitPanels", "Gap between volume and player", s => s.SplitPanels, (s, v) => s.SplitPanels = v, Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Fluent))
+                .Toggle("ShowProgress", "Progress bar", s => s.ShowProgress, (s, v) => s.ShowProgress = v, Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Fluent))
+                .Choice(
+                    "ArtworkPlace",
+                    "Artwork",
+                    [new(TesseraArtworkPlaces.Left, "Left"), new(TesseraArtworkPlaces.Right, "Right")],
+                    s => s.ArtworkPlace,
+                    (s, v) => s.ArtworkPlace = v,
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Fluent))
+                .Choice(
+                    "BarShape",
+                    "Volume bar shape",
+                    [
+                        new(TesseraBarShapes.Pill, "Pill"),
+                        new(TesseraBarShapes.Wide, "Wide"),
+                        new(TesseraBarShapes.Square, "Square"),
+                        new(TesseraBarShapes.Circle, "Circle"),
+                    ],
+                    s => s.BarShape,
+                    (s, v) => s.BarShape = v,
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Meter))
                 .WholeNumber(
                     "FlyoutScalePercent",
                     "Size",
@@ -115,6 +149,11 @@ namespace MosaicShell.Core.Modules.Settings
                     "A very light dim on its screen. Clicks still go through.")
                 .Custom("VolumeKeys", "TesseraVolumeKeys", "Volume keys", ReArm)
                 .Build();
+        }
+
+        private static string? OnlyFor(TesseraSettings settings, string style)
+        {
+            return StyleIds.Normalize(settings.Style) == style ? null : $"Only the {StyleIds.DisplayName(style)} style uses it.";
         }
 
         private static ModuleSettingsSchema Mixdeck()

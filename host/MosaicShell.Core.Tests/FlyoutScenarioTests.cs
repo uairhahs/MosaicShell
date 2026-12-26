@@ -32,12 +32,12 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Every_scenario_is_for_the_Tessera_module_in_the_style_asked_for()
         {
-            foreach (FlyoutScenario scenario in FlyoutScenarios.All("Windows11"))
+            foreach (FlyoutScenario scenario in FlyoutScenarios.All("FluentTop"))
             {
                 foreach (FlyoutScenarioStep step in scenario.Steps.Where(s => s.Request is not null))
                 {
                     _ = step.Request!.ModuleId.Should().Be(ModuleIds.Tessera, scenario.Name);
-                    _ = step.Request.StyleId.Should().Be("Windows11", scenario.Name);
+                    _ = step.Request.StyleId.Should().Be("FluentTop", scenario.Name);
                 }
             }
         }

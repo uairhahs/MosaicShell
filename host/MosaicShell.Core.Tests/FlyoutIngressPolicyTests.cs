@@ -75,7 +75,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void A_different_style_during_an_active_session_does_not_patch()
         {
-            _ = FlyoutIngressPolicy.Resolve(State(requestStyleId: "Windows11"))
+            _ = FlyoutIngressPolicy.Resolve(State(requestStyleId: "FluentTop"))
                 .Should().NotBe(FlyoutIngressDecision.PatchActiveSession);
         }
 

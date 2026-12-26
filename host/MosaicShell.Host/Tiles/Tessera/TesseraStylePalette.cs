@@ -21,28 +21,8 @@ namespace MosaicShell.Host.Tiles.Tessera
 
         public static class CoreUi
         {
-            public static Color Shell => Color.FromRgb(12, 12, 12);
-            public static Color Tile => Color.FromRgb(22, 22, 22);
-            public static IBrush ShellBrush => new SolidColorBrush(Shell);
-            public static IBrush AccentBrush => TesseraPalette.AccentBrush;
-            public static IBrush TileBrush => new SolidColorBrush(Tile);
-            public static IBrush IconHoverBrush => new SolidColorBrush(Color.FromArgb(56, 255, 255, 255));
-        }
-
-        public static class Windows11
-        {
-            public static Color Shell => Color.FromArgb(185, 34, 34, 34);
-            public static IBrush ShellBrush => new SolidColorBrush(Shell);
-            public static IBrush AccentBrush => TesseraPalette.AccentBrush;
-        }
-
-        public static class Radial
-        {
-            public static Color AccentHi => TesseraPalette.LightenAccent(0.18);
-            public static Color Bright => TesseraPalette.LightenAccent(0.42);
-            public static IBrush AccentBrush => TesseraPalette.AccentBrush;
-            public static IBrush AccentHiBrush => new SolidColorBrush(AccentHi);
-            public static IBrush BrightBrush => new SolidColorBrush(Bright);
+            /// <summary>A step up from the card, on glass and on a solid panel.</summary>
+            public static IBrush TileBrush => new SolidColorBrush(Color.FromArgb(18, 255, 255, 255));
         }
     }
 
@@ -80,21 +60,5 @@ namespace MosaicShell.Host.Tiles.Tessera
         /// <summary>M3 expressive inset track icon (m/l/xl scale).</summary>
         public const double MaterialYouTrackIconSize = 24;
         public const double MaterialYouTrackIconBottom = 10;
-
-        public const double CoreUiWidth = TesseraCoreUiLayoutSpec.WidthDip;
-        /// <summary>Corner device tile, square, matches volume row height (ref proportions).</summary>
-        public const double CoreUiVolumeH = TesseraCoreUiLayoutSpec.VolumeHeightDip;
-        public const double CoreUiMediaH = TesseraCoreUiLayoutSpec.MediaHeightDip;
-        public const double CoreUiPad = 15;
-        public const double CoreUiGap = TesseraCoreUiLayoutSpec.GapDip;
-        public const double CoreUiDevice = TesseraCoreUiLayoutSpec.DeviceDip;
-        public const double CoreUiTransportW = TesseraCoreUiLayoutSpec.TransportWidthDip;
-
-        /// <summary>Balanced flyout, between ref width and shell cap.</summary>
-        public const double RadialWidth = 480;
-        public const double RadialMinHeight = 162;
-        public const double RadialMaxHeight = 176;
-        public const double RadialPad = 14;
-        public const double RadialRing = 100;
     }
 }

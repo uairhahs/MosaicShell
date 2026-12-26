@@ -112,8 +112,8 @@ namespace MosaicShell.Core.Modules.Tessera
             string? styleId = null,
             string? kind = null)
         {
-            // A style whose spec calls for matte chrome only (MaterialYou's pills, PlainText's
-            // slant-clipped card) must never touch Native Translucency or the Skia soft-frost glass,
+            // A style whose spec calls for matte chrome only (MaterialYou's pills)
+            // must never touch Native Translucency or the Skia soft-frost glass,
             // regardless of settings: the unpainted window area around its shape has no local
             // background to fall back on if a glass material fails to render, unlike every other
             // style. The window itself still uses plain Transparent (true per-pixel alpha, not an

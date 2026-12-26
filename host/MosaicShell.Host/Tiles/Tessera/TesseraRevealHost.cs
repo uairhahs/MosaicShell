@@ -94,8 +94,8 @@ namespace MosaicShell.Host.Tiles.Tessera
                 case TesseraFlyoutRevealKind.Fluent:
                     ApplyFluentReveal(p, music);
                     break;
-                case TesseraFlyoutRevealKind.Windows11:
-                    ApplyWin11Reveal(p, music);
+                case TesseraFlyoutRevealKind.FluentTop:
+                    ApplyFluentTopReveal(p, music);
                     break;
                 case TesseraFlyoutRevealKind.Gnome:
                     ApplyGnomeReveal(p, music);
@@ -106,17 +106,11 @@ namespace MosaicShell.Host.Tiles.Tessera
                 case TesseraFlyoutRevealKind.CoreUi:
                     ApplyCoreUiReveal(p, music);
                     break;
-                case TesseraFlyoutRevealKind.Square:
-                    ApplySquareReveal(p);
-                    break;
                 case TesseraFlyoutRevealKind.Meter:
                     ApplyMeterReveal(p, music);
                     break;
-                case TesseraFlyoutRevealKind.Compact:
-                    ApplyCompactReveal(p, music);
-                    break;
-                case TesseraFlyoutRevealKind.ModernFlyouts:
-                    ApplyModernReveal(p, music);
+                case TesseraFlyoutRevealKind.FluentTopSplit:
+                    ApplyFluentTopSplitReveal(p, music);
                     break;
                 case TesseraFlyoutRevealKind.MaterialYou:
                     ApplyMaterialYouReveal(p, music);
@@ -185,7 +179,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
         }
 
-        private void ApplyWin11Reveal(double p, bool music)
+        private void ApplyFluentTopReveal(double p, bool music)
         {
             if (VolumeRow is Control volumeRow
                 && !double.IsNaN(FullVolumeHeight)
@@ -193,7 +187,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 && !double.IsNaN(FullMediaHeight)
                 && FullMediaHeight > 0)
             {
-                double fullH = TesseraFlyoutAnimatedTargetSpec.ResolveWin11LayoutHeightDip(
+                double fullH = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopLayoutHeightDip(
                     FullVolumeHeight, FullMediaHeight, music);
                 Height = fullH;
                 MinHeight = fullH;
@@ -202,7 +196,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 VerticalAlignment = VerticalAlignment.Top;
 
                 double shellH = Phase2Engaged
-                    ? TesseraFlyoutAnimatedTargetSpec.ResolveWin11BorderHeightDip(
+                    ? TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopBorderHeightDip(
                         FullVolumeHeight, FullMediaHeight, p, music)
                     : FullVolumeHeight;
 
@@ -212,7 +206,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                     ? new RectangleGeometry(new Rect(0, 0, shellW, shellH), radius, radius)
                     : (Geometry?)null;
 
-                // Win11 VolumeB (Group=Standard) stays fully opaque. MediaB XOR fill alpha is shell frost, not the
+                // VolumeB (Group=Standard) stays fully opaque. MediaB XOR fill alpha is shell frost, not the
                 // volume control tree.
                 volumeRow.Opacity = 1;
             }
@@ -233,7 +227,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 && !double.IsNaN(FullMediaHeight)
                 && FullMediaHeight > 0)
             {
-                double clipH = TesseraFlyoutAnimatedTargetSpec.ResolveWin11MediaClipHeightDip(
+                double clipH = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(
                     FullMediaHeight, p, music);
                 _mediaClipHost.MaxHeight = clipH;
                 _mediaClipHost.Width = double.NaN;
@@ -247,7 +241,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolveClippedMediaLeafOpacity(music);
                 _mediaLeaf.RenderTransform = null;
                 _mediaLeaf.MaxHeight = double.IsNaN(FullMediaHeight) ? double.PositiveInfinity : FullMediaHeight;
-                // Same as Modern: centred in the shrinking clip host, the panel drifted down as the
+                // Same as the split arrangement: centred in the shrinking clip host, the panel drifted down as the
                 // reveal grew. Anchored to the top, the reveal uncovers it in place.
                 _mediaLeaf.VerticalAlignment = VerticalAlignment.Top;
             }
@@ -320,34 +314,13 @@ namespace MosaicShell.Host.Tiles.Tessera
             _mediaLeaf.Opacity = TesseraFlyoutAnimatedTargetSpec.ResolvePlainTextFillOpacityFactor(p, music);
         }
 
-        private void ApplySquareReveal(double p)
-        {
-            if (_mediaLeaf is null)
-            {
-                return;
-            }
-
-            double scale = TesseraFlyoutAnimatedTargetSpec.ResolveSquareLabelScale(p);
-            _mediaLeaf.Opacity = 1;
-            _mediaLeaf.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
-            _mediaLeaf.RenderTransform = Math.Abs(scale - 1) > 0.001
-                ? new ScaleTransform(scale, scale)
-                : null;
-        }
-
         private void ApplyMeterReveal(double p, bool music)
         {
             ApplyMediaMask(p, music);
             _mediaLeaf?.RenderTransform = null;
         }
 
-        private void ApplyCompactReveal(double p, bool music)
-        {
-            ApplyMediaMask(p, music);
-            _mediaLeaf?.RenderTransform = null;
-        }
-
-        private void ApplyModernReveal(double p, bool music)
+        private void ApplyFluentTopSplitReveal(double p, bool music)
         {
             ApplyMediaMask(p, music);
             _mediaLeaf?.RenderTransform = null;
@@ -361,7 +334,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 && !double.IsNaN(FullMediaHeight)
                 && FullMediaHeight > 0)
             {
-                double clipH = TesseraFlyoutAnimatedTargetSpec.ResolveModernMediaClipHeightDip(
+                double clipH = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(
                     FullMediaHeight, p, music);
                 _mediaClipHost.MaxHeight = clipH;
                 _mediaClipHost.ClipToBounds = true;
@@ -515,7 +488,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 fullMediaHeight: fullMediaHeight);
         }
 
-        internal static TesseraRevealHost WrapWin11Fancy(
+        internal static TesseraRevealHost WrapFluentTop(
             TesseraFlyoutViewModel vm,
             Control volumeRow,
             Control media,
@@ -551,8 +524,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 volumeRow: volumeRow,
                 fullVolumeHeight: volumeHeight,
                 fullShellWidth: shellWidth,
-                shellCornerRadius: cornerRadius,
-                styleOverride: TesseraFlyoutRevealSpec.StyleWindows11);
+                shellCornerRadius: cornerRadius);
         }
 
         internal static TesseraRevealHost WrapCoreUi(

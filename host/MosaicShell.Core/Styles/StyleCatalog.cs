@@ -17,8 +17,7 @@ namespace MosaicShell.Core.Styles
         {
             ["Tessera"] =
             [
-                "Meter", "Square", "CoreUI", "Fluent", "Gnome", "ModernFlyouts",
-                "MaterialYou", "PlainText", "Compact", "Radial", "Windows11"
+                "Fluent", "MaterialYou", "Gnome", "Meter", "CoreUI", "Radial", "PlainText"
             ],
             ["Chrono"] =
             [

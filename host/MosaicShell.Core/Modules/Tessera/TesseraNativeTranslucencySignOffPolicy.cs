@@ -44,8 +44,12 @@ namespace MosaicShell.Core.Modules.Tessera
             with(StringComparer.OrdinalIgnoreCase),
             StyleIds.Meter,
             StyleIds.Gnome,
-            StyleIds.Compact,
-            StyleIds.ModernFlyouts,
+            StyleIds.MeterWide,
+            StyleIds.MeterSquare,
+            StyleIds.MeterCircle,
+            StyleIds.FluentSplit,
+            StyleIds.FluentTopSplit,
+            StyleIds.FluentTopSplitShort,
         ];
 
         public static bool IsH3StackedStyleSignedOff(string? styleId)
