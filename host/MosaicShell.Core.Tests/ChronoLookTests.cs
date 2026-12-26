@@ -1,0 +1,204 @@
+using FluentAssertions;
+using MosaicShell.Core.Modules;
+using MosaicShell.Core.Modules.Chrono;
+using MosaicShell.Core.Modules.Settings;
+using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Settings;
+using MosaicShell.Core.Styles;
+
+namespace MosaicShell.Core.Tests
+{
+    /// <summary>Chrono's styles, what choosing one does to the settings, and what its clocks say and when.</summary>
+    public sealed class ChronoLookTests : IDisposable
+    {
+        private static readonly DateTime Moment = new(2026, 12, 26, 21, 5, 15, 500);
+        private readonly string _root = Path.Combine(Path.GetTempPath(), "ChronoLook_" + Guid.NewGuid().ToString("N"));
+
+        public ChronoLookTests()
+        {
+            AppPaths.SetRootOverride(_root);
+        }
+
+        public void Dispose()
+        {
+            AppPaths.ClearRootOverride();
+            if (Directory.Exists(_root))
+            {
+                Directory.Delete(_root, recursive: true);
+            }
+        }
+
+        private static ChronoSettings Look(string style, Action<ChronoSettings>? change = null)
+        {
+            ChronoSettings settings = new();
+            ChronoPreset.For(style).ApplyTo(settings);
+            change?.Invoke(settings);
+            return settings;
+        }
+
+        private static ChronoSettings LoadFile(string json)
+        {
+            string path = ModuleSettingsStore.PathFor(ModuleIds.Chrono);
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, json);
+            return ModuleSettingsStore.Load(ModuleIds.Chrono, () => new ChronoSettings());
+        }
+
+        [Fact]
+        public void Every_style_on_offer_has_a_clock()
+        {
+            _ = ChronoPreset.All.Select(p => p.Id).Should().BeEquivalentTo(StyleCatalog.IdsFor(ModuleIds.Chrono));
+        }
+
+        [Fact]
+        public void Choosing_a_style_fills_in_its_colours_and_keeps_the_rest()
+        {
+            _ = ModuleSettingsSchemas.TryGet(ModuleIds.Chrono, out ModuleSettingsSchema? schema).Should().BeTrue();
+            ModuleSettingsDocument page = schema!.Open();
+            page.Set("TwentyFourHour", false);
+            page.Set("Scale", 150d);
+
+            page.Set("Style", "Tech");
+
+            ChronoSettings saved = ModuleSettingsStore.Load(ModuleIds.Chrono, () => new ChronoSettings());
+            _ = (saved.Style, saved.TextColor, saved.AccentColor).Should().Be(("Tech", "#FFE637", "#C8362E"));
+            _ = (saved.TwentyFourHour, saved.Scale).Should().Be((false, 150));
+        }
+
+        [Fact]
+        public void A_file_from_before_the_clocks_gets_its_styles_colours_and_keeps_its_choices()
+        {
+            ChronoSettings settings = LoadFile("""{"Style":"CircTech","TwentyFourHour":false,"ShowSeconds":false}""");
+
+            _ = (settings.TextColor, settings.TwentyFourHour, settings.ShowSeconds).Should().Be(("#1DC8E0", false, false));
+        }
+
+        [Fact]
+        public void A_changed_colour_is_kept_when_the_file_is_read_again()
+        {
+            ChronoSettings settings = Look("Tech", s => s.TextColor = "#102030");
+            _ = settings.Upgrade();
+            settings.TextColor = "#102030";
+            ModuleSettingsStore.Save(ModuleIds.Chrono, settings);
+
+            _ = ModuleSettingsStore.Load(ModuleIds.Chrono, () => new ChronoSettings()).TextColor.Should().Be("#102030");
+        }
+
+        [Fact]
+        public void An_unknown_style_and_a_size_out_of_range_are_put_right()
+        {
+            ChronoSettings settings = LoadFile("""{"Version":1,"Style":"Sundial","Scale":9000}""");
+
+            _ = (settings.Style, settings.Scale).Should().Be(("Square", ChronoSettings.MaxScale));
+        }
+
+        [Theory]
+        [InlineData("Square", "ShowSeconds", true)]
+        [InlineData("Smart", "ShowSeconds", false)]
+        [InlineData("Graph", "ShowDate", true)]
+        [InlineData("Arc", "ShowDate", false)]
+        [InlineData("Square", "AccentColor", true)]
+        [InlineData("Arc", "AccentColor", false)]
+        [InlineData("Arc", "Upright", true)]
+        [InlineData("Measure", "Upright", false)]
+        [InlineData("Text", "SmoothMotion", true)]
+        [InlineData("CircTech", "SmoothMotion", false)]
+        public void A_setting_the_style_does_not_use_is_greyed_out_with_the_reason(string style, string key, bool unused)
+        {
+            _ = ModuleSettingsSchemas.TryGet(ModuleIds.Chrono, out ModuleSettingsSchema? schema).Should().BeTrue();
+            ModuleSettingsDocument page = schema!.Open();
+            page.Set("Style", style);
+
+            _ = (page.WhyUnused(schema.Row(key)) is not null).Should().Be(unused);
+        }
+
+        [Theory]
+        [InlineData(true, "21", "05")]
+        [InlineData(false, "09", "05")]
+        public void The_digits_follow_the_clock_choice(bool twentyFourHour, string hour, string minute)
+        {
+            _ = ChronoText.Digits(Moment, twentyFourHour).Should().Be((hour, minute));
+        }
+
+        [Fact]
+        public void The_time_in_words_has_a_quiet_hour_and_a_capital_minute()
+        {
+            _ = ChronoText.Words(new DateTime(2026, 1, 1, 23, 55, 0)).Should().Be(("eleven", "Fifty-five"));
+            _ = ChronoText.Words(new DateTime(2026, 1, 1, 8, 0, 0)).Should().Be(("eight", "O'clock"));
+        }
+
+        [Fact]
+        public void Hands_point_where_a_clocks_do()
+        {
+            ChronoHands hands = ChronoLayout.Hands(new DateTime(2026, 1, 1, 15, 30, 45), smooth: false);
+
+            _ = (hands.Hour, hands.Minute, hands.Second).Should().Be((105, 180, 270));
+        }
+
+        [Fact]
+        public void The_minute_fills_smoothly_or_once_a_second()
+        {
+            _ = ChronoLayout.MinutePassed(Moment, smooth: true).Should().BeApproximately(15.5 / 60, 1e-9);
+            _ = ChronoLayout.MinutePassed(Moment, smooth: false).Should().BeApproximately(15.0 / 60, 1e-9);
+        }
+
+        [Fact]
+        public void Only_a_moving_style_is_drawn_many_times_a_second()
+        {
+            _ = ChronoLayout.WaitMs(Look("CircTech"), Moment, reducedMotion: false).Should().BeLessThan(50);
+            _ = ChronoLayout.WaitMs(Look("CircTech"), Moment, reducedMotion: true).Should().BeInRange(500, 520);
+            _ = ChronoLayout.WaitMs(Look("CircTech", s => s.SmoothMotion = false), Moment, reducedMotion: false).Should().BeInRange(500, 520);
+            _ = ChronoLayout.WaitMs(Look("Square"), Moment, reducedMotion: false).Should().BeInRange(500, 520);
+        }
+
+        [Fact]
+        public void A_style_without_seconds_is_drawn_again_only_when_the_minute_changes()
+        {
+            ChronoSettings square = Look("Square");
+            ChronoSettings smart = Look("Smart", s => s.ShowSeconds = true);
+
+            _ = ChronoLayout.LooksTheSame(square, Moment, Moment.AddSeconds(1)).Should().BeTrue();
+            _ = ChronoLayout.LooksTheSame(square, Moment, Moment.AddMinutes(1)).Should().BeFalse();
+            _ = ChronoLayout.LooksTheSame(smart, Moment, Moment.AddSeconds(1)).Should().BeFalse();
+            _ = ChronoLayout.LooksTheSame(Look("CircTech"), Moment, Moment.AddMilliseconds(33)).Should().BeFalse();
+        }
+
+        [Fact]
+        public void Clock_hands_without_the_seconds_stand_still()
+        {
+            ChronoSettings settings = Look("Graph", s => s.ShowSeconds = false);
+
+            _ = ChronoLayout.WaitMs(settings, Moment, reducedMotion: false).Should().BeInRange(500, 520);
+            _ = ChronoLayout.LooksTheSame(settings, Moment, Moment.AddSeconds(1)).Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData("Smart", false, true)]
+        [InlineData("Tech", true, false)]
+        public void Showing_more_makes_the_clock_wider(string style, bool date, bool seconds)
+        {
+            ChronoSettings less = Look(style, s => (s.ShowDate, s.ShowSeconds) = (false, false));
+            ChronoSettings more = Look(style, s => (s.ShowDate, s.ShowSeconds) = (date, seconds));
+
+            _ = ChronoLayout.Size(more).Width.Should().BeGreaterThan(ChronoLayout.Size(less).Width);
+        }
+
+        [Fact]
+        public void A_lying_measure_is_the_upright_one_turned()
+        {
+            (double width, double height) = ChronoLayout.Size(Look("Measure"));
+
+            _ = ChronoLayout.Size(Look("Measure", s => s.Upright = false)).Should().Be((height, width));
+        }
+
+        [Fact]
+        public void Resizing_picks_the_scale_that_fits_the_room()
+        {
+            ChronoSettings settings = Look("Square");
+            (double width, double height) = ChronoLayout.Size(settings);
+
+            _ = ChronoLayout.ScaleToFit(settings, width * 2, height * 3).Should().Be(200);
+            _ = ChronoLayout.ScaleToFit(settings, 1, 1).Should().Be(ChronoSettings.MinScale);
+        }
+    }
+}

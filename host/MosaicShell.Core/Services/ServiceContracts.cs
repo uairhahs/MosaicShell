@@ -167,6 +167,9 @@ namespace MosaicShell.Core.Services
         /// <summary>The desktop's accent colour; the default blue unless a platform factory says otherwise.</summary>
         public ISystemAccent Accent { get; init; } = new DefaultSystemAccent();
 
+        /// <summary>The time, for whatever shows it.</summary>
+        public TimeProvider Clock { get; init; } = TimeProvider.System;
+
         /// <summary>The computer's battery; none unless a platform factory says otherwise.</summary>
         public IBatteryService Battery { get; init; } = new NoBatteryService();
 

@@ -248,7 +248,7 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData("Chrono", "ShowSeconds", SettingApplyEffect.RelaunchWidget)]
+        [InlineData("Chrono", "ShowSeconds", SettingApplyEffect.Live)]
         [InlineData("Canvas", "ShowCpu", SettingApplyEffect.RelaunchWidget)]
         [InlineData("Slate", "IdleSeconds", SettingApplyEffect.ReArm)]
         [InlineData("Slate", "HideOnFullscreen", SettingApplyEffect.ReArm)]

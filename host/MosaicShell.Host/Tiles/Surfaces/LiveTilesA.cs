@@ -100,45 +100,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
         }
     }
 
-    public sealed class ChronoTileView : UserControl
-    {
-        private readonly ChronoSettings _settings;
-        private readonly TextBlock _time = new()
-        {
-            FontWeight = FontWeight.Light,
-            Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary),
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-        private readonly TextBlock _date = new()
-        {
-            Foreground = ThemeTokens.Brush(ThemeTokens.TextSecondary),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Avalonia.Thickness(0, 8, 0, 0)
-        };
-        private readonly DispatcherTimer _timer;
-
-        public ChronoTileView()
-        {
-            _settings = ModuleSettingsStore.Load("Chrono", () => new ChronoSettings());
-            Content = ChronoStyleFactory.Create(_settings, _time, _date);
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-            _timer.Tick += (_, _) => Tick();
-            _timer.Start();
-            Tick();
-            DetachedFromVisualTree += (_, _) => _timer.Stop();
-        }
-
-        private void Tick()
-        {
-            DateTime now = DateTime.Now;
-            string fmt = _settings.TwentyFourHour
-                ? (_settings.ShowSeconds ? "HH:mm:ss" : "HH:mm")
-                : (_settings.ShowSeconds ? "h:mm:ss tt" : "h:mm tt");
-            _time.Text = now.ToString(fmt);
-            _date.Text = now.ToString("dddd, MMM d");
-        }
-    }
-
     public sealed class PhonoTileView : UserControl
     {
         private readonly IMediaSessionService _media;

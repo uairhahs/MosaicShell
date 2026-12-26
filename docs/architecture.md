@@ -58,7 +58,7 @@ Every behavior change that affects chrome, policy, parity, or capability shape i
 | Widget     | `ITileViewFactory` + `TileRuntime`               | Chrono, Canvas          |
 | Hybrid     | Both                                             | (future)                |
 
-- **Widgets** = `TileRuntime` overlays (`ITileViewFactory` / `TileViewRegistry`); `TileSurfaceFactory` builds the views in `LiveTilesA`.
+- **Widgets** = `TileRuntime` overlays (`ITileViewFactory` / `TileViewRegistry`); `TileSurfaceFactory` builds the views. Pulse and Chrono draw themselves on `FramelessTileView`; `TileOverlayWindow` draws the background every widget can choose.
 - **Capabilities** = `IModuleCapability` armed in-process; complex flyout/media routing lives in Core platform (`Capabilities/Platform/*`), not duplicated per module.
 - **Settings** = JSON via `ModuleSettingsStore`.
 - **Styles** = `StyleCatalog` (JaxCore-derived ids) mapped to per-module Avalonia layout factories.
@@ -152,7 +152,7 @@ The remaining nine catalog modules follow the same shape (thin `Tiles/{Id}` stub
 | Module    | Kind                | Current shape                                                            |
 | --------- | ------------------- | ------------------------------------------------------------------------ |
 | Mixdeck   | Capability          | Per-app audio session overlay (mute + volume slider), MVP                |
-| Chrono    | Widget              | Live clock/date overlay via `TileRuntime`, MVP                           |
+| Chrono    | Widget              | Ten clocks after ModularClocks, drawn by `ChronoDrawing`, MVP            |
 | Phono     | Widget              | Now-playing overlay (SMTC and Grout) with transport controls, MVP        |
 | Pulse     | Widget              | Spectrum visualizer (bars, circle, waves) from `IAudioLevelService`, MVP |
 | Canvas    | Widget              | CPU/RAM/disk/host system metrics overlay, MVP                            |

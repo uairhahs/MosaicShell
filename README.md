@@ -233,7 +233,7 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
 | Substrate | Quick settings for mute, volume and brightness                    | MPL-2.0 |
 | Pulse     | Audio visualizer widget with ten styles                           | MIT     |
-| Chrono    | Clock widget with several styles                                  | MIT     |
+| Chrono    | Clock widget with ten styles                                      | MIT     |
 | Phono     | Media player widget                                               | MIT     |
 | Canvas    | Plain-text system information widget                              | MIT     |
 
@@ -265,8 +265,11 @@ sizes and motion; each can then be changed. The sound is analysed on your comput
 
 ### Moving and resizing widgets
 
-Drag a widget to move it, or drag an edge or corner to resize it. Pulse scales its drawing to fit. Widgets come back where
-you left them the next time MosaicShell starts.
+Drag a widget to move it, or drag an edge or corner to resize it. Pulse and Chrono scale their drawing to fit. Widgets come
+back where you left them the next time MosaicShell starts.
+
+Each widget's page has a Background: None, Solid, Frosted, or Native Translucency where the system can blur what is behind
+a window. Chrono and Pulse start with None, Canvas and Phono with Native Translucency.
 
 ---
 

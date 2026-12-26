@@ -1,28 +1,74 @@
+using MosaicShell.Core.Modules.Chrono;
 using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Modules.Slate;
 using MosaicShell.Core.Modules.Tessera;
+using MosaicShell.Core.Modules.Widgets;
 
 namespace MosaicShell.Core.Settings
 {
-    public sealed class ChronoSettings
+    /// <summary>
+    /// Chrono's clock. Choosing a style fills in its colours (<see cref="ChronoPreset"/>); each can be changed after that.
+    /// </summary>
+    public sealed class ChronoSettings : IUpgradableSettings, IScaledWidgetSettings
     {
+        private const int CurrentVersion = 1;
+
+        public const int MinScale = 25;
+        public const int MaxScale = 400;
+        public const string DefaultColor = "#FFFFFF";
+
+        /// <summary>0 for a file from before styles had colours of their own.</summary>
+        public int Version { get; set; }
+
         public string Style { get; set; } = "Square";
+        public string Background { get; set; } = WidgetBackgrounds.None;
+        public string TextColor { get; set; } = DefaultColor;
+        public string AccentColor { get; set; } = DefaultColor;
+        public bool Shadow { get; set; } = true;
+
+        /// <summary>False lays a style that <see cref="ChronoPreset.Turns"/> on its side.</summary>
+        public bool Upright { get; set; } = true;
+
+        /// <summary>The size of the clock in percent; dragging the widget's edge sets it. No style changes it.</summary>
+        public int Scale { get; set; } = 100;
+
         public bool TwentyFourHour { get; set; } = true;
         public bool ShowSeconds { get; set; } = true;
+        public bool ShowDate { get; set; } = true;
+
+        /// <summary>False moves the moving parts once a second.</summary>
+        public bool SmoothMotion { get; set; } = true;
+
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            ChronoPreset preset = ChronoPreset.For(Style);
+            if (old)
+            {
+                preset.ApplyTo(this);
+                Version = CurrentVersion;
+            }
+
+            Style = preset.Id;
+            Scale = Math.Clamp(Scale, MinScale, MaxScale);
+            return old;
+        }
     }
 
-    public sealed class CanvasSettings
+    public sealed class CanvasSettings : IWidgetSettings
     {
         public string Style { get; set; } = "DEFAULT";
+        public string Background { get; set; } = WidgetBackgrounds.Native;
         public bool ShowCpu { get; set; } = true;
         public bool ShowRam { get; set; } = true;
         public bool ShowDisk { get; set; } = true;
         public bool ShowHost { get; set; } = true;
     }
 
-    public sealed class PhonoSettings
+    public sealed class PhonoSettings : IWidgetSettings
     {
         public string Style { get; set; } = "Compact";
+        public string Background { get; set; } = WidgetBackgrounds.Native;
         public bool ShowArtist { get; set; } = true;
     }
 
@@ -30,7 +76,7 @@ namespace MosaicShell.Core.Settings
     /// Pulse's look and sound response. Choosing a style fills most of these in (<see cref="PulsePreset"/>); each can be
     /// changed after that.
     /// </summary>
-    public sealed class PulseSettings : IUpgradableSettings
+    public sealed class PulseSettings : IUpgradableSettings, IScaledWidgetSettings
     {
         private const int CurrentVersion = 1;
 
@@ -56,6 +102,7 @@ namespace MosaicShell.Core.Settings
         public int Version { get; set; }
 
         public string Style { get; set; } = "Regular";
+        public string Background { get; set; } = WidgetBackgrounds.None;
 
         /// <summary>One of <see cref="PulseShapes"/>.</summary>
         public string VisualizerType { get; set; } = PulseShapes.Bar;

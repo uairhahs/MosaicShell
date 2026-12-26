@@ -79,11 +79,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             stack.Children.Add(transport);
             int pad = style.Equals("Card", StringComparison.OrdinalIgnoreCase) ? 16 : 8;
-            int corner = style.Equals(StyleIds.Windows11, StringComparison.OrdinalIgnoreCase) ? 14 : 10;
             return WidgetChrome.Wrap(new Border
             {
-                Background = WidgetChrome.Brush("#181825"),
-                CornerRadius = new Avalonia.CornerRadius(corner),
                 Padding = new Avalonia.Thickness(pad),
                 Child = stack
             }, minWidth: 280);

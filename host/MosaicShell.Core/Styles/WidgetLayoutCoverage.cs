@@ -3,9 +3,9 @@ namespace MosaicShell.Core.Styles
     public static class ChronoLayoutCoverage
     {
         private static readonly HashSet<string> Flagship = [with(StringComparer.OrdinalIgnoreCase), StyleIds.Square];
-        private static readonly HashSet<string> ChromeOnly =
+        private static readonly HashSet<string> Variant =
         [
-with(StringComparer.OrdinalIgnoreCase),             "Text", "Minimal", "Tech", "CircTech", "Light", "16", "Arc", "Graph", "Measure", "Smart"
+with(StringComparer.OrdinalIgnoreCase),             "Text", "Tech", "CircTech", "Light", "16", "Arc", "Graph", "Measure", "Smart"
         ];
 
         public static bool IsFlagship(string styleId)
@@ -15,7 +15,7 @@ with(StringComparer.OrdinalIgnoreCase),             "Text", "Minimal", "Tech", "
 
         public static bool CoversCatalog()
         {
-            return StyleCatalog.IdsFor("Chrono").All(id => Flagship.Contains(id) || ChromeOnly.Contains(id));
+            return StyleCatalog.IdsFor("Chrono").All(id => Flagship.Contains(id) || Variant.Contains(id));
         }
     }
 
