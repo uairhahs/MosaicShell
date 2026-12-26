@@ -4,7 +4,7 @@ Before 2026-11-28 the default Frosted was **Skia frost** with no OS blur (see th
 
 **Platform honesty:** Windows 11 is the supported target for evaluation and any future ship decision. Windows 10 may still hit the technical acrylic gate on some builds, but Microsoft no longer fully supports Win10; MosaicShell makes **no promises** for Win10 acrylic or glass (best-effort only, frost fallback expected).
 
-## Enable (not alpha default)
+## Enable (the default for new installs)
 
 Hub: Tessera module config, **Native Translucency** (visible only after Win11 eval sign-off). Requires restart for process-wide corner radius.
 
@@ -108,12 +108,12 @@ Visual evaluation is complete on Win11, and H4 shipped as a persisted hub opt-in
 
 ## H4: Ship or kill
 
-**Outcome: Ship.** The Hub **Native Translucency** toggle persists `UseNativeTranslucency` (default off, so frost stays the default look) and is the only opt-in once Win11 sign-off is recorded; `--tessera-native-translucency` is ignored after that. Both `Available` kill switches remain `true`.
+**Outcome: Ship.** The Hub **Native Translucency** toggle persists `UseNativeTranslucency` (default on since 2026-12-26; frost where the system has no blur) and alone decides once Win11 sign-off is recorded; `--tessera-native-translucency` is ignored after that. Both `Available` kill switches remain `true`.
 
-| Outcome  | Action                                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Kill** | Leave AngleEgl pin; `Available = false` or remove flag; frost remains alpha look                                   |
-| **Ship** | Persisted hub opt-in (`UseNativeTranslucency`, default frost); document Win11 as supported; Win10 best-effort only |
+| Outcome  | Action                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Kill** | Leave AngleEgl pin; `Available = false` or remove flag; frost remains alpha look                                 |
+| **Ship** | Persisted hub setting (`UseNativeTranslucency`, default on); document Win11 as supported; Win10 best-effort only |
 
 Do **not** flip `tessera_layout_fidelity` or any Hub `*_mvp` flag for acrylic. Glass authenticity is separate from layout sign-off.
 

@@ -124,7 +124,7 @@ Runtime: `TesseraCapability` (thin) plus `Capabilities/Platform/*` (Core platfor
 | Flyout kinds            | `vol`, `bright`, `media`, `locks`, `flight`                                                                             |
 | Media backend           | SMTC, plus the Grout extension for browser tabs and web apps (title, artist, cover, like); UI Automation like fallback  |
 | Layouts                 | All 11 catalog styles visually signed off (`tessera_layout_fidelity`); Radial and PlainText remain lighter Host layouts |
-| Placement               | Default top-left; 9-point `Position`; re-anchors after measure                                                          |
+| Placement               | Default centre right; 9-point `Position`; re-anchors after measure                                                      |
 | Settings                | Host Tessera panel: flyout scale %, soft frost / baked frost / focus dim                                                |
 | OSD suppression         | WinEvent Z-band hide + ShellHook + burst re-resolve; vendor OEM HUDs unsupported                                        |
 | Material You to Mixdeck | Opens the native Mixdeck overlay (MVP)                                                                                  |

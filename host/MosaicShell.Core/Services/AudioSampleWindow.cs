@@ -17,10 +17,15 @@ namespace MosaicShell.Core.Services
         private int _next;
         private DateTimeOffset _appendedAt = DateTimeOffset.MinValue;
 
-        /// <summary>Appends whole frames of little-endian 32-bit float samples, interleaved by channel. A partial frame at the end is dropped.</summary>
-        public void Append(ReadOnlySpan<byte> frames, int channels)
+        /// <summary>
+        /// Appends whole frames of little-endian 32-bit float samples, interleaved by channel. A partial frame at the end
+        /// is dropped. The mix is that of a stereo output however many channels there are: most sound leaves the others
+        /// of a surround output empty, and counting them would make it quieter.
+        /// </summary>
+        public void Append(ReadOnlySpan<byte> frames, int channels, float gain = 1)
         {
             int frameBytes = channels * sizeof(float);
+            float scale = gain / Math.Min(channels, 2);
             lock (_gate)
             {
                 for (; frames.Length >= frameBytes; frames = frames[frameBytes..])
@@ -31,7 +36,7 @@ namespace MosaicShell.Core.Services
                         sum += BinaryPrimitives.ReadSingleLittleEndian(frames[(c * sizeof(float))..]);
                     }
 
-                    _ring[_next] = sum / channels;
+                    _ring[_next] = sum * scale;
                     _next = (_next + 1) % _ring.Length;
                 }
 

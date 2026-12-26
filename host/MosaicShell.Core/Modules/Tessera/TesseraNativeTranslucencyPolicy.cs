@@ -4,8 +4,8 @@ using MosaicShell.Core.Settings;
 namespace MosaicShell.Core.Modules.Tessera
 {
     /// <summary>
-    /// Default-off OS AcrylicBlur spike for single-shell Tessera flyouts (H1).
-    /// Alpha ships Skia frost; enable with hub <c>UseNativeTranslucency</c> (when signed off) or
+    /// When Tessera flyouts get the OS blur behind them. On by default through hub <c>UseNativeTranslucency</c> (when
+    /// signed off), with Skia frost where the system has no blur; before sign-off only through
     /// <see cref="HostLaunchOptions.TesseraNativeTranslucencyTrialFlag"/>.
     /// Stacked volume and media use one flyout window each under H3; see TesseraNativeTranslucencyStackedPolicy.
     /// Windows 11 is the supported evaluation and ship target. Windows 10 may pass the
@@ -50,7 +50,7 @@ namespace MosaicShell.Core.Modules.Tessera
         }
 
         /// <summary>
-        /// After the platform's eval sign-off, persisted hub <c>UseNativeTranslucency</c> is the sole opt-in.
+        /// After the platform's eval sign-off, persisted hub <c>UseNativeTranslucency</c> alone decides.
         /// Before sign-off, only the launch flag applies (as Windows did during its H2 eval).
         /// </summary>
         public static bool ResolveTrialRequested(bool launchFlag, bool persistedUseNativeTranslucency, bool evalComplete)
@@ -71,14 +71,14 @@ namespace MosaicShell.Core.Modules.Tessera
         }
 
         /// <summary>
-        /// Whether the saved material wants the OS blur behind the card: Native Translucency always, and Frosted wherever
-        /// there is a blur (KWin, Windows), since the frosted glass is painted over it. Without one Frosted keeps the app's
-        /// own frost.
+        /// Whether the saved material wants the OS blur behind the card: Solid never, Native Translucency always, and
+        /// Frosted wherever there is a blur (KWin, Windows), since the frosted glass is painted over it. Without one
+        /// Frosted keeps the app's own frost.
         /// </summary>
         public static bool WantsOsBlur(bool useNativeTranslucency, bool useAcrylicBackdrop, NativeTranslucencyBackend backend)
         {
-            return useNativeTranslucency
-                || (useAcrylicBackdrop && NativeTranslucencyAcrylicSpec.AppPaintsAcrylicLayers(backend));
+            return useAcrylicBackdrop
+                && (useNativeTranslucency || NativeTranslucencyAcrylicSpec.AppPaintsAcrylicLayers(backend));
         }
 
         /// <summary>

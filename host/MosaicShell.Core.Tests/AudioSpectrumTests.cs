@@ -136,6 +136,50 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public void Stereo_sound_on_a_surround_output_is_as_loud_as_on_a_stereo_one()
+        {
+            AudioSampleWindow window = new();
+            window.Append(MemoryMarshal.AsBytes<float>([0.5f, 0.5f, 0f, 0f, 0f, 0f, 0f, 0f]), channels: 8);
+
+            float[] latest = new float[1];
+            window.CopyTo(latest);
+
+            _ = latest.Should().Equal(0.5f);
+        }
+
+        [Theory]
+        [InlineData(0f)]
+        [InlineData(-24.4f)]
+        [InlineData(-48.3f)]
+        public void Sound_recorded_after_the_volume_reads_as_loud_as_it_was_played(float volumeDb)
+        {
+            float recorded = 0.3333f * MathF.Pow(10, volumeDb / 20);
+            AudioSampleWindow window = new();
+            window.Append(
+                MemoryMarshal.AsBytes<float>([recorded, recorded]), channels: 2, LoopbackGain.For(volumeDb, volumeInHardware: false));
+
+            float[] latest = new float[1];
+            window.CopyTo(latest);
+
+            _ = latest[0].Should().BeApproximately(0.3333f, 0.0001f);
+        }
+
+        [Fact]
+        public void A_volume_the_device_applies_itself_is_not_made_up_for()
+        {
+            _ = LoopbackGain.For(-48.3f, volumeInHardware: true).Should().Be(1f);
+        }
+
+        [Theory]
+        [InlineData(6f, 1f)]
+        [InlineData(float.NegativeInfinity, 63095.734f)]
+        [InlineData(float.NaN, 1f)]
+        public void The_gain_stays_within_bounds_whatever_volume_is_reported(float volumeDb, float gain)
+        {
+            _ = LoopbackGain.For(volumeDb, volumeInHardware: false).Should().BeApproximately(gain, 0.1f);
+        }
+
+        [Fact]
         public void A_recorder_that_stops_sending_reads_as_silence()
         {
             ManualClock clock = new();

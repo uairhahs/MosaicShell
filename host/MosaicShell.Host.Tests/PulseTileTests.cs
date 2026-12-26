@@ -104,6 +104,73 @@ namespace MosaicShell.Host.Tests
             window.Close();
         }
 
+        /// <summary>A drawing too wide for the screen, in a window the window manager has shrunk further still.</summary>
+        private static TileOverlayWindow OpenShrunk()
+        {
+            Save("Regular", s => (s.Bands, s.BarWidth, s.Height) = (240, 60, 200));
+            TileOverlayWindow window = Open();
+            double screen = window.Screens.Primary!.WorkingArea.Width / window.Screens.Primary.Scaling;
+            _ = HeadlessPump.Until(() => window.ClientSize.Width > 200 && window.ClientSize.Width <= screen);
+            Shrink(window);
+            return window;
+        }
+
+        private static void Shrink(TileOverlayWindow window)
+        {
+            Avalonia.Size before = window.ClientSize;
+            window.SizeToContent = Avalonia.Controls.SizeToContent.Manual;
+            window.Width = before.Width - 40;
+            window.Height = before.Height;
+            _ = HeadlessPump.Until(() => window.ClientSize.Width < before.Width - 30).Should().BeTrue();
+        }
+
+        private static int SavedScale()
+        {
+            return ModuleSettingsStore.Load(ModuleIds.Pulse, () => new PulseSettings()).Scale;
+        }
+
+        [AvaloniaFact]
+        public void Shrunk_to_fit_the_screen_the_saved_scale_stays()
+        {
+            TileOverlayWindow window = OpenShrunk();
+
+            window.MouseMove(new Avalonia.Point(100, 50));
+            HeadlessPump.For(100);
+
+            _ = SavedScale().Should().Be(100);
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Shrunk_to_fit_the_screen_the_window_still_follows_a_saved_change()
+        {
+            TileOverlayWindow window = OpenShrunk();
+
+            Save("Regular", s => (s.Bands, s.BarWidth, s.Height) = (20, 10, 200));
+            _ = HeadlessPump.Until(() => window.ClientSize.Width < 400).Should().BeTrue();
+            window.MouseMove(new Avalonia.Point(100, 50));
+            HeadlessPump.For(100);
+
+            _ = SavedScale().Should().Be(100);
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Dragging_an_edge_of_a_drawing_too_big_for_the_screen_saves_its_scale()
+        {
+            TileOverlayWindow window = OpenShrunk();
+
+            Avalonia.Point corner = new(window.ClientSize.Width - 2, window.ClientSize.Height - 2);
+            window.MouseDown(corner, Avalonia.Input.MouseButton.Left);
+            Shrink(window);
+            window.MouseUp(corner, Avalonia.Input.MouseButton.Left);
+            window.MouseMove(new Avalonia.Point(100, 50));
+            HeadlessPump.For(100);
+
+            _ = SavedScale().Should().BeLessThan(100);
+            window.Close();
+        }
+
         [AvaloniaFact]
         public void The_pointer_shows_where_the_widget_can_be_resized()
         {

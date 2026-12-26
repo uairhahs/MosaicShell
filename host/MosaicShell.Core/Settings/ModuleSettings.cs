@@ -133,16 +133,16 @@ namespace MosaicShell.Core.Settings
     public sealed class TesseraSettings
     {
         public string Style { get; set; } = "Fluent";
-        /// <summary>Nine-point anchor: TL/TC/TR/CL/CC/CR/BL/BC/BR (JaxCore default TL)</summary>
-        public string Position { get; set; } = "TL";
+        /// <summary>Nine-point anchor: TL/TC/TR/CL/CC/CR/BL/BC/BR.</summary>
+        public string Position { get; set; } = "CR";
         public int MonitorIndex { get; set; } = 1;
         public int XPad { get; set; } = 20;
         public int YPad { get; set; } = 20;
         public int AutoDismissMs { get; set; } = 2000;
         /// <summary>0 = fade, 1 = fast slide+fade, 2 = fancy slide+fade</summary>
         public int Ani { get; set; } = TesseraFlyoutAnimationPolicy.DefaultAni;
-        /// <summary>Left/Right/Top/Bottom</summary>
-        public string AniDir { get; set; } = "Left";
+        /// <summary>The side the flyout slides in from: Left/Right/Top/Bottom. By default the edge <see cref="Position"/> is at.</summary>
+        public string AniDir { get; set; } = "Right";
         /// <summary>Linear, InCubic, OutCubic, InOutCubic, InQuart, OutQuart, InOutQuart (YourFlyouts Easetype).</summary>
         public string AniEase { get; set; } = TesseraFlyoutAnimationPolicy.DefaultEase;
         /// <summary>YourFlyouts AniSteps (10..40).</summary>
@@ -159,10 +159,10 @@ namespace MosaicShell.Core.Settings
         /// <summary>Soft frost tint on flyout shell (not native translucency).</summary>
         public bool UseAcrylicBackdrop { get; set; } = true;
         /// <summary>
-        /// The OS blur behind eligible Tessera flyouts (Windows AcrylicBlur). Honored only after the platform's eval
-        /// sign-off; default off.
+        /// The OS blur behind eligible Tessera flyouts (Windows AcrylicBlur, KWin's blur). Honored only after the
+        /// platform's eval sign-off; default on, and drawn as Frosted where the system has no blur.
         /// </summary>
-        public bool UseNativeTranslucency { get; set; }
+        public bool UseNativeTranslucency { get; set; } = true;
 
         /// <summary>
         /// Legacy JSON key from before the Native Translucency rename: read into <see cref="UseNativeTranslucency"/>,

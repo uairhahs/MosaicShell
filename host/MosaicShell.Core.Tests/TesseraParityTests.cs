@@ -39,10 +39,11 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void TesseraSettings_defaults_match_jaxcore_placement()
+        public void A_new_install_shows_the_flyout_at_the_right_edge_and_slides_it_in_from_there()
         {
             TesseraSettings s = new();
-            _ = s.Position.Should().Be("TL");
+            _ = s.Position.Should().Be("CR");
+            _ = s.AniDir.Should().Be("Right");
             _ = s.UseLegacyVolumeHooks.Should().BeTrue();
             _ = s.Style.Should().Be("Fluent");
         }
@@ -50,7 +51,9 @@ namespace MosaicShell.Core.Tests
         [Theory]
         [InlineData("{\"UseOsAcrylic\": true}", true)]
         [InlineData("{\"UseNativeTranslucency\": true}", true)]
-        [InlineData("{}", false)]
+        [InlineData("{\"UseOsAcrylic\": false}", false)]
+        [InlineData("{\"UseNativeTranslucency\": false}", false)]
+        [InlineData("{}", true)]
         public void Native_translucency_loads_from_the_old_and_new_setting_keys(string json, bool expected)
         {
             // Tessera.json files saved before the rename carry only UseOsAcrylic.
@@ -75,7 +78,7 @@ namespace MosaicShell.Core.Tests
             _ = s.UseBackdropBlur.Should().BeTrue();
             _ = s.UseBakedFrost.Should().BeTrue();
             _ = s.UseAcrylicBackdrop.Should().BeTrue();
-            _ = s.UseNativeTranslucency.Should().BeFalse();
+            _ = s.UseNativeTranslucency.Should().BeTrue();
             _ = s.UseFocusDim.Should().BeTrue();
             _ = Math.Clamp(s.FlyoutScalePercent, 50, 150).Should().Be(100);
         }

@@ -37,7 +37,7 @@ namespace MosaicShell.Core.Tests
             { "tessera_live_update_multimonitor", true },
             // All 11 StyleCatalog styles signed off; proofs in .github/res/Tessera/
             { "tessera_layout_fidelity", true },
-            // Win11 native translucency trial eval (H2 single-shell + H3 stacked); frost remains alpha default
+            // Win11 native translucency trial eval (H2 single-shell + H3 stacked); the default for new installs
             { "tessera_native_translucency_win11_eval", true },
             // Fluent+Windows11 kit exists; Host-identity Fluent/Windows11/Square polish (not pixel YourFlyouts)
             { "tessera_fluent_win11_kit", true },

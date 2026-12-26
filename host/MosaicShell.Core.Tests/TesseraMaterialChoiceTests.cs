@@ -73,6 +73,15 @@ namespace MosaicShell.Core.Tests
             }
         }
 
+        [Theory]
+        [InlineData(true, TesseraMaterialChoice.NativeTranslucency)]
+        [InlineData(false, TesseraMaterialChoice.Frosted)]
+        public void A_new_install_starts_with_native_translucency_where_the_system_can_draw_it(
+            bool nativeOffered, TesseraMaterialChoice expected)
+        {
+            _ = TesseraMaterialChoicePolicy.FromSettings(new TesseraSettings(), nativeOffered).Should().Be(expected);
+        }
+
         [Fact]
         public void The_backend_announces_a_change_so_the_hub_can_show_the_choice_late()
         {
