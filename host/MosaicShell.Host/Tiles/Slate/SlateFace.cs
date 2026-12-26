@@ -53,22 +53,21 @@ namespace MosaicShell.Host.Tiles.Slate
         {
             SlateFace face = settings.Style switch
             {
-                SlateStyles.Ninety => new NinetyFace(settings, screen),
                 SlateStyles.String => new StringFace(settings, screen),
                 SlateStyles.CoreUI => new CoreUIFace(settings, screen),
                 SlateStyles.Picture => new PictureFace(settings, screen),
-                _ => new SquareFace(settings, screen),
+                _ => new BaseFace(settings, screen),
             };
             return face;
         }
 
         /// <summary>
-        /// The layer behind the clock. Ninety, String and CoreUI bring their own moving panels, so there it is only a
+        /// The layer behind the clock. String and CoreUI bring their own moving panels, so there it is only a
         /// light tint; a screen without the clock gets the whole background.
         /// </summary>
         public static Control CreateBackground(SlateSettings settings, bool hasClock)
         {
-            bool ownPanels = hasClock && settings.Style is SlateStyles.Ninety or SlateStyles.String or SlateStyles.CoreUI;
+            bool ownPanels = hasClock && settings.Style is SlateStyles.String or SlateStyles.CoreUI;
             Panel layers = new();
             if (settings.Style == SlateStyles.Picture && LoadPicture(settings) is Bitmap picture)
             {
@@ -212,59 +211,71 @@ namespace MosaicShell.Host.Tiles.Slate
         }
     }
 
-    /// <summary>A huge hour above the minutes.</summary>
-    internal sealed class SquareFace : SlateFace
+    /// <summary>A huge time, stacked or on one line, in the middle or in a corner.</summary>
+    internal sealed class BaseFace : SlateFace
     {
+        private const double Margins = 90;
         private readonly TextBlock _hour;
         private readonly TextBlock _minute;
 
-        public SquareFace(SlateSettings settings, Size screen)
+        public BaseFace(SlateSettings settings, Size screen)
             : base(settings, screen)
         {
-            _hour = Text(330, FontWeight.Bold, Accent);
-            _minute = Text(330, FontWeight.Light);
-            // The rows overlap by the font's empty space above and below its digits. A smaller line height cuts them off.
-            _minute.Margin = new Thickness(0, -170 * Unit, 0, -70 * Unit);
+            bool oneLine = settings.ClockLayout == SlateClockLayouts.OneLine;
+            double size = (oneLine ? 300 : 330) * settings.ClockSize / 100.0;
+            (FontWeight hour, FontWeight minute) = settings.ClockWeight switch
+            {
+                SlateClockWeights.Light => (FontWeight.Light, FontWeight.Light),
+                SlateClockWeights.Bold => (FontWeight.Bold, FontWeight.Bold),
+                _ => (FontWeight.Bold, FontWeight.Light),
+            };
+            _hour = Text(size, hour, Accent);
+            _minute = Text(size, minute);
+            HorizontalAlignment across = settings.ClockPlace switch
+            {
+                SlateClockPlaces.TopLeft or SlateClockPlaces.BottomLeft => HorizontalAlignment.Left,
+                SlateClockPlaces.TopRight or SlateClockPlaces.BottomRight => HorizontalAlignment.Right,
+                _ => HorizontalAlignment.Center,
+            };
+            VerticalAlignment down = settings.ClockPlace switch
+            {
+                SlateClockPlaces.TopLeft or SlateClockPlaces.TopRight => VerticalAlignment.Top,
+                SlateClockPlaces.BottomLeft or SlateClockPlaces.BottomRight => VerticalAlignment.Bottom,
+                _ => VerticalAlignment.Center,
+            };
+
+            // The font leaves empty space above and below its digits. A smaller line height would cut them off.
+            double empty = size * Unit * 0.21;
+            StackPanel clock = new()
+            {
+                Orientation = oneLine ? Orientation.Horizontal : Orientation.Vertical,
+                HorizontalAlignment = across,
+                Margin = new Thickness(0, -empty, 0, -empty),
+                Children = { _hour, _minute },
+            };
+            _minute.Margin = oneLine ? default : new Thickness(0, -size * Unit * 0.515, 0, 0);
             StackPanel lines = TextLines();
             lines.Margin = new Thickness(0, 40 * Unit, 0, 0);
+            foreach (Control part in lines.Children.Concat([_hour, _minute]))
+            {
+                part.HorizontalAlignment = across;
+            }
+
             Children.Add(Arrives(
-                new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _hour, _minute, lines } },
+                new StackPanel
+                {
+                    HorizontalAlignment = across,
+                    VerticalAlignment = down,
+                    Margin = new Thickness(Margins * Unit),
+                    Children = { clock, lines },
+                },
                 $"translate(0px, {Px(60 * Unit)})", 1, new SineEaseOut(), fades: true));
         }
 
         protected override void Show(SlateMoment moment)
         {
-            (_hour.Text, _minute.Text) = SlateText.HourAndMinute(moment.Now, Settings.TwentyFourHour);
-        }
-    }
-
-    /// <summary>A glowing slanted time between two panels that slide in.</summary>
-    internal sealed class NinetyFace : SlateFace
-    {
-        private readonly TextBlock _time;
-
-        public NinetyFace(SlateSettings settings, Size screen)
-            : base(settings, screen)
-        {
-            AddSlantedPanels();
-            _time = Text(300, FontWeight.Black, Accent);
-            _time.FontStyle = FontStyle.Italic;
-
-            // Slanted digits lean out of their own box, and the glow is clipped to it.
-            _time.Padding = new Thickness(60 * Unit, 0);
-            _time.Effect = new DropShadowEffect { BlurRadius = 60 * Unit, OffsetX = 0, OffsetY = 0, Color = Parse(settings.AccentColor), Opacity = 0.9 };
-            Border slanted = new() { Child = _time, RenderTransform = new RotateTransform(-8) };
-            StackPanel lines = TextLines();
-            lines.Margin = new Thickness(0, 60 * Unit, 0, 0);
-            Children.Add(Arrives(
-                new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { slanted, lines } },
-                "scale(0.92)", 0.8, new SineEaseOut(), delay: 0.9, fades: true));
-        }
-
-        protected override void Show(SlateMoment moment)
-        {
-            (string hour, string minute) = SlateText.HourAndMinute(moment.Now, Settings.TwentyFourHour);
-            _time.Text = $"{hour}:{minute}";
+            (_hour.Text, string minute) = SlateText.HourAndMinute(moment.Now, Settings.TwentyFourHour);
+            _minute.Text = Settings.ClockLayout == SlateClockLayouts.OneLine ? ":" + minute : minute;
         }
     }
 

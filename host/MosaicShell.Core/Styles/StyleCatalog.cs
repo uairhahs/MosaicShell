@@ -22,7 +22,7 @@ namespace MosaicShell.Core.Styles
             ],
             ["Chrono"] =
             [
-                "16", "Arc", "Square", "Graph", "Light", "Measure", "Smart", "Text"
+                "Square", "Smart", "Light", "Text", "Measure", "Arc", "Graph"
             ],
             ["Phono"] =
             [
@@ -31,13 +31,13 @@ namespace MosaicShell.Core.Styles
             ],
             ["Pulse"] =
             [
-                "Regular", "Subtle", "Layered", "Gradient", "Boxes", "Circ", "Chroma", "Smooth", "Screen"
+                "Regular", "Gradient", "Circ", "Smooth", "Screen", "Boxes"
             ],
             ["Mixdeck"] = ["Square", "Fluent", "Fluent10", "Fluent11", "Rounded", "Solid"],
             ["Inlay"] = ["ClassicWavy", "Flat", "SideBar", "Windows11"],
             ["Chord"] = ["Bottom", "Square", "Expand", "Spin", "VectorSlide"],
-            ["Slate"] = ["Square", "Ninety", "String", "CoreUI", "Picture"],
-            ["Substrate"] = ["DEFAULT"],
+            ["Slate"] = [StyleIds.Base, "String", "CoreUI", "Picture"],
+            ["Substrate"] = [StyleIds.Base],
             ["Canvas"] = ["DEFAULT", "Compact"],
         };
 

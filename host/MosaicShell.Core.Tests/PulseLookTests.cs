@@ -60,11 +60,11 @@ namespace MosaicShell.Core.Tests
             ModuleSettingsDocument page = schema!.Open();
             page.Set("Sensitivity", 80);
 
-            page.Set("Style", "Chroma");
+            page.Set("Style", "Smooth");
 
-            _ = page.Get<string>("VisualizerType").Should().Be(PulseShapes.Round);
-            _ = page.Get<string>("Palette").Should().Be(PulsePalettes.Rainbow);
-            _ = page.Get<double>("BarWidth").Should().Be(5);
+            _ = page.Get<string>("VisualizerType").Should().Be(PulseShapes.Orb);
+            _ = page.Get<string>("Palette").Should().Be(PulsePalettes.Aurora);
+            _ = page.Get<double>("Radius").Should().Be(150);
             _ = page.Get<double>("Sensitivity").Should().Be(80);
         }
 
@@ -83,7 +83,11 @@ namespace MosaicShell.Core.Tests
             _ = Used().Should().Contain(["Radius", "BarWidth"]).And.NotContain(["Mirror", "Gap", "WaveWidth"]);
             page.Set("VisualizerType", PulseShapes.Wave);
             _ = Used().Should().Contain("WaveWidth").And.NotContain(["Radius", "BarWidth", "FadeWithLoudness"]);
-            _ = page.WhyUnused(schema.Row("Gap")).Should().Be("Only for bars.");
+            _ = page.WhyUnused(schema.Row("Gap")).Should().Be("Only for bars and mosaics.");
+            page.Set("VisualizerType", PulseShapes.Orb);
+            _ = Used().Should().Contain("Radius").And.NotContain(["BarWidth", "Gap", "WaveWidth"]);
+            page.Set("VisualizerType", PulseShapes.Mosaic);
+            _ = Used().Should().Contain(["Gap", "Rounding", "WaveWidth", "FadeWithLoudness"]).And.NotContain(["Radius", "BarWidth", "Mirror"]);
         }
 
         [Fact]
@@ -98,36 +102,93 @@ namespace MosaicShell.Core.Tests
             _ = page.WhyUnused(schema.Row("LastColor")).Should().BeNull();
         }
 
-        [Theory]
-        [InlineData("Boxes", false)]
-        [InlineData("Regular", true)]
-        [InlineData("Smooth", true)]
-        public void Waves_are_not_offered_for_a_style_that_only_lights_up(string style, bool offered)
+        [Fact]
+        public void A_dropped_style_keeps_every_setting_it_had()
         {
-            _ = ModuleSettingsSchemas.TryGet(ModuleIds.Pulse, out ModuleSettingsSchema? schema).Should().BeTrue();
-            ModuleSettingsDocument page = schema!.Open();
-            page.Set("Style", style);
+            WriteFile("""{ "Version": 1, "Style": "Subtle", "VisualizerType": "Bar", "Bands": 33, "Height": 600, "FadeWithLoudness": true }""");
 
-            IReadOnlyDictionary<string, string> reasons = page.WhyNot(schema.Row("VisualizerType"));
+            PulseSettings settings = Load();
 
-            _ = reasons.Keys.Should().Equal(offered ? [] : [PulseShapes.Wave]);
-            if (!offered)
-            {
-                _ = page.Invoking(p => p.Set("VisualizerType", PulseShapes.Wave)).Should().Throw<ArgumentException>();
-            }
+            _ = (settings.Style, settings.Bands, settings.Height, settings.FadeWithLoudness).Should().Be(("Regular", 33, 600, true));
+        }
+
+        [Theory]
+        [InlineData("Smooth", PulseShapes.Orb)]
+        [InlineData("Screen", PulseShapes.Wave)]
+        [InlineData("Boxes", PulseShapes.Mosaic)]
+        public void A_redrawn_style_starts_with_its_new_sizes_and_keeps_the_sound_level(string style, string shape)
+        {
+            WriteFile($$"""{ "Version": 1, "Style": "{{style}}", "VisualizerType": "Bar", "Bands": 99, "Sensitivity": 80, "Scale": 150 }""");
+
+            PulseSettings settings = Load();
+
+            _ = (settings.VisualizerType, settings.Bands).Should().Be((shape, PulsePreset.For(style).Bands));
+            _ = (settings.Sensitivity, settings.Scale).Should().Be((80, 150));
         }
 
         [Fact]
-        public void A_saved_shape_the_style_cannot_have_goes_back_to_its_own()
+        public void A_change_to_another_style_survives_the_redraw()
         {
-            WriteFile("""{ "Version": 1, "Style": "Boxes", "VisualizerType": "Wave" }""");
+            WriteFile("""{ "Version": 1, "Style": "Gradient", "VisualizerType": "Bar", "Bands": 99 }""");
 
-            _ = Load().VisualizerType.Should().Be(PulseShapes.Bar);
+            _ = Load().Bands.Should().Be(99);
+        }
+
+        [Theory]
+        [InlineData(0.0)]
+        [InlineData(1.0)]
+        [InlineData(null)]
+        public void The_mosaic_is_always_full_and_no_box_leaves_it(double? level)
+        {
+            PulseSettings settings = Look("Boxes");
+            (double width, double height) = PulseGeometry.Size(settings);
+
+            List<PulseBox> boxes = [.. new PulseMosaic(settings).Boxes([.. Enumerable.Range(0, settings.Bands).Select(i => level ?? (i % 3 / 2.0))])];
+
+            _ = boxes.Should().HaveCountGreaterThan(100);
+            _ = boxes.Sum(b => b.Width * b.Height).Should().BeApproximately(width * height, 1e-3);
+            _ = boxes.Should().OnlyContain(b => b.X >= -1e-6 && b.Y >= -1e-6 && b.X + b.Width <= width + 1e-6 && b.Y + b.Height <= height + 1e-6);
+            _ = boxes.Should().OnlyContain(b => b.Width > 0 && b.Height > 0 && b.Band >= 0 && b.Band < settings.Bands);
+        }
+
+        [Fact]
+        public void A_loud_box_grows_and_the_others_give_way()
+        {
+            PulseSettings settings = Look("Boxes");
+            PulseMosaic mosaic = new(settings);
+            double[] levels = new double[settings.Bands];
+            double Area(bool loud)
+            {
+                return mosaic.Boxes(levels).Where(b => b.Band == 5 == loud).Sum(b => b.Width * b.Height);
+            }
+
+            (double loudBefore, double othersBefore) = (Area(true), Area(false));
+            levels[5] = 1;
+
+            _ = Area(true).Should().BeGreaterThan(loudBefore * 1.5);
+            _ = Area(false).Should().BeLessThan(othersBefore);
+        }
+
+        [Fact]
+        public void The_orb_is_the_same_on_both_sides_and_stays_inside_its_box()
+        {
+            PulseSettings settings = Look("Smooth");
+            double width = PulseGeometry.Size(settings).Width;
+            double[] levels = [.. Enumerable.Range(0, settings.Bands).Select(i => 1 - ((double)i / settings.Bands))];
+
+            List<(double X, double Y)> around = [.. PulseGeometry.Orb(settings, PulseGeometry.OrbLayers[0], levels)];
+
+            _ = around.Should().HaveCount(settings.Bands * 2);
+            _ = (around[0].X + around[^1].X).Should().BeApproximately(width, 1e-6);
+            _ = around[0].Y.Should().BeApproximately(around[^1].Y, 1e-6).And.BeGreaterThan(width / 2, "the bass is at the bottom");
+            _ = around.Should().OnlyContain(p => p.X >= 0 && p.X <= width && p.Y >= 0 && p.Y <= width);
         }
 
         [Theory]
         [InlineData("Gradient", "Bar", "Gradient", PulseShapes.Bar, PulsePalettes.Ice)]
         [InlineData("Circ", "Bar", "Circ", PulseShapes.Round, PulsePalettes.White)]
+        [InlineData("Layered", "Bar", "Regular", PulseShapes.Bar, PulsePalettes.Ember)]
+        [InlineData("Chroma", "Bar", "Regular", PulseShapes.Round, PulsePalettes.Rainbow)]
         [InlineData("Regular", "Round", "Regular", PulseShapes.Round, PulsePalettes.White)]
         [InlineData("DEFAULT", "Bar", "Regular", PulseShapes.Bar, PulsePalettes.White)]
         public void A_file_from_before_the_looks_existed_gets_the_look_of_its_style(
@@ -274,7 +335,7 @@ namespace MosaicShell.Core.Tests
         public void Resizing_the_widget_scales_the_drawing_to_what_fits(double across, double down, int percent)
         {
             PulseSettings settings = Look("Boxes");
-            (double width, double height) = PulseGeometry.TiltedSize(settings);
+            (double width, double height) = PulseGeometry.Size(settings);
 
             _ = PulseGeometry.ScaleToFit(settings, width * across, height * down).Should().Be(percent);
         }

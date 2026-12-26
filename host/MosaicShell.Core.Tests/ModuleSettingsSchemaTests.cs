@@ -79,11 +79,12 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [MemberData(nameof(GenericModules))]
-        public void Every_page_has_a_style_row_with_its_catalog_styles(string moduleId)
+        public void A_page_offers_its_catalog_styles_when_there_is_a_choice(string moduleId)
         {
-            SettingRow style = Schema(moduleId).Rows.Single(r => r.Kind == SettingKind.Style);
+            IReadOnlyList<string> styles = Styles.StyleCatalog.IdsFor(moduleId);
 
-            _ = style.Options.Select(o => o.Value).Should().Equal(Styles.StyleCatalog.IdsFor(moduleId));
+            _ = Schema(moduleId).Rows.Where(r => r.Kind == SettingKind.Style).SelectMany(r => r.Options.Select(o => o.Value))
+                .Should().Equal(styles.Count > 1 ? styles : []);
         }
 
         [Fact]
@@ -122,20 +123,20 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Slate_offers_only_the_styles_it_draws()
         {
-            _ = Schema("Slate").Row("Style").Options.Select(o => o.Value).Should().Equal("Square", "Ninety", "String", "CoreUI", "Picture");
+            _ = Schema("Slate").Row("Style").Options.Select(o => o.Value).Should().Equal("Base", "String", "CoreUI", "Picture");
         }
 
         [Theory]
         [InlineData("CustomGroup")]
         [InlineData("CustomVideo")]
         [InlineData("JD")]
-        public void Slate_shows_a_saved_style_it_no_longer_offers_as_Square(string saved)
+        public void Slate_shows_a_saved_style_it_no_longer_offers_as_Base(string saved)
         {
             ModuleSettingsStore.Save("Slate", new SlateSettings { Style = saved });
 
             ModuleSettingsDocument doc = Schema("Slate").Open();
 
-            _ = doc.Get("Style").Should().Be("Square");
+            _ = doc.Get("Style").Should().Be("Base");
         }
 
         [Theory]
@@ -183,11 +184,11 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Pulse_visualiser_is_a_choice_of_bars_circle_or_waves()
+        public void Pulse_visualiser_is_a_choice_of_shapes()
         {
             ModuleSettingsDocument doc = Schema("Pulse").Open();
 
-            _ = doc.Schema.Row("VisualizerType").Options.Select(o => o.Value).Should().Equal("Bar", "Round", "Wave");
+            _ = doc.Schema.Row("VisualizerType").Options.Select(o => o.Value).Should().Equal("Bar", "Round", "Wave", "Orb", "Mosaic");
             doc.Set("VisualizerType", "Round");
             _ = ModuleSettingsStore.Load("Pulse", () => new PulseSettings()).VisualizerType.Should().Be("Round");
         }

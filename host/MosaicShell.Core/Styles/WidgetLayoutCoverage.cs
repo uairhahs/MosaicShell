@@ -1,24 +1,5 @@
 namespace MosaicShell.Core.Styles
 {
-    public static class ChronoLayoutCoverage
-    {
-        private static readonly HashSet<string> Flagship = [with(StringComparer.OrdinalIgnoreCase), StyleIds.Square];
-        private static readonly HashSet<string> Variant =
-        [
-with(StringComparer.OrdinalIgnoreCase),             "Text", "Light", "16", "Arc", "Graph", "Measure", "Smart"
-        ];
-
-        public static bool IsFlagship(string styleId)
-        {
-            return Flagship.Contains(StyleIds.Normalize(styleId));
-        }
-
-        public static bool CoversCatalog()
-        {
-            return StyleCatalog.IdsFor("Chrono").All(id => Flagship.Contains(id) || Variant.Contains(id));
-        }
-    }
-
     public static class PhonoLayoutCoverage
     {
         private static readonly HashSet<string> Flagship = [with(StringComparer.OrdinalIgnoreCase), StyleIds.Compact];
@@ -39,25 +20,6 @@ with(StringComparer.OrdinalIgnoreCase),             "16", "Blur", "Fortnite", "M
         public static bool CoversCatalog()
         {
             return StyleCatalog.IdsFor("Phono").All(id => Flagship.Contains(id) || Distinct.Contains(id) || ChromeOnly.Contains(id));
-        }
-    }
-
-    public static class PulseLayoutCoverage
-    {
-        private static readonly HashSet<string> Flagship = [with(StringComparer.OrdinalIgnoreCase), "Regular"];
-        private static readonly HashSet<string> Variant =
-        [
-with(StringComparer.OrdinalIgnoreCase),             "Circ", "Gradient", "Chroma", "Boxes", "Layered", "Screen", "Smooth", "Subtle"
-        ];
-
-        public static bool IsFlagship(string styleId)
-        {
-            return Flagship.Contains(styleId);
-        }
-
-        public static bool CoversCatalog()
-        {
-            return StyleCatalog.IdsFor("Pulse").All(id => Flagship.Contains(id) || Variant.Contains(id));
         }
     }
 
@@ -125,27 +87,6 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Bottom", "
         public static bool CoversCatalog()
         {
             return StyleCatalog.IdsFor("Chord").All(Distinct.Contains);
-        }
-    }
-
-    public static class SubstrateLayoutCoverage
-    {
-        public static bool CoversCatalog()
-        {
-            return StyleCatalog.IdsFor("Substrate").Contains("DEFAULT", StringComparer.OrdinalIgnoreCase);
-        }
-    }
-
-    public static class SlateLayoutCoverage
-    {
-        private static readonly HashSet<string> Implemented =
-        [
-with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Ninety", "String", StyleIds.CoreUI, "Picture"
-        ];
-
-        public static bool CoversCatalog()
-        {
-            return StyleCatalog.IdsFor("Slate").All(Implemented.Contains);
         }
     }
 }

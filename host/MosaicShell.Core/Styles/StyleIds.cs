@@ -8,6 +8,9 @@ namespace MosaicShell.Core.Styles
     /// </summary>
     public static class StyleIds
     {
+        /// <summary>The main design of a tile, and the only one of a tile without a choice.</summary>
+        public const string Base = "Base";
+
         public const string MaterialYou = "MaterialYou";
         public const string Fluent = "Fluent";
         public const string Windows11 = "Windows11";

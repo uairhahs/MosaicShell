@@ -2,6 +2,23 @@ using MosaicShell.Core.Settings;
 
 namespace MosaicShell.Core.Modules.Chrono
 {
+    /// <summary>What Arc's ring goes around.</summary>
+    public static class ChronoRings
+    {
+        public const string Clock = "Clock";
+
+        /// <summary>A short arc over the date, with the hour and the minutes above it.</summary>
+        public const string Date = "Date";
+    }
+
+    /// <summary>Where Graph writes the time in digits.</summary>
+    public static class ChronoDigits
+    {
+        public const string None = "None";
+        public const string Inside = "Inside";
+        public const string Below = "Below";
+    }
+
     /// <summary>
     /// A Chrono style: the colours it fills in when it is chosen, which can then be changed, and what its clock can show.
     /// </summary>
@@ -40,13 +57,12 @@ namespace MosaicShell.Core.Modules.Chrono
         public static IReadOnlyList<ChronoPreset> All { get; } =
         [
             new() { Id = "Square", Width = 360, Height = 430 },
-            new() { Id = "Arc", Width = 440, Height = 460, AccentColor = White, HasDate = true },
-            new() { Id = "16", Width = 400, Height = 190, SecondsWidth = 200, HasSeconds = true, HasDate = true },
-            new() { Id = "Smart", Width = 290, Height = 150, SecondsWidth = 60, HasSeconds = true, HasDate = true },
-            new() { Id = "Text", Width = 700, Height = 90, AccentColor = White },
+            new() { Id = "Smart", Width = 370, Height = 190, SecondsWidth = 80, HasSeconds = true, HasDate = true },
             new() { Id = "Light", Width = 500, Height = 205, HasDate = true },
-            new() { Id = "Graph", Width = 340, Height = 330, SecondsWidth = 160, AccentColor = White, HasSeconds = true, Moves = true },
-            new() { Id = "Measure", Width = 100, Height = 400, AccentColor = "#101010", Moves = true, Turns = true },
+            new() { Id = "Text", Width = 700, Height = 90, AccentColor = White },
+            new() { Id = "Measure", Width = 100, Height = 400, AccentColor = White, Moves = true, Turns = true },
+            new() { Id = "Arc", Width = 420, Height = 400, AccentColor = White, HasDate = true },
+            new() { Id = "Graph", Width = 400, Height = 400, AccentColor = "#FF6B4A", HasSeconds = true, Moves = true },
         ];
 
         /// <summary>The style with that id, or Square for one Chrono does not have.</summary>
@@ -61,6 +77,7 @@ namespace MosaicShell.Core.Modules.Chrono
             settings.Style = Id;
             settings.TextColor = TextColor;
             settings.AccentColor = AccentColor ?? White;
+            settings.FillColor = ChronoSettings.DefaultFillColor;
         }
     }
 }

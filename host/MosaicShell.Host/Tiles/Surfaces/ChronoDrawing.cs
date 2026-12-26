@@ -16,13 +16,15 @@ namespace MosaicShell.Host.Tiles.Surfaces
     internal sealed class ChronoDrawing(
         DrawingContext context,
         ChronoSettings settings,
+        Color accent,
         DateTime now,
         TimeZoneInfo zone,
         bool smooth,
         FontFamily font)
     {
         private readonly Color _text = Color.Parse(settings.TextColor);
-        private readonly Color _accent = Color.Parse(settings.AccentColor);
+        private readonly Color _accent = accent;
+        private readonly Color _fill = Color.Parse(settings.FillColor);
         private readonly double _width = ChronoLayout.Units(settings).Width;
         private readonly double _height = ChronoLayout.Units(settings).Height;
         private readonly (string Hour, string Minute) _digits = ChronoText.Digits(now, settings.TwentyFourHour);
@@ -35,7 +37,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             Action style = settings.Style switch
             {
                 "Arc" => Arc,
-                "16" => Sixteen,
                 "Smart" => Smart,
                 "Text" => Words,
                 "Light" => Light,
@@ -52,55 +53,75 @@ namespace MosaicShell.Host.Tiles.Surfaces
             Centered(_digits.Minute, 267, FontWeight.Bold, Text, _width / 2, 320);
         }
 
+        /// <summary>The time inside an open ring that fills over the hour, with the date in its gap.</summary>
         private void Arc()
         {
-            const double Radius = 202;
-            const double Cut = Radius + 16;
-            Point centre = new(_width / 2, 540);
-            Rect minutes = new(0, 190, _width, 220);
-            Centered(_digits.Hour, 267, FontWeight.Normal, Text, _width / 2, 105);
-            using (context.PushGeometryClip(new CombinedGeometry(
-                GeometryCombineMode.Exclude,
-                new RectangleGeometry(minutes),
-                new EllipseGeometry(new Rect(centre.X - Cut, centre.Y - Cut, Cut * 2, Cut * 2)))))
-            using (context.PushOpacityMask(Fade(Colors.White, new RelativePoint(0, 0.1, RelativeUnit.Relative), new RelativePoint(0, 0.85, RelativeUnit.Relative)), minutes))
+            if (settings.RingAround == ChronoRings.Date)
             {
-                Centered(_digits.Minute, 267, FontWeight.Normal, Text, _width / 2, 300);
+                ArcOverDate();
+                return;
             }
 
-            IBrush line = Fade(_accent, new RelativePoint(1, 0, RelativeUnit.Relative), new RelativePoint(0, 0, RelativeUnit.Relative));
-            context.DrawGeometry(null, new Pen(line, 10, lineCap: PenLineCap.Round), ArcOf(centre, Radius, -152, 124));
+            const double Radius = 192;
+            const double Start = 135;
+            const double Sweep = 270;
+            Point centre = new(_width / 2, 206);
+            HourRing(centre, Radius, Start, Sweep);
+            Centered($"{_digits.Hour}:{_digits.Minute}", 112, FontWeight.SemiBold, Text, centre.X, centre.Y);
             if (settings.ShowDate)
             {
-                Centered(now.ToString("d ddd MMM", CultureInfo.CurrentCulture), 30, FontWeight.Medium, new ImmutableSolidColorBrush(_accent), _width / 2, 400);
+                Centered(now.ToString("ddd d MMM", CultureInfo.CurrentCulture), 34, FontWeight.Medium, new ImmutableSolidColorBrush(_text, 0.85), centre.X, 344);
             }
         }
 
-        private void Sixteen()
+        /// <summary>The hour above the minutes, close over a short arc with the date under it.</summary>
+        private void ArcOverDate()
         {
-            double middle = _height / 2;
+            Point centre = new(_width / 2, 626);
+            Centered(_digits.Hour, 267, FontWeight.Normal, Text, centre.X, 105);
+            Centered(_digits.Minute, 267, FontWeight.Normal, Text, centre.X, 305);
+            HourRing(centre, 202, 208, 124);
             if (settings.ShowDate)
             {
-                Centered(now.ToString("dddd, d MMMM", CultureInfo.CurrentCulture), 37, FontWeight.Medium, new ImmutableSolidColorBrush(_text, 0.8), _width / 2, 24);
-                middle = 118;
+                Centered(now.ToString("ddd d MMM", CultureInfo.CurrentCulture), 40, FontWeight.Medium, new ImmutableSolidColorBrush(_text, 0.85), centre.X, 494);
             }
-
-            string time = $"{_digits.Hour}:{_digits.Minute}" + (settings.ShowSeconds ? now.ToString(":ss", CultureInfo.InvariantCulture) : "");
-            Centered(time, 133, FontWeight.ExtraBold, Text, _width / 2, middle);
         }
 
+        /// <summary>An arc that fills up over the hour.</summary>
+        private void HourRing(Point centre, double radius, double start, double sweep)
+        {
+            const double Thickness = 12;
+            context.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(_text, 0.2), Thickness, lineCap: PenLineCap.Round), ArcOf(centre, radius, start, sweep));
+            context.DrawGeometry(
+                null,
+                new ImmutablePen(new ImmutableSolidColorBrush(_accent), Thickness, lineCap: PenLineCap.Round),
+                ArcOf(centre, radius, start, Math.Max(0.1, sweep * ChronoLayout.HourPassed(now))));
+        }
+
+        /// <summary>The time and the date as one block: the date is as wide as the time.</summary>
         private void Smart()
         {
-            double middle = settings.ShowDate ? 50 : _height / 2;
-            TextLayout time = Layout($"{_digits.Hour}:{_digits.Minute}", 93, FontWeight.SemiBold, Text);
-            TextLayout seconds = Layout(settings.ShowSeconds ? now.ToString("ss", CultureInfo.InvariantCulture) : "", 36, FontWeight.Medium, new ImmutableSolidColorBrush(_text, 0.7));
-            double left = (_width - time.Width - seconds.Width - 8) / 2;
-            time.Draw(context, new Point(left, middle - (time.Height / 2)));
-            // On the time's baseline.
-            seconds.Draw(context, new Point(left + time.Width + 8, middle - (time.Height / 2) + time.Baseline - seconds.Baseline));
+            const double DigitHeight = 95;
+            const double LetterHeight = 24;
+            const double Space = 26;
+            const double BetweenSeconds = 10;
+            TextLayout time = Layout($"{_digits.Hour}:{_digits.Minute}", 133, FontWeight.SemiBold, Text);
+            TextLayout seconds = Layout(settings.ShowSeconds ? now.ToString("ss", CultureInfo.InvariantCulture) : "", 48, FontWeight.Normal, new ImmutableSolidColorBrush(_text, 0.65));
+            double wide = time.Width + (settings.ShowSeconds ? BetweenSeconds + seconds.Width : 0);
+            double left = (_width - wide) / 2;
+            double top = (_height - DigitHeight - (settings.ShowDate ? Space + LetterHeight : 0)) / 2;
+            double timeLine = top + DigitHeight + (settings.ShowDate && settings.DateAbove ? LetterHeight + Space : 0);
+            time.Draw(context, new Point(left, timeLine - time.Baseline));
+            seconds.Draw(context, new Point(left + wide - seconds.Width, timeLine - seconds.Baseline));
             if (settings.ShowDate)
             {
-                Centered(now.ToString("ddd, d MMM", CultureInfo.CurrentCulture), 27, FontWeight.Medium, Text, _width / 2, 125);
+                const double Largest = 36;
+                string text = now.ToString("dddd, d MMMM", CultureInfo.CurrentCulture);
+                IBrush quiet = new ImmutableSolidColorBrush(_text, 0.85);
+                double size = Math.Min(Largest, Largest * wide / Layout(text, Largest, FontWeight.Medium, quiet).Width);
+                TextLayout date = Layout(text, size, FontWeight.Medium, quiet);
+                double dateLine = settings.DateAbove ? top + LetterHeight : timeLine + Space + LetterHeight;
+                date.Draw(context, new Point((_width - date.Width) / 2, dateLine - date.Baseline));
             }
         }
 
@@ -133,35 +154,49 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
         }
 
+        /// <summary>A clock face: twelve marks, two hands and a thin one for the seconds.</summary>
         private void Graph()
         {
-            Point centre = new(_width / 2, _height / 2);
+            const double Edge = 194;
+            Point centre = new(_width / 2, _width / 2);
             ChronoHands hands = ChronoLayout.Hands(now, smooth);
-            using (context.PushOpacity(0.3))
+            for (int hour = 0; hour < 12; hour++)
             {
-                Hand(centre, hands.Hour, 75, 24);
-                Hand(centre, hands.Minute, 125, 16);
-                if (settings.ShowSeconds)
-                {
-                    Hand(centre, hands.Second, 150, 12);
-                }
+                bool quarter = hour % 3 == 0;
+                context.DrawLine(
+                    new ImmutablePen(new ImmutableSolidColorBrush(_text, quarter ? 1 : 0.55), quarter ? 9 : 5, lineCap: PenLineCap.Round),
+                    On(centre, Edge - (quarter ? 26 : 14), hour * 30),
+                    On(centre, Edge, hour * 30));
             }
 
-            string[] numbers = settings.ShowSeconds
-                ? [_digits.Hour, _digits.Minute, now.ToString("ss", CultureInfo.InvariantCulture)]
-                : [_digits.Hour, _digits.Minute];
-            for (int i = 0; i < numbers.Length; i++)
+            string digits = $"{_digits.Hour}:{_digits.Minute}";
+            if (settings.Digits == ChronoDigits.Inside)
             {
-                Centered(numbers[i], 93, FontWeight.SemiBold, Text, centre.X + ((i - ((numbers.Length - 1) / 2.0)) * 160), centre.Y);
+                // In the half the hour hand is not in, and under the hands.
+                double side = Math.Cos(hands.Hour * Math.PI / 180) >= 0 ? 1 : -1;
+                Centered(digits, 50, FontWeight.SemiBold, new ImmutableSolidColorBrush(_text, 0.8), centre.X, centre.Y + (side * 88));
             }
+            else if (settings.Digits == ChronoDigits.Below)
+            {
+                Centered(digits, 76, FontWeight.SemiBold, Text, centre.X, _height - 38);
+            }
+
+            Hand(centre, hands.Hour, 0, 98, 17, _text);
+            Hand(centre, hands.Minute, 0, 150, 11, _text);
+            if (settings.ShowSeconds)
+            {
+                Hand(centre, hands.Second, -34, 164, 4, _accent);
+            }
+
+            context.DrawEllipse(new ImmutableSolidColorBrush(settings.ShowSeconds ? _accent : _text), null, centre, 11, 11);
         }
 
-        private void Hand(Point centre, double degrees, double length, double thickness)
+        private void Hand(Point centre, double degrees, double from, double to, double thickness, Color color)
         {
             context.DrawLine(
-                new ImmutablePen(new ImmutableSolidColorBrush(_accent), thickness, lineCap: PenLineCap.Round),
-                centre,
-                On(centre, length, degrees - 90));
+                new ImmutablePen(new ImmutableSolidColorBrush(color), thickness, lineCap: PenLineCap.Round),
+                On(centre, from, degrees - 90),
+                On(centre, to, degrees - 90));
         }
 
         /// <summary>Drawn standing, and turned with everything in it to lie.</summary>
@@ -176,16 +211,16 @@ namespace MosaicShell.Host.Tiles.Surfaces
             {
                 using (context.PushGeometryClip(pill))
                 {
-                    context.FillRectangle(new ImmutableSolidColorBrush(_accent), box);
+                    context.FillRectangle(new ImmutableSolidColorBrush(_fill), box);
                     UpwardDigits(Text);
                     using (context.PushGeometryClip(Water(Width, Height)))
                     {
-                        context.FillRectangle(Text, box);
-                        UpwardDigits(new ImmutableSolidColorBrush(_accent));
+                        context.FillRectangle(new ImmutableSolidColorBrush(_accent), box);
+                        UpwardDigits(new ImmutableSolidColorBrush(_fill));
                     }
                 }
 
-                context.DrawGeometry(null, new ImmutablePen(Text.ToImmutable(), 3), pill);
+                context.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(_accent), 3), pill);
             }
 
             void UpwardDigits(IBrush brush)
@@ -243,16 +278,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
         }
 
-        private static LinearGradientBrush Fade(Color color, RelativePoint from, RelativePoint to)
-        {
-            return new LinearGradientBrush
-            {
-                StartPoint = from,
-                EndPoint = to,
-                GradientStops = { new GradientStop(color, 0), new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1) },
-            };
-        }
-
         private static Point On(Point centre, double radius, double degrees)
         {
             double angle = degrees * Math.PI / 180;
@@ -265,7 +290,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             StreamGeometry arc = new();
             using StreamGeometryContext draw = arc.Open();
             draw.BeginFigure(On(centre, radius, start), isFilled: false);
-            draw.ArcTo(On(centre, radius, start + sweep), new Size(radius, radius), 0, isLargeArc: false, SweepDirection.Clockwise);
+            draw.ArcTo(On(centre, radius, start + sweep), new Size(radius, radius), 0, isLargeArc: sweep > 180, SweepDirection.Clockwise);
             draw.EndFigure(isClosed: false);
             return arc;
         }

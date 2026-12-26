@@ -18,11 +18,19 @@ namespace MosaicShell.Core.Modules.Chrono
         /// <summary>The drawing's size in its own units.</summary>
         public static (double Width, double Height) Units(ChronoSettings settings)
         {
+            const double RoomForDigits = 90;
+            const double ArcOverDateHeight = 545;
             ChronoPreset preset = ChronoPreset.For(settings.Style);
+            double height = preset.Id switch
+            {
+                "Arc" when settings.RingAround == ChronoRings.Date => ArcOverDateHeight,
+                "Graph" when settings.Digits == ChronoDigits.Below => preset.Height + RoomForDigits,
+                _ => preset.Height,
+            };
             return preset.Turns && !settings.Upright
                 ? (preset.Height, preset.Width)
                 : (preset.Width
-                    + (preset.HasSeconds && settings.ShowSeconds ? preset.SecondsWidth : 0), preset.Height);
+                    + (preset.HasSeconds && settings.ShowSeconds ? preset.SecondsWidth : 0), height);
         }
 
         /// <summary>The drawing's size at a scale of 100%.</summary>
@@ -42,6 +50,12 @@ namespace MosaicShell.Core.Modules.Chrono
         public static double MinutePassed(DateTime now, bool smooth)
         {
             return (now.Second + (smooth ? now.Millisecond / 1000.0 : 0)) / 60;
+        }
+
+        /// <summary>How much of the current hour has passed, from 0 to 1, in whole minutes.</summary>
+        public static double HourPassed(DateTime now)
+        {
+            return now.Minute / 60.0;
         }
 
         public static ChronoHands Hands(DateTime now, bool smooth)

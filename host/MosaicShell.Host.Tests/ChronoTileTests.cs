@@ -5,6 +5,7 @@ using FluentAssertions;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Chrono;
 using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
 using MosaicShell.Host.Tiles.Surfaces;
 
@@ -54,7 +55,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Every_style_draws_and_the_window_follows_from_one_to_the_next()
         {
-            Tiles.TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chrono, new ChronoTileView(new StoppedClock(Moment), () => false));
+            Tiles.TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chrono, new ChronoTileView(new StoppedClock(Moment), () => false, new FakeSystemAccent()));
             ChronoTileView view = window.GetVisualDescendants().OfType<ChronoTileView>().Single();
             foreach (ChronoPreset preset in ChronoPreset.All)
             {
@@ -74,7 +75,7 @@ namespace MosaicShell.Host.Tests
         public void A_smaller_scale_makes_a_smaller_window()
         {
             Save("Square");
-            Tiles.TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chrono, new ChronoTileView(new StoppedClock(Moment), () => false));
+            Tiles.TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chrono, new ChronoTileView(new StoppedClock(Moment), () => false, new FakeSystemAccent()));
             _ = HeadlessPump.Until(() => window.ClientSize.Height > 250).Should().BeTrue();
 
             Save("Square", s => s.Scale = 50);

@@ -25,6 +25,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private readonly AudioSpectrum _spectrum = new();
         private readonly float[] _samples = new float[AudioSpectrum.Size];
         private PulseLevels[] _levels = [];
+        private PulseMosaic? _mosaic;
         private bool _isHidden;
         private (byte A, byte R, byte G, byte B) _accent = systemAccent.Current;
         private long _tickedAt;
@@ -33,7 +34,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         {
             get
             {
-                (double width, double height) = PulseGeometry.TiltedSize(Settings);
+                (double width, double height) = PulseGeometry.Size(Settings);
                 return new Size(width, height);
             }
         }
@@ -56,6 +57,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _levels = Settings.VisualizerType == PulseShapes.Wave
                 ? [.. PulseGeometry.WaveLayers.Select(l => new PulseLevels(Settings.Bands * l.BandFactor))]
                 : [new PulseLevels(Settings.Bands)];
+            _mosaic = Settings.VisualizerType == PulseShapes.Mosaic ? new PulseMosaic(Settings) : null;
         }
 
         protected override int ScaleToFit(Size room)
@@ -106,7 +108,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             (double width, double height) = PulseGeometry.Size(Settings);
             Matrix placed = Matrix.CreateTranslation(-width / 2, -height / 2)
-                * Matrix.CreateRotation(PulseGeometry.Tilt(Settings) * Math.PI / 180)
                 * Matrix.CreateScale(scale, scale)
                 * Matrix.CreateTranslation(Bounds.Width / 2, Bounds.Height / 2);
             using (context.PushTransform(placed))
@@ -118,6 +119,12 @@ namespace MosaicShell.Host.Tiles.Surfaces
                         break;
                     case PulseShapes.Wave:
                         DrawWaves(context);
+                        break;
+                    case PulseShapes.Orb:
+                        DrawOrb(context, _levels[0].Values);
+                        break;
+                    case PulseShapes.Mosaic:
+                        DrawMosaic(context, _levels[0].Values);
                         break;
                     default:
                         DrawBars(context, _levels[0].Values);
@@ -148,39 +155,101 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
         }
 
+        /// <summary>Layers that fade towards the bottom, each with a bright line along its top.</summary>
         private void DrawWaves(DrawingContext context)
         {
             (double width, double height) = PulseGeometry.Size(Settings);
-            for (int i = 0; i < _levels.Length; i++)
+            LinearGradientBrush fade = new()
             {
-                PulseWaveLayer layer = PulseGeometry.WaveLayers[i];
-                List<Point> edge = [.. PulseGeometry.Wave(Settings, layer, _levels[i].Values).Select(p => new Point(p.X, p.Y))];
-                StreamGeometry shape = new();
-                using (StreamGeometryContext draw = shape.Open())
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops = { new GradientStop(Colors.White, 0.6), new GradientStop(Color.FromArgb(30, 255, 255, 255), 1) },
+            };
+            using (context.PushOpacityMask(fade, new Rect(0, 0, width, height)))
+            {
+                for (int i = 0; i < _levels.Length; i++)
                 {
-                    draw.BeginFigure(new Point(0, height), isFilled: true);
-                    draw.LineTo(edge[0]);
-                    for (int p = 1; p < edge.Count; p++)
+                    PulseWaveLayer layer = PulseGeometry.WaveLayers[i];
+                    List<Point> edge = [.. PulseGeometry.Wave(Settings, layer, _levels[i].Values).Select(p => new Point(p.X, p.Y))];
+                    StreamGeometry crest = new();
+                    using (StreamGeometryContext draw = crest.Open())
                     {
-                        draw.QuadraticBezierTo(edge[p - 1], (edge[p - 1] + edge[p]) / 2);
+                        draw.BeginFigure(edge[0], isFilled: false);
+                        Follow(draw, edge);
+                        draw.EndFigure(isClosed: false);
                     }
 
-                    draw.LineTo(edge[^1]);
-                    draw.LineTo(new Point(width, height));
-                    draw.EndFigure(isClosed: true);
+                    StreamGeometry body = new();
+                    using (StreamGeometryContext draw = body.Open())
+                    {
+                        draw.BeginFigure(new Point(0, height), isFilled: true);
+                        draw.LineTo(edge[0]);
+                        Follow(draw, edge);
+                        draw.LineTo(new Point(width, height));
+                        draw.EndFigure(isClosed: true);
+                    }
+
+                    context.DrawGeometry(Blend(layer.Opacity, new RelativePoint(1, 0, RelativeUnit.Relative)), null, body);
+                    context.DrawGeometry(null, new Pen(Blend(1, new RelativePoint(1, 0, RelativeUnit.Relative)), 2.5), crest);
+                }
+            }
+
+            static void Follow(StreamGeometryContext draw, List<Point> edge)
+            {
+                for (int p = 1; p < edge.Count; p++)
+                {
+                    draw.QuadraticBezierTo(edge[p - 1], (edge[p - 1] + edge[p]) / 2);
                 }
 
-                context.DrawGeometry(WaveBrush(layer.Opacity), null, shape);
+                draw.LineTo(edge[^1]);
             }
         }
 
-        private LinearGradientBrush WaveBrush(double opacity)
+        private void DrawOrb(DrawingContext context, IReadOnlyList<double> levels)
+        {
+            foreach (PulseWaveLayer layer in PulseGeometry.OrbLayers)
+            {
+                List<Point> around = [.. PulseGeometry.Orb(Settings, layer, levels).Select(p => new Point(p.X, p.Y))];
+                StreamGeometry shape = new();
+                using (StreamGeometryContext draw = shape.Open())
+                {
+                    draw.BeginFigure((around[^1] + around[0]) / 2, isFilled: true);
+                    for (int i = 0; i < around.Count; i++)
+                    {
+                        draw.QuadraticBezierTo(around[i], (around[i] + around[(i + 1) % around.Count]) / 2);
+                    }
+
+                    draw.EndFigure(isClosed: true);
+                }
+
+                context.DrawGeometry(Blend(layer.Opacity, new RelativePoint(1, 1, RelativeUnit.Relative)), null, shape);
+            }
+        }
+
+        private void DrawMosaic(DrawingContext context, IReadOnlyList<double> levels)
+        {
+            foreach (PulseBox box in _mosaic!.Boxes(levels))
+            {
+                double inset = Math.Min(Settings.Gap, Math.Min(box.Width, box.Height) * 0.5) / 2;
+                Rect face = new Rect(box.X, box.Y, box.Width, box.Height).Deflate(inset);
+                Color colour = ColorAt(box.Position);
+                double shade = box.Shade + ((1 - box.Shade) * levels[box.Band]);
+                double solid = Settings.FadeWithLoudness ? FaintestBar + ((1 - FaintestBar) * levels[box.Band]) : 1;
+                context.DrawRectangle(
+                    new ImmutableSolidColorBrush(Color.FromRgb((byte)(colour.R * shade), (byte)(colour.G * shade), (byte)(colour.B * shade)), solid),
+                    null,
+                    new RoundedRect(face, Math.Min(Settings.Rounding, Math.Min(face.Width, face.Height) / 2)));
+            }
+        }
+
+        /// <summary>The colours from the drawing's top left to <paramref name="end"/>.</summary>
+        private LinearGradientBrush Blend(double opacity, RelativePoint end)
         {
             const int Steps = 12;
             LinearGradientBrush brush = new()
             {
                 StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+                EndPoint = end,
                 Opacity = opacity,
             };
             for (int i = 0; i <= Steps; i++)
