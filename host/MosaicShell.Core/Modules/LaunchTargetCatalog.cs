@@ -5,6 +5,9 @@ namespace MosaicShell.Core.Modules
 
     public static class LaunchTargetCatalog
     {
+        private const string SettingsGroup = "Settings";
+        private const string ShellGroup = "Shell";
+
         private static IReadOnlyList<LaunchTarget>? _cached;
 
         public static IReadOnlyList<LaunchTarget> All()
@@ -14,16 +17,39 @@ namespace MosaicShell.Core.Modules
                 return _cached;
             }
 
-            List<LaunchTarget> list = [.. BuiltIns, .. ScanStartMenu()];
-            _cached = [.. list
-                .GroupBy(t => t.Target, StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.First())
-                .OrderBy(t => t.Group)
-                .ThenBy(t => t.DisplayName, StringComparer.OrdinalIgnoreCase)];
+            _cached = Build(OperatingSystem.IsWindows(), Installed());
             return _cached;
         }
 
+        /// <summary>Looks for apps again the next time they are asked for, so one installed since then is found.</summary>
+        public static void Refresh()
+        {
+            _cached = null;
+        }
+
+        /// <summary>The apps by name, then the settings pages. An app that is there twice is listed once.</summary>
+        internal static IReadOnlyList<LaunchTarget> Build(bool windows, IEnumerable<LaunchTarget> installed)
+        {
+            return [.. (windows ? BuiltIns : []).Concat(installed)
+                .DistinctBy(t => t.Target, StringComparer.OrdinalIgnoreCase)
+                .DistinctBy(t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(t => t.Group is SettingsGroup or ShellGroup)
+                .ThenBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+        }
+
+        /// <summary>One of the entries that every Windows has, and nothing else does.</summary>
+        internal static bool IsWindowsOnly(string target)
+        {
+            return BuiltIns.Any(t => t.Target.Equals(target, StringComparison.OrdinalIgnoreCase));
+        }
+
         public static bool TryResolveLabel(string? labelOrTarget, out string target, out string displayName)
+        {
+            return TryResolveLabel(labelOrTarget, All(), out target, out displayName);
+        }
+
+        internal static bool TryResolveLabel(
+            string? labelOrTarget, IReadOnlyList<LaunchTarget> catalog, out string target, out string displayName)
         {
             target = "";
             displayName = "";
@@ -34,7 +60,7 @@ namespace MosaicShell.Core.Modules
 
             string text = labelOrTarget.Trim();
 
-            foreach (LaunchTarget t in All())
+            foreach (LaunchTarget t in catalog)
             {
                 string label = $"{t.DisplayName}  ({t.Target})";
                 if (label.Equals(text, StringComparison.OrdinalIgnoreCase) ||
@@ -63,20 +89,6 @@ namespace MosaicShell.Core.Modules
             return All().Select(t => $"{t.DisplayName}  ({t.Target})");
         }
 
-        /// <summary>Filter catalog by display name, target path, or group.</summary>
-        public static IEnumerable<LaunchTarget> Search(string? query, int maxResults = 32)
-        {
-            string q = query?.Trim() ?? "";
-            IReadOnlyList<LaunchTarget> all = All();
-            return string.IsNullOrEmpty(q)
-                ? all.Take(maxResults)
-                : all.Where(t =>
-                    t.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase)
-                    || t.Target.Contains(q, StringComparison.OrdinalIgnoreCase)
-                    || t.Group.Contains(q, StringComparison.OrdinalIgnoreCase))
-                .Take(maxResults);
-        }
-
         private static readonly LaunchTarget[] BuiltIns =
         [
             new("Notepad", "notepad", "Apps"),
@@ -89,20 +101,28 @@ namespace MosaicShell.Core.Modules
             new("Snipping Tool", "snippingtool", "Apps"),
             new("Task Manager", "taskmgr", "Apps"),
             new("Control Panel", "control", "Apps"),
-            new("Run dialog", "shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}", "Shell"),
-            new("Settings", "ms-settings:", "Settings"),
-            new("Settings - System", "ms-settings:system", "Settings"),
-            new("Settings - Display", "ms-settings:display", "Settings"),
-            new("Settings - Sound", "ms-settings:sound", "Settings"),
-            new("Settings - Bluetooth", "ms-settings:bluetooth", "Settings"),
-            new("Settings - Network", "ms-settings:network", "Settings"),
-            new("Settings - Personalization", "ms-settings:personalization", "Settings"),
-            new("Settings - Apps", "ms-settings:appsfeatures", "Settings"),
-            new("Settings - Privacy", "ms-settings:privacy", "Settings"),
-            new("Settings - Update", "ms-settings:windowsupdate", "Settings"),
+            new("Run dialog", "shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}", ShellGroup),
+            new("Settings", "ms-settings:", SettingsGroup),
+            new("Settings - System", "ms-settings:system", SettingsGroup),
+            new("Settings - Display", "ms-settings:display", SettingsGroup),
+            new("Settings - Sound", "ms-settings:sound", SettingsGroup),
+            new("Settings - Bluetooth", "ms-settings:bluetooth", SettingsGroup),
+            new("Settings - Network", "ms-settings:network", SettingsGroup),
+            new("Settings - Personalization", "ms-settings:personalization", SettingsGroup),
+            new("Settings - Apps", "ms-settings:appsfeatures", SettingsGroup),
+            new("Settings - Privacy", "ms-settings:privacy", SettingsGroup),
+            new("Settings - Update", "ms-settings:windowsupdate", SettingsGroup),
         ];
 
-        private static IEnumerable<LaunchTarget> ScanStartMenu()
+#if !WINDOWS
+        private static IEnumerable<LaunchTarget> Installed()
+        {
+            return OperatingSystem.IsLinux()
+                ? Services.Linux.LinuxAppLauncher.Apps().Select(app => new LaunchTarget(app.Entry.Name, app.Id, "Apps"))
+                : [];
+        }
+#else
+        private static IEnumerable<LaunchTarget> Installed()
         {
             string[] roots =
             [
@@ -110,36 +130,14 @@ namespace MosaicShell.Core.Modules
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), "Programs")
             ];
 
-            foreach (string? root in roots.Where(Directory.Exists))
-            {
-                IEnumerable<string> files;
-                try
-                {
-                    files = Directory.EnumerateFiles(root, "*.lnk", SearchOption.AllDirectories);
-                }
-                catch
-                {
-                    continue;
-                }
-
-                foreach (string? file in files.Take(400))
-                {
-                    string name;
-                    try { name = Path.GetFileNameWithoutExtension(file); }
-                    catch { continue; }
-                    if (string.IsNullOrWhiteSpace(name))
-                    {
-                        continue;
-                    }
-
-                    if (name.StartsWith("uninstall", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    yield return new LaunchTarget(name, file, "Start Menu");
-                }
-            }
+            // A folder this user may not read is skipped, not the end of the list.
+            EnumerationOptions all = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
+            return roots.Where(Directory.Exists)
+                .SelectMany(root => Directory.EnumerateFiles(root, "*.lnk", all))
+                .Select(file => new LaunchTarget(Path.GetFileNameWithoutExtension(file), file, "Start Menu"))
+                .Where(t => !string.IsNullOrWhiteSpace(t.DisplayName)
+                    && !t.DisplayName.StartsWith("uninstall", StringComparison.OrdinalIgnoreCase));
         }
+#endif
     }
 }

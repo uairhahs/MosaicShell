@@ -30,7 +30,7 @@ Only what its modules need, and only while they are switched on:
 - **System information:** for the Canvas widget, figures such as processor and memory use; for Slate, how long the
   computer has been idle, whether media is playing and the battery level.
 - **Pictures:** for Slate, the picture you choose for it, opened from where it is on your computer.
-- **Apps:** for Inlay's launcher, the shortcuts in your Start menu.
+- **Apps:** for Inlay's launcher, the shortcuts in your Start menu, or on Linux the installed apps' `.desktop` files.
 
 ## What goes over the network
 

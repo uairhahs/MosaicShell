@@ -2,7 +2,8 @@ namespace MosaicShell.Core.Services.Linux
 {
     /// <summary>
     /// The installed .desktop files (the XDG data dirs and the user's own), and what a process says about its install:
-    /// its executable and, inside a Flatpak, its app id. Feeds <see cref="Mpris.MprisExportPolicy.DesktopEntryFor"/>.
+    /// its executable and, inside a Flatpak, its app id. Feeds <see cref="Mpris.MprisExportPolicy.DesktopEntryFor"/> and
+    /// the launcher (<see cref="Modules.LaunchTargetCatalog"/>).
     /// </summary>
     public sealed class LinuxDesktopEntries(string dataHome, IReadOnlyList<string> dataDirs)
     {
@@ -22,6 +23,45 @@ namespace MosaicShell.Core.Services.Linux
                 && !name.Contains('/')
                 && !name.Contains("..", StringComparison.Ordinal)
                 && new[] { dataHome }.Concat(dataDirs).Any(dir => File.Exists(Path.Combine(dir, "applications", name + ".desktop")));
+        }
+
+        /// <summary>The apps a launcher lists. A file in an earlier folder replaces one of the same id, even to hide it.</summary>
+        public IReadOnlyList<(string Id, DesktopEntry Entry)> Apps(IReadOnlyList<string> desktops, string language)
+        {
+            return [.. Files()
+                .Select(file => (file.Id, Entry: Read(file.Path, language)))
+                .Where(app => app.Entry?.IsListedOn(desktops) == true)
+                .Select(app => (app.Id, app.Entry!))];
+        }
+
+        /// <summary>The app with this id, such as <c>firefox.desktop</c>, listed or not.</summary>
+        public DesktopEntry? Find(string id, string language)
+        {
+            return Files().Where(file => file.Id == id).Select(file => Read(file.Path, language)).FirstOrDefault();
+        }
+
+        private IEnumerable<(string Id, string Path)> Files()
+        {
+            EnumerationOptions all = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
+            return new[] { dataHome }.Concat(dataDirs)
+                .Select(dir => Path.Combine(dir, "applications"))
+                .Where(Directory.Exists)
+                .SelectMany(dir => Directory.EnumerateFiles(dir, "*.desktop", all)
+                    .Select(file => (Id: Path.GetRelativePath(dir, file).Replace(Path.DirectorySeparatorChar, '-'), Path: file)))
+                .DistinctBy(file => file.Id);
+        }
+
+        private static DesktopEntry? Read(string path, string language)
+        {
+            try
+            {
+                return DesktopEntry.Parse(File.ReadLines(path), path, language);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A dangling link, or gone.
+                return null;
+            }
         }
 
         /// <summary>The absolute entries of XDG_DATA_DIRS, or the spec's default when it is unset or empty.</summary>

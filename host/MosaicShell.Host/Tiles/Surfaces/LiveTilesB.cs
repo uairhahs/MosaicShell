@@ -8,7 +8,6 @@ using MosaicShell.Core.Modules;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
-using MosaicShell.Core.Styles;
 using MosaicShell.Host.Theming;
 
 namespace MosaicShell.Host.Tiles.Surfaces
@@ -305,184 +304,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
         }
     }
 
-    public sealed class InlayTileView : UserControl
-    {
-        private readonly InlaySettings _settings;
-        private readonly TextBox _search = new() { PlaceholderText = "Search apps…" };
-        private readonly bool _win11;
-        private readonly StackPanel? _pinsColumn;
-        private readonly StackPanel? _appsColumn;
-        private readonly WrapPanel? _singleGrid;
-
-        public InlayTileView()
-        {
-            _settings = ModuleSettingsStore.Load("Inlay", () => new InlaySettings());
-            _win11 = StyleIds.Normalize(_settings.Style)
-                .Equals(StyleIds.Windows11, StringComparison.OrdinalIgnoreCase);
-
-            _search.KeyUp += (_, e) =>
-            {
-                if (e.Key != Avalonia.Input.Key.Enter)
-                {
-                    return;
-                }
-
-                if (InlayLaunchLogic.TryLaunchFromQuery(_search.Text))
-                {
-                    return;
-                }
-
-                RebuildApps(_search.Text ?? "");
-            };
-            _search.TextChanged += (_, _) => RebuildApps(_search.Text ?? "");
-
-            Control appArea;
-            if (_win11)
-            {
-                _pinsColumn = new StackPanel { Spacing = 6 };
-                _appsColumn = new StackPanel { Spacing = 6 };
-                appArea = new Grid
-                {
-                    ColumnDefinitions = [with("*,*")],
-                    Margin = new Thickness(0, 4, 0, 0),
-                    Children =
-                    {
-                        ColumnBlock("Pinned", _pinsColumn, 0),
-                        ColumnBlock("Apps", _appsColumn, 1)
-                    }
-                };
-            }
-            else
-            {
-                _singleGrid = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-                appArea = _singleGrid;
-            }
-
-            StackPanel inner = new()
-            {
-                Spacing = 10,
-                Children =
-                {
-                    _search,
-                    new TextBlock
-                    {
-                        Text = _win11 ? "Pinned · All apps" : "Pinned & apps",
-                        FontSize = 12,
-                        Foreground = ThemeTokens.Brush(ThemeTokens.TextSecondary)
-                    },
-                    appArea
-                }
-            };
-            int pad = _win11 ? 12
-                : _settings.Style.Equals("ClassicWavy", StringComparison.OrdinalIgnoreCase) ? 8 : 4;
-            int radius = _win11 ? 12
-                : _settings.Style.Equals("Flat", StringComparison.OrdinalIgnoreCase) ? 4 : 8;
-            Content = new Border
-            {
-                Background = WidgetChrome.Brush("#E6181825"),
-                BorderBrush = ThemeTokens.Brush(ThemeTokens.ControlStroke),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(radius),
-                Padding = new Thickness(pad),
-                MinWidth = 360,
-                Child = inner
-            };
-            RebuildApps("");
-        }
-
-        private static StackPanel ColumnBlock(string header, StackPanel body, int column)
-        {
-            StackPanel col = new() { Spacing = 6, Margin = new Thickness(column == 0 ? 0 : 6, 0, column == 0 ? 6 : 0, 0) };
-            col.Children.Add(new TextBlock
-            {
-                Text = header,
-                FontSize = 11,
-                Foreground = ThemeTokens.Brush(ThemeTokens.TextTertiary)
-            });
-            col.Children.Add(body);
-            Grid.SetColumn(col, column);
-            return col;
-        }
-
-        private void RebuildApps(string filter)
-        {
-            IReadOnlyList<LaunchTarget> targets = InlayLaunchLogic.BuildTargets(filter, _settings.Pins);
-            if (_win11 && _pinsColumn is not null && _appsColumn is not null)
-            {
-                _pinsColumn.Children.Clear();
-                _appsColumn.Children.Clear();
-                List<LaunchTarget> pinned = [.. targets.Where(t => t.Group == "Pinned")];
-                List<LaunchTarget> rest = [.. targets.Where(t => t.Group != "Pinned")];
-                PopulateColumn(_pinsColumn, pinned, "No pinned apps");
-                PopulateColumn(_appsColumn, rest, string.IsNullOrWhiteSpace(filter) ? "No apps" : $"No match for \"{filter.Trim()}\"");
-                return;
-            }
-
-            if (_singleGrid is null)
-            {
-                return;
-            }
-
-            _singleGrid.Children.Clear();
-            foreach (LaunchTarget t in targets)
-            {
-                _singleGrid.Children.Add(AppButton(t));
-            }
-
-            if (_singleGrid.Children.Count == 0)
-            {
-                _singleGrid.Children.Add(new TextBlock
-                {
-                    Text = string.IsNullOrWhiteSpace(filter) ? "No apps" : $"No match for \"{filter.Trim()}\"",
-                    Foreground = ThemeTokens.Brush(ThemeTokens.TextTertiary),
-                    FontSize = 12
-                });
-            }
-        }
-
-        private static void PopulateColumn(StackPanel column, IReadOnlyList<LaunchTarget> items, string emptyText)
-        {
-            foreach (LaunchTarget t in items)
-            {
-                column.Children.Add(AppButton(t));
-            }
-
-            if (column.Children.Count == 0)
-            {
-                column.Children.Add(new TextBlock
-                {
-                    Text = emptyText,
-                    Foreground = ThemeTokens.Brush(ThemeTokens.TextTertiary),
-                    FontSize = 11
-                });
-            }
-        }
-
-        private static Button AppButton(LaunchTarget target)
-        {
-            Button b = new()
-            {
-                Content = target.DisplayName,
-                Margin = new Thickness(2),
-                Width = 104,
-                Height = 44,
-                Tag = target.Target
-            };
-            string launchTarget = target.Target;
-            b.Click += (_, _) => Launch(launchTarget);
-            return b;
-        }
-
-        private static void Launch(string target)
-        {
-            try
-            {
-                _ = Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
-            }
-            catch { /* ignore */ }
-        }
-    }
-
     public sealed class ChordTileView : UserControl
     {
         private readonly TextBox _box = new() { PlaceholderText = "Type to launch… (Enter)" };
@@ -504,7 +325,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 ChordAction? match = _settings.Actions.FirstOrDefault(a =>
                     a.Name.Contains(q, StringComparison.OrdinalIgnoreCase));
                 string target = match?.Target ?? q;
-                Launch(target);
+                _ = AppLauncher.TryLaunch(target);
             };
             _box.TextChanged += (_, _) => HighlightMatches(_box.Text ?? "");
 
@@ -554,7 +375,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 Tag = a.Name
             };
             string target = a.Target;
-            btn.Click += (_, _) => Launch(target);
+            btn.Click += (_, _) => AppLauncher.TryLaunch(target);
             return btn;
         }
 
@@ -605,12 +426,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 }
             };
             timer.Start();
-        }
-
-        private static void Launch(string target)
-        {
-            try { _ = Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true }); }
-            catch { /* ignore */ }
         }
     }
 

@@ -258,7 +258,9 @@ namespace MosaicShell.Core.Settings
         public string Style { get; set; } = "Windows11";
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+I";
         public bool CloseOnEscape { get; set; } = true;
-        public List<string> Pins { get; set; } = ["notepad", "calc"];
+        /// <summary>Close when another window is used, as a start menu does.</summary>
+        public bool CloseOnClickAway { get; set; } = true;
+        public List<string> Pins { get; set; } = OperatingSystem.IsWindows() ? ["notepad", "calc"] : [];
     }
 
     public sealed class ChordSettings
