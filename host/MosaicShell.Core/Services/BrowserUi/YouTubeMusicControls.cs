@@ -5,7 +5,9 @@ namespace MosaicShell.Core.Services.BrowserUi
     /// what the extension-free route can read that Windows' media session cannot. They are found by structure, never by
     /// their localized names. Measured in Edge (2026-09-19), each button is the only child of a wrapper whose class is
     /// <c>like ... ytmusic-like-button-renderer</c> or <c>dislike ... ytmusic-like-button-renderer</c>; another view of
-    /// the same tree shows them as the first two toggles of the <c>middle-controls-buttons</c> group. Both are accepted.
+    /// the same tree shows them as the first two toggles of the <c>middle-controls-buttons</c> group. The newer player bar,
+    /// the mini player (measured in Edge, 2026-12-26), wraps them in <c>ytLikeButtonViewModelHost</c> and
+    /// <c>ytDislikeButtonViewModelHost</c> instead. All of these are accepted, as YouTube Music may serve either layout.
     /// </summary>
     public sealed class YouTubeMusicControls
     {
@@ -19,6 +21,16 @@ namespace MosaicShell.Core.Services.BrowserUi
 
         /// <summary>The class of the element that shows the playing track's title in the player bar (measured, 2026-09-19).</summary>
         public const string PlayerTitleClass = "title style-scope ytmusic-player-bar";
+
+        /// <summary>The class of the element around the playing track's title in the mini player; the text is inside it.</summary>
+        public const string MiniPlayerTitleClass = "ytmusicTrackInfoTitle";
+
+        /// <summary>The class of the mini player's progress bar, which reports itself as a slider.</summary>
+        public const string MiniPlayerProgressClass = "ytMusicMiniPlayerProgressBar";
+
+        private const string MiniPlayerClass = "ytMusicMiniPlayerHost";
+        private const string MiniPlayerLikeClass = "ytLikeButtonViewModelHost";
+        private const string MiniPlayerDislikeClass = "ytDislikeButtonViewModelHost";
 
         private const int LikeIndex = 0;
         private const int DislikeIndex = 1;
@@ -41,21 +53,29 @@ namespace MosaicShell.Core.Services.BrowserUi
             _ => null,
         };
 
+        /// <summary>Whether an element with these classes is the mini player, which holds the title, progress and buttons.</summary>
+        public static bool IsMiniPlayer(string classNames)
+        {
+            return HasClasses(classNames, MiniPlayerClass);
+        }
+
         /// <summary>The controls among the player bar's toggles, or null when there are none or it is unclear which they are.</summary>
         public static YouTubeMusicControls? Find(IEnumerable<UiToggle> toggles)
         {
             List<UiToggle> all = [.. toggles];
-            return FindWrapped(all) ?? FindGrouped(all);
+            return FindWrapped(all, ["like", LikeRendererClass], ["dislike", LikeRendererClass])
+                ?? FindWrapped(all, [MiniPlayerLikeClass], [MiniPlayerDislikeClass])
+                ?? FindGrouped(all);
         }
 
         /// <summary>
         /// The one wrapped pair. Every song in a list has the same wrappers, so with several there is no telling which
         /// belongs to the playing track, and none is taken.
         /// </summary>
-        private static YouTubeMusicControls? FindWrapped(List<UiToggle> toggles)
+        private static YouTubeMusicControls? FindWrapped(List<UiToggle> toggles, string[] likeClasses, string[] dislikeClasses)
         {
-            List<UiToggle> likes = [.. toggles.Where(t => HasClasses(t.ParentClassName, "like", LikeRendererClass))];
-            List<UiToggle> dislikes = [.. toggles.Where(t => HasClasses(t.ParentClassName, "dislike", LikeRendererClass))];
+            List<UiToggle> likes = [.. toggles.Where(t => HasClasses(t.ParentClassName, likeClasses))];
+            List<UiToggle> dislikes = [.. toggles.Where(t => HasClasses(t.ParentClassName, dislikeClasses))];
             return likes is [var like] && dislikes is [var dislike] ? new YouTubeMusicControls(like, dislike) : null;
         }
 

@@ -22,6 +22,9 @@ namespace MosaicShell.Core.Services.BrowserUi
         private const string ChromiumWindowClass = "Chrome_WidgetWin_1";
         private const int MaxSiblingsScanned = 64;
 
+        /// <summary>How far above its title the mini player is looked for. Measured: two levels.</summary>
+        private const int MaxTitleDepth = 6;
+
         /// <summary>How long UI Automation waits to reach a window's process, and for one reply from it, in milliseconds.</summary>
         private const uint ConnectionTimeoutMs = 1000;
 
@@ -93,53 +96,107 @@ namespace MosaicShell.Core.Services.BrowserUi
 
             public string? PlayerTitle()
             {
-                IUIAutomationElement? title = TitleElement(owner.Automation);
-                return title is null ? null : Text(title, UIA_PROPERTY_ID.UIA_NamePropertyId);
-            }
-
-            /// <summary>
-            /// The player bar's progress bar. Measured: the title and the bar are both direct children of the player bar,
-            /// and the bar is its only progress bar (the volume control is a slider).
-            /// </summary>
-            public double? PlayerProgress()
-            {
                 IUIAutomation automation = owner.Automation;
-                IUIAutomationElement? playerBar = PlayerBar(automation);
-                if (playerBar is null)
+                if (Player(automation) is not { } player)
                 {
                     return null;
                 }
 
-                IUIAutomationCondition isProgressBar = automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ControlTypePropertyId, (int)UIA_CONTROLTYPE_ID.UIA_ProgressBarControlTypeId);
-                IUIAutomationElement? progress = playerBar.FindFirst(TreeScope.TreeScope_Descendants, isProgressBar);
+                string name = Text(player.Title, UIA_PROPERTY_ID.UIA_NamePropertyId);
+                if (name.Length > 0)
+                {
+                    return name;
+                }
+
+                IUIAutomationCondition isText = automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ControlTypePropertyId, (int)UIA_CONTROLTYPE_ID.UIA_TextControlTypeId);
+                IUIAutomationElement? text = player.Title.FindFirstBuildCache(TreeScope.TreeScope_Descendants, isText, EveryElement(automation));
+                return text is null ? null : Text(text, UIA_PROPERTY_ID.UIA_NamePropertyId);
+            }
+
+            /// <summary>
+            /// The player bar's progress bar. Measured: the older layout has one progress bar (the volume control is a
+            /// slider), and the mini player's is a slider with a class of its own.
+            /// </summary>
+            public double? PlayerProgress()
+            {
+                IUIAutomation automation = owner.Automation;
+                if (Player(automation) is not { } player)
+                {
+                    return null;
+                }
+
+                IUIAutomationCondition isProgressBar = automation.CreateOrCondition(
+                    automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ControlTypePropertyId, (int)UIA_CONTROLTYPE_ID.UIA_ProgressBarControlTypeId),
+                    automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ClassNamePropertyId, YouTubeMusicControls.MiniPlayerProgressClass));
+                IUIAutomationElement? progress = player.Bar.FindFirst(TreeScope.TreeScope_Descendants, isProgressBar);
                 return progress?.GetCurrentPattern(UIA_PATTERN_ID.UIA_RangeValuePatternId) is IUIAutomationRangeValuePattern range
                     ? range.CurrentValue
                     : null;
             }
 
-            private IUIAutomationElement? PlayerBar(IUIAutomation automation)
+            /// <summary>
+            /// Makes a search cover the whole tree. A plain one skips elements the browser marks as mere layout, which the
+            /// mini player's title and the text in it are.
+            /// </summary>
+            private static IUIAutomationCacheRequest EveryElement(IUIAutomation automation)
             {
-                IUIAutomationElement? title = TitleElement(automation);
-                return title is null ? null : automation.RawViewWalker.GetParentElement(title);
+                IUIAutomationCacheRequest request = automation.CreateCacheRequest();
+                request.TreeFilter = automation.RawViewCondition;
+                return request;
             }
 
-            private IUIAutomationElement? TitleElement(IUIAutomation automation)
+            /// <summary>The player bar and the title in it, in whichever layout the page has.</summary>
+            private (IUIAutomationElement Bar, IUIAutomationElement Title)? Player(IUIAutomation automation)
             {
-                IUIAutomationCondition isTitle = automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ClassNamePropertyId, YouTubeMusicControls.PlayerTitleClass);
-                return automation.ElementFromHandle(handle).FindFirst(TreeScope.TreeScope_Descendants, isTitle);
+                IUIAutomationCondition isTitle = automation.CreateOrCondition(
+                    automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ClassNamePropertyId, YouTubeMusicControls.PlayerTitleClass),
+                    automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_ClassNamePropertyId, YouTubeMusicControls.MiniPlayerTitleClass));
+                IUIAutomationElementArray titles = automation.ElementFromHandle(handle)
+                    .FindAllBuildCache(TreeScope.TreeScope_Descendants, isTitle, EveryElement(automation));
+                for (int i = 0; i < titles.Length; i++)
+                {
+                    IUIAutomationElement title = titles.GetElement(i);
+                    if (BarAround(automation.RawViewWalker, title) is { } bar)
+                    {
+                        return (bar, title);
+                    }
+                }
+
+                return null;
+            }
+
+            /// <summary>The older layout's title sits directly in its bar; the mini player's sits a few levels down.</summary>
+            private static IUIAutomationElement? BarAround(IUIAutomationTreeWalker walker, IUIAutomationElement title)
+            {
+                IUIAutomationElement? ancestor = walker.GetParentElement(title);
+                if (Text(title, UIA_PROPERTY_ID.UIA_ClassNamePropertyId) == YouTubeMusicControls.PlayerTitleClass)
+                {
+                    return ancestor;
+                }
+
+                for (int depth = 0; ancestor is not null && depth < MaxTitleDepth; depth++)
+                {
+                    if (YouTubeMusicControls.IsMiniPlayer(Text(ancestor, UIA_PROPERTY_ID.UIA_ClassNamePropertyId)))
+                    {
+                        return ancestor;
+                    }
+
+                    ancestor = walker.GetParentElement(ancestor);
+                }
+
+                return null;
             }
 
             public IReadOnlyList<UiToggle> Toggles()
             {
                 IUIAutomation automation = owner.Automation;
-                IUIAutomationElement? playerBar = PlayerBar(automation);
-                if (playerBar is null)
+                if (Player(automation) is not { } player)
                 {
                     return [];
                 }
 
                 IUIAutomationCondition isToggle = automation.CreatePropertyCondition(UIA_PROPERTY_ID.UIA_IsTogglePatternAvailablePropertyId, true);
-                IUIAutomationElementArray found = playerBar.FindAll(TreeScope.TreeScope_Descendants, isToggle);
+                IUIAutomationElementArray found = player.Bar.FindAll(TreeScope.TreeScope_Descendants, isToggle);
                 IUIAutomationTreeWalker walker = automation.RawViewWalker;
 
                 List<UiToggle> toggles = [];
