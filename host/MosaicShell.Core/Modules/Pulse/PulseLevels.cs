@@ -23,6 +23,9 @@ namespace MosaicShell.Core.Modules.Pulse
         /// <summary>Levels are scaled as if there were this many bars, so more bars do not mean lower ones.</summary>
         private const double ReferenceBands = 30;
 
+        /// <summary>A falling bar lower than this is less than a pixel, and at rest.</summary>
+        private const double Lowest = 0.001;
+
         private readonly double[] _falling = new double[bands];
         private readonly double[] _levels = new double[bands];
 
@@ -38,7 +41,8 @@ namespace MosaicShell.Core.Modules.Pulse
                 double power = spectrum.Power(Edge(i), Edge(i + 1), sampleRate) * bands / ReferenceBands;
                 double db = (10 * Math.Log10(power + 1e-12)) + gain;
                 double level = Math.Clamp((db - QuietDb) / (LoudDb - QuietDb), 0, 1);
-                _falling[i] = level >= _falling[i] ? level : level + ((_falling[i] - level) * keep);
+                double fallen = level + ((_falling[i] - level) * keep);
+                _falling[i] = level >= _falling[i] ? level : fallen < Lowest ? 0 : fallen;
             }
 
             for (int i = 0; i < bands; i++)
