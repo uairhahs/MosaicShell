@@ -232,8 +232,8 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Slate     | A full-screen clock with five styles for when you step away       | MPL-2.0 |
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
 | Substrate | Quick settings for mute, volume and brightness                    | MPL-2.0 |
-| Pulse     | Audio visualizer widget with ten styles                           | MIT     |
-| Chrono    | Clock widget with several styles                                  | MIT     |
+| Pulse     | Audio visualizer widget with nine styles                          | MIT     |
+| Chrono    | Clock widget with eight styles                                    | MIT     |
 | Phono     | Media player widget                                               | MIT     |
 | Canvas    | Plain-text system information widget                              | MIT     |
 
@@ -258,15 +258,18 @@ display shows the clock, and shortcuts to show or pause it.
 
 ### Pulse: your music on the desktop
 
-![Pulse in its ten styles: Regular, Subtle, Layered, Gradient, Boxes, Tech, Circ, Chroma, Smooth and Screen.](.github/res/promo/pulse-styles.png)
+![Pulse in its nine styles: Regular, Subtle, Layered, Gradient, Boxes, Circ, Chroma, Smooth and Screen.](.github/res/promo/pulse-styles.png)
 
 Pulse draws the spectrum of the sound that is playing, as bars, a circle or waves. Choosing a style fills in the colours,
 sizes and motion; each can then be changed. The sound is analysed on your computer and never recorded or sent.
 
 ### Moving and resizing widgets
 
-Drag a widget to move it, or drag an edge or corner to resize it. Pulse scales its drawing to fit. Widgets come back where
-you left them the next time MosaicShell starts.
+Drag a widget to move it, or drag an edge or corner to resize it. Pulse and Chrono scale their drawing to fit. Widgets come
+back where you left them the next time MosaicShell starts.
+
+Each widget's page has a Background: None, Solid, Frosted, or Native Translucency where the system can blur what is behind
+a window. Chrono and Pulse start with None, Canvas and Phono with Native Translucency.
 
 ---
 

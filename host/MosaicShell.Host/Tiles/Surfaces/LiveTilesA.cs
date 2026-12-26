@@ -14,21 +14,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
 {
     internal static class WidgetChrome
     {
-        /// <summary>Content-only frame fill. No module title: the overlay shell is the only chrome.</summary>
-        public static Control Wrap(Control body, double corner = 0, double minWidth = 0)
-        {
-            return corner <= 0 && minWidth <= 0
-                ? body
-                : new Border
-                {
-                    CornerRadius = new Avalonia.CornerRadius(corner),
-                    MinWidth = minWidth > 0 ? minWidth : 0,
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Background = Brushes.Transparent,
-                    Child = body
-                };
-        }
-
         public static IBrush Brush(string hex)
         {
             return new SolidColorBrush(Color.Parse(hex));
@@ -56,10 +41,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             if (_settings.ShowRam) { stack.Children.Add(Label("MEMORY", compact)); stack.Children.Add(_ram); }
             if (_settings.ShowDisk) { stack.Children.Add(Label("DISK", compact)); stack.Children.Add(_disk); }
 
-            Content = WidgetChrome.Wrap(
-                stack,
-                corner: compact ? 6 : 0,
-                minWidth: compact ? 220 : 280);
+            Content = stack;
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += (_, _) => Tick();
@@ -97,45 +79,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary),
                 TextWrapping = TextWrapping.Wrap
             };
-        }
-    }
-
-    public sealed class ChronoTileView : UserControl
-    {
-        private readonly ChronoSettings _settings;
-        private readonly TextBlock _time = new()
-        {
-            FontWeight = FontWeight.Light,
-            Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary),
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-        private readonly TextBlock _date = new()
-        {
-            Foreground = ThemeTokens.Brush(ThemeTokens.TextSecondary),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Avalonia.Thickness(0, 8, 0, 0)
-        };
-        private readonly DispatcherTimer _timer;
-
-        public ChronoTileView()
-        {
-            _settings = ModuleSettingsStore.Load("Chrono", () => new ChronoSettings());
-            Content = ChronoStyleFactory.Create(_settings, _time, _date);
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-            _timer.Tick += (_, _) => Tick();
-            _timer.Start();
-            Tick();
-            DetachedFromVisualTree += (_, _) => _timer.Stop();
-        }
-
-        private void Tick()
-        {
-            DateTime now = DateTime.Now;
-            string fmt = _settings.TwentyFourHour
-                ? (_settings.ShowSeconds ? "HH:mm:ss" : "HH:mm")
-                : (_settings.ShowSeconds ? "h:mm:ss tt" : "h:mm tt");
-            _time.Text = now.ToString(fmt);
-            _date.Text = now.ToString("dddd, MMM d");
         }
     }
 

@@ -129,7 +129,7 @@ namespace MosaicShell.Core.Tests
             ["tile_pulse_skeleton"] = nameof(HonestyGateTests.Widget_modules_are_catalog_widgets),
             ["tile_canvas_skeleton"] = nameof(HonestyGateTests.Widget_modules_are_catalog_widgets),
             ["tile_inlay_skeleton"] = nameof(HonestyGateTests.Hotkey_caps_register_in_catalog),
-            ["tile_inlay_mvp"] = nameof(OverlayBehaviorTests.Inlay_catalog_search_finds_builtins_and_pins),
+            ["tile_inlay_mvp"] = nameof(InlayLaunchLogicTests.The_best_match_is_first),
             ["tile_chord_mvp"] = nameof(OverlayBehaviorTests.CloseOnEscape_honors_capability_settings),
             ["tile_substrate_mvp"] = nameof(OverlayBehaviorTests.CloseOnEscape_honors_capability_settings),
             ["tile_slate_mvp"] = nameof(HonestyGateTests.Slate_mvp_bar_documented_and_idle_opens_via_bridge),
@@ -217,7 +217,6 @@ namespace MosaicShell.Core.Tests
         {
             _ = StyleCatalog.IdsFor("Inlay").Should().Contain("Windows11");
             _ = typeof(InlaySettings).GetProperty(nameof(InlaySettings.Pins)).Should().NotBeNull();
-            _ = LaunchTargetCatalog.Search("notepad").Should().NotBeEmpty();
             _ = typeof(IHostUiBridge).GetMethod(nameof(IHostUiBridge.OpenOverlayAsync)).Should().NotBeNull();
         }
 

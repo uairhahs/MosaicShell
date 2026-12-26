@@ -7,9 +7,14 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using MosaicShell.Core.Capabilities;
+using MosaicShell.Core.Capabilities.Platform;
+using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules;
+using MosaicShell.Core.Modules.Tessera;
+using MosaicShell.Core.Modules.Widgets;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
+using MosaicShell.Core.Services.Kde;
 using MosaicShell.Host.Capabilities;
 using MosaicShell.Host.Theming;
 using MosaicShell.Host.Tiles.Slate;
@@ -69,7 +74,7 @@ namespace MosaicShell.Host.Tiles
                 }
 
                 Control surface = TileSurfaceFactory.Create(info, _services);
-                TileOverlayWindow window = new(info, surface, _hostUi);
+                TileOverlayWindow window = new(info, surface, _hostUi, _services.TransparencyEffects);
                 window.Closing += (_, e) =>
                 {
                     // Sign-out and shutdown close every window, in any order, before the Host tears down.
@@ -228,16 +233,23 @@ namespace MosaicShell.Host.Tiles
         /// <summary>True when the window takes the size its content asks for (<see cref="IFramelessTile"/>).</summary>
         public bool FitsItsContent { get; }
 
+        /// <summary>What is behind the content now; see <see cref="WidgetBackgroundPolicy"/>.</summary>
+        public WidgetBackdrop Backdrop { get; private set; }
+
         private readonly IHostUiBridge _hostUi;
+        private readonly ITransparencyEffects _transparency;
         private readonly Control _surface;
+        private readonly Panel _backdropLayers = new() { IsHitTestVisible = false };
+        private readonly Border _content;
         private TileZLayer _layer;
         private TileEdge _edge;
         private TileEdge _dragged;
         private bool _isSavingSize;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
-        public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi)
+        public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi, ITransparencyEffects transparency)
         {
+            _transparency = transparency;
             ModuleId = info.Id;
             _hostUi = hostUi;
             _surface = surface;
@@ -249,22 +261,26 @@ namespace MosaicShell.Host.Tiles
             if (FitsItsContent)
             {
                 SizeToContent = SizeToContent.WidthAndHeight;
-                ModuleSettingsStore.Saved += OnSettingsSaved;
                 _dragPaused.Tick += (_, _) => SaveDraggedSize();
                 Closing += (_, _) => SaveDraggedSize();
-                Closed += (_, _) =>
-                {
-                    _dragPaused.Stop();
-                    ModuleSettingsStore.Saved -= OnSettingsSaved;
-                };
+                Closed += (_, _) => _dragPaused.Stop();
             }
             else
             {
                 ApplyDefaultSize(info);
             }
 
-            MinWidth = 160;
-            MinHeight = 100;
+            ModuleSettingsStore.Saved += OnSettingsSaved;
+            NativeTranslucencyPlatform.Changed += OnBlurFound;
+            Closed += (_, _) =>
+            {
+                ModuleSettingsStore.Saved -= OnSettingsSaved;
+                NativeTranslucencyPlatform.Changed -= OnBlurFound;
+            };
+            ScalingChanged += (_, _) => ShapeBlur();
+            // A drawing may be a slim one; the rest need room for their controls.
+            MinWidth = FitsItsContent ? 48 : 160;
+            MinHeight = FitsItsContent ? 48 : 100;
             CanResize = true;
             WindowDecorations = WindowDecorations.None;
             Topmost = TileZLayerPolicy.IsTopmost(_layer);
@@ -279,34 +295,30 @@ namespace MosaicShell.Host.Tiles
                     Dispatcher.UIThread.Post(() => ApplyLayer(_layer), DispatcherPriority.Background);
                 }
             };
-            TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
             Background = Brushes.Transparent;
             // docs: OS may suppress transparency (battery saver / RDP)
             TransparencyBackgroundFallback = ThemeTokens.Brush(ThemeTokens.CardFill);
 
-            Border shell = new()
+            _content = new Border
             {
-                Background = ThemeTokens.Brush(ThemeTokens.CardFill, 0.9),
-                CornerRadius = ThemeTokens.OverlayRadius(),
-                BorderBrush = ThemeTokens.Brush(ThemeTokens.ControlStroke),
-                BorderThickness = new Thickness(1),
-                ClipToBounds = true,
-                // Content is the frame: no title strip.
-                Child = new Border
-                {
-                    Padding = new Thickness(IsDesktopWidget ? 12 : 14),
-                    Child = surface
-                }
+                Padding = new Thickness(IsDesktopWidget ? 12 : 14),
+                Child = surface,
             };
-            if (FitsItsContent)
+            // Content is the frame: no title strip.
+            Border frame = new()
             {
-                // The outline shows only under the pointer, so a quiet widget can still be found and moved.
-                IBrush? outline = shell.BorderBrush;
-                shell.Background = Brushes.Transparent;
-                shell.BorderBrush = Brushes.Transparent;
-                shell.PointerEntered += (_, _) => shell.BorderBrush = outline;
-                shell.PointerExited += (_, _) => shell.BorderBrush = Brushes.Transparent;
-            }
+                CornerRadius = ThemeTokens.OverlayRadius(),
+                BorderThickness = new Thickness(1),
+                BorderBrush = Brushes.Transparent,
+                ClipToBounds = true,
+                Child = _content,
+            };
+            Panel shell = new() { Background = Brushes.Transparent, Children = { _backdropLayers, frame } };
+            // With nothing behind it a quiet widget would be hard to find and move, so the pointer brings out an outline.
+            shell.PointerEntered += (_, _) =>
+                frame.BorderBrush = Backdrop == WidgetBackdrop.None ? ThemeTokens.Brush(ThemeTokens.ControlStroke) : Brushes.Transparent;
+            shell.PointerExited += (_, _) => frame.BorderBrush = Brushes.Transparent;
+            ApplyBackdrop();
 
             // Ahead of the content, which would otherwise take the press or leave its own pointer shape.
             AddHandler(PointerMovedEvent, OnPointerMovedOverEdges, RoutingStrategies.Tunnel);
@@ -324,6 +336,70 @@ namespace MosaicShell.Host.Tiles
                     Close();
                 }
             };
+        }
+
+        private void ApplyBackdrop()
+        {
+            CornerRadius corners = ThemeTokens.OverlayRadius();
+            NativeTranslucencyBackend backend = Win32HostCompositionPolicy.NativeTranslucencyRenderingAvailable
+                ? NativeTranslucencyPlatform.Backend
+                : NativeTranslucencyBackend.None;
+            Backdrop = WidgetBackgroundPolicy.Resolve(WidgetBackgroundPolicy.ChoiceFor(ModuleId), backend, _transparency.Enabled);
+            bool frosted = Backdrop is WidgetBackdrop.Frost or WidgetBackdrop.FrostOverBlur;
+
+            _backdropLayers.Children.Clear();
+            if (Backdrop == WidgetBackdrop.Solid)
+            {
+                Border card = GlassFinish.Layer(corners, ThemeTokens.Brush(ThemeTokens.CardFill, 0.9));
+                card.BorderBrush = ThemeTokens.Brush(ThemeTokens.ControlStroke);
+                card.BorderThickness = new Thickness(1);
+                _backdropLayers.Children.Add(card);
+            }
+            else if (Backdrop != WidgetBackdrop.None)
+            {
+                if (Backdrop == WidgetBackdrop.Frost)
+                {
+                    TesseraFlyoutMaterial frost = TesseraFlyoutMaterialFactory.Create(useAcrylic: true);
+                    _backdropLayers.Children.Add(GlassFinish.Layer(corners, new SolidColorBrush(Color.FromArgb(
+                        TesseraFlyoutMaterialFactory.GlassBaseAlpha(frost, lighterFrost: false),
+                        NativeTranslucencyAcrylicSpec.TintR,
+                        NativeTranslucencyAcrylicSpec.TintG,
+                        NativeTranslucencyAcrylicSpec.TintB))));
+                }
+
+                _backdropLayers.Children.AddRange(GlassFinish.Layers(corners, frosted, backend));
+            }
+
+            // A drawing brings its own shadow, if any: this one would be blurred again for every frame of it.
+            _content.Effect = Backdrop == WidgetBackdrop.Solid || FitsItsContent ? null : GlassFinish.ContentShadow(frosted);
+            TransparencyLevelHint = HasBlur && backend == NativeTranslucencyBackend.WindowsAcrylic
+                ? [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Transparent]
+                : [WindowTransparencyLevel.Transparent];
+            ShapeBlur();
+        }
+
+        private bool HasBlur => Backdrop is WidgetBackdrop.FrostOverBlur or WidgetBackdrop.PlainOverBlur;
+
+        /// <summary>The system blurs a rectangle; this rounds it off like the card.</summary>
+        private void ShapeBlur()
+        {
+            if (!HasBlur)
+            {
+                X11BlurBehind.Clear(this);
+                Win32WindowChrome.ClearWindowRegion(this);
+                return;
+            }
+
+            PixelSize size = PixelSize.FromSize(ClientSize, RenderScaling);
+            int radius = (int)Math.Round(ThemeTokens.OverlayRadius().TopLeft * RenderScaling);
+            X11BlurBehind.SetRegion(this, KWinBlurRegion.FromRoundedRect(size.Width, size.Height, radius));
+            Win32WindowChrome.ApplyRoundRectRegion(this, size.Width, size.Height, radius);
+        }
+
+        /// <summary>On Linux the system's blur is found shortly after start, when widgets may already be open.</summary>
+        private void OnBlurFound(object? sender, EventArgs e)
+        {
+            Dispatcher.UIThread.Post(ApplyBackdrop);
         }
 
         private void ApplyDefaultSize(ModuleInfo info)
@@ -438,6 +514,7 @@ namespace MosaicShell.Host.Tiles
         protected override void OnOpened(EventArgs e)
         {
             base.OnOpened(e);
+            ShapeBlur();
             if (FitsItsContent && (Screens.ScreenFromWindow(this) ?? Screens.Primary) is { } screen)
             {
                 MaxWidth = screen.WorkingArea.Width / screen.Scaling;
@@ -568,6 +645,11 @@ namespace MosaicShell.Host.Tiles
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
+            if (change.Property == ClientSizeProperty && HasBlur)
+            {
+                ShapeBlur();
+            }
+
             if (change.Property == ClientSizeProperty && _dragged != TileEdge.None)
             {
                 _dragPaused.Stop();
@@ -623,8 +705,9 @@ namespace MosaicShell.Host.Tiles
             {
                 Dispatcher.UIThread.Post(() =>
                 {
+                    ApplyBackdrop();
                     _dragged = TileEdge.None;
-                    if (SizeToContent != SizeToContent.WidthAndHeight)
+                    if (FitsItsContent && SizeToContent != SizeToContent.WidthAndHeight)
                     {
                         FitContentAgain();
                     }

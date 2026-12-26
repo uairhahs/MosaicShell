@@ -13,7 +13,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Every_widget_comes_back_at_its_own_place_and_size()
         {
-            TileSessionState[] saved = [new("Canvas", 60, 70, 380, 440), new("Chrono", 500, 200, 520, 410)];
+            TileSessionState[] saved = [new("Canvas", 60, 70, 380, 440), new("Phono", 500, 200, 520, 410)];
             SessionStore.Save(saved);
             using HostServices services = HostServicesFakes.Create();
             AvaloniaTileSurfaceHost windows = new(services, NullHostUiBridge.Instance);
@@ -37,7 +37,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Quitting_closes_the_widgets_and_keeps_them_for_the_next_start()
         {
-            TileSessionState[] saved = [new("Canvas", 60, 70, 380, 440), new("Chrono", 500, 200, 520, 410)];
+            TileSessionState[] saved = [new("Canvas", 60, 70, 380, 440), new("Phono", 500, 200, 520, 410)];
             SessionStore.Save(saved);
             using HostServices services = HostServicesFakes.Create();
             AvaloniaTileSurfaceHost windows = new(services, NullHostUiBridge.Instance);
