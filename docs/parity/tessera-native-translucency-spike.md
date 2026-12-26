@@ -110,9 +110,9 @@ Visual evaluation is complete on Win11, and H4 shipped as a persisted hub opt-in
 
 **Outcome: Ship.** The Hub **Native Translucency** toggle persists `UseNativeTranslucency` (default on since 2026-12-26; frost where the system has no blur) and alone decides once Win11 sign-off is recorded; `--tessera-native-translucency` is ignored after that. Both `Available` kill switches remain `true`.
 
-| Outcome  | Action                                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Kill** | Leave AngleEgl pin; `Available = false` or remove flag; frost remains alpha look                                   |
+| Outcome  | Action                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Kill** | Leave AngleEgl pin; `Available = false` or remove flag; frost remains alpha look                                 |
 | **Ship** | Persisted hub setting (`UseNativeTranslucency`, default on); document Win11 as supported; Win10 best-effort only |
 
 Do **not** flip `tessera_layout_fidelity` or any Hub `*_mvp` flag for acrylic. Glass authenticity is separate from layout sign-off.
