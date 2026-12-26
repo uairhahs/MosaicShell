@@ -110,10 +110,10 @@ namespace MosaicShell.Core.Tests
             ["tessera_native_translucency_win11_eval"] = nameof(TesseraNativeTranslucencySignOffPolicyTests.Win11_native_translucency_eval_is_signed_off_in_core),
             ["update_check_against_github_releases"] = nameof(UpdateCheckerTests.Check_reports_newer_date_build_tag),
             ["tessera_osd_flyout"] = nameof(TesseraCapabilityTests.Armed_tessera_shows_flyout_on_volume_change),
-            ["tessera_named_styles"] = nameof(StyleCatalogTests.Tessera_has_eleven_jaxcore_layouts),
+            ["tessera_named_styles"] = nameof(StyleCatalogTests.Tessera_has_seven_styles),
             ["tessera_locks_flight"] = nameof(TesseraParityTests.Armed_tessera_emits_locks_and_flight),
             ["tessera_live_update_multimonitor"] = nameof(TesseraParityTests.FlyoutAnchor_nine_point),
-            ["tessera_fluent_win11_kit"] = nameof(TesseraParityTests.StyleCatalog_still_has_eleven_tessera_layouts),
+            ["tessera_fluent_win11_kit"] = nameof(TesseraLookTests.Fluent_is_arranged_by_its_settings),
             ["tessera_fluent_yourflyouts"] = nameof(TesseraParityTests.TesseraSettings_host_polish_defaults),
             ["tessera_media_smtc_only"] = nameof(TesseraParityTests.MediaSessionInfo_accepts_thumbnail_and_timeline),
             ["tessera_media_browser"] = nameof(BrowserMediaMergeTests.Merge_overlays_browser_cover_when_smtc_thumbnail_missing),
@@ -231,7 +231,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Substrate_mvp_bar_documented_and_capability_opens_via_bridge()
         {
-            _ = StyleCatalog.IdsFor("Substrate").Should().Contain("DEFAULT");
+            _ = StyleCatalog.IdsFor("Substrate").Should().Equal("Base");
             _ = typeof(IAudioService).GetProperty(nameof(IAudioService.IsMuted)).Should().NotBeNull();
             _ = typeof(SubstrateSettings).GetProperty(nameof(SubstrateSettings.ShowMute)).Should().NotBeNull();
             _ = typeof(IHostUiBridge).GetMethod(nameof(IHostUiBridge.OpenOverlayAsync)).Should().NotBeNull();
@@ -240,7 +240,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Slate_mvp_bar_documented_and_idle_opens_via_bridge()
         {
-            _ = StyleCatalog.IdsFor("Slate").Should().Contain("Square");
+            _ = StyleCatalog.IdsFor("Slate").Should().Contain("Base");
             _ = typeof(IIdleService).GetEvent(nameof(IIdleService.IdleThresholdReached)).Should().NotBeNull();
             _ = typeof(IFullscreenProbe).GetProperty(nameof(IFullscreenProbe.IsForegroundFullscreen)).Should().NotBeNull();
             _ = typeof(SlateSettings).GetProperty(nameof(SlateSettings.HideOnFullscreen)).Should().NotBeNull();

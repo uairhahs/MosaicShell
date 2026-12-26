@@ -181,7 +181,7 @@ namespace MosaicShell.Core.Tests
         public void It_agrees_with_the_legacy_resolver_on_every_state_where_neither_a_structure_change_nor_an_exit_is_involved()
         {
             string[] kinds = ["vol", "media", "locks"];
-            string[] styles = ["Fluent", "Windows11"];
+            string[] styles = ["Fluent", "FluentTop"];
             TesseraFlyoutPhase[] phases = [TesseraFlyoutPhase.Hidden, TesseraFlyoutPhase.Entering, TesseraFlyoutPhase.Shown];
             int compared = 0;
 

@@ -50,10 +50,10 @@ namespace MosaicShell.Core.Tests
 
             Dictionary<string, string> stacked = new() { ["showMediaStrip"] = "1", ["acrylic"] = "1" };
             _ = TesseraNativeTranslucencyStackedPolicy
-                .UseMultiWindow(stacked, StyleIds.ModernFlyouts, trialRequested: true, platformSupported: true, kind: kind)
+                .UseMultiWindow(stacked, StyleIds.FluentTopSplit, trialRequested: true, platformSupported: true, kind: kind)
                 .Should().BeFalse("caps/airplane must not fork into volume+media HWNDs");
             _ = TesseraNativeTranslucencyStackedPolicy
-                .UseMultiWindow(stacked, StyleIds.ModernFlyouts, trialRequested: true, platformSupported: true, kind: "vol")
+                .UseMultiWindow(stacked, StyleIds.FluentTopSplit, trialRequested: true, platformSupported: true, kind: "vol")
                 .Should().BeTrue();
         }
 
@@ -62,7 +62,7 @@ namespace MosaicShell.Core.Tests
         {
             TesseraSettings settings = new()
             {
-                Style = StyleIds.ModernFlyouts,
+                Style = StyleIds.FluentTopSplit,
                 ShowMediaStripOnVolume = true,
                 UseNativeTranslucency = true
             };
@@ -82,15 +82,15 @@ namespace MosaicShell.Core.Tests
         public void Status_shell_is_content_sized_not_volume_sized()
         {
             _ = TesseraStatusFlyoutPolicy.ChipHeightDip.Should().Be(50);
-            _ = TesseraStatusFlyoutPolicy.ResolveChipCornerRadiusDip(StyleIds.Windows11).Should().Be(12f);
-            _ = TesseraStatusFlyoutPolicy.ResolveChipCornerRadiusDip(StyleIds.Square).Should().Be(24f);
+            _ = TesseraStatusFlyoutPolicy.ResolveChipCornerRadiusDip(StyleIds.FluentTop).Should().Be(12f);
+            _ = TesseraStatusFlyoutPolicy.ResolveChipCornerRadiusDip(StyleIds.MeterSquare).Should().Be(16f);
         }
 
         [Fact]
         public void Status_must_round_clip_hwnd_before_reveal_including_softfrost()
         {
             _ = TesseraFlyoutHwndRegionSpec.ResolveBackdropClipWrite(
-                    StyleIds.Windows11, musicVisible: true, stackedRole: null, statusKind: true)
+                    StyleIds.FluentTop, musicVisible: true, stackedRole: null, statusKind: true)
                 .Should().Be(TesseraBackdropClipWrite.Synchronous);
         }
 

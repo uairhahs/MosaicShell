@@ -80,7 +80,7 @@ namespace MosaicShell.Core.Tests
             FlyoutStructureKey baseline = KeyOf(Request());
 
             _ = KeyOf(Request(kind: "media")).Should().NotBe(baseline);
-            _ = KeyOf(Request(style: "Windows11")).Should().NotBe(baseline);
+            _ = KeyOf(Request(style: "FluentTop")).Should().NotBe(baseline);
             _ = KeyOf(Request(payload: new() { ["flyoutScale"] = "125" })).Should().NotBe(baseline);
             _ = KeyOf(Request(payload: new() { ["acrylic"] = "0" })).Should().NotBe(baseline);
             _ = KeyOf(Request(payload: new() { ["backdropBlur"] = "0" })).Should().NotBe(baseline);

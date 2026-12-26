@@ -103,7 +103,7 @@ namespace MosaicShell.Core.Tests
         [InlineData(1, 225)]
         public void Win11_border_height_grows_volume_plus_partial_media(double p, double expectedDip)
         {
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11BorderHeightDip(50, 175, p, musicVisible: true)
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopBorderHeightDip(50, 175, p, musicVisible: true)
                 .Should().Be(expectedDip);
         }
 
@@ -112,7 +112,7 @@ namespace MosaicShell.Core.Tests
         [InlineData(1, 175)]
         public void Win11_media_clip_height_scales_with_progress(double p, double expectedDip)
         {
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11MediaClipHeightDip(175, p, musicVisible: true)
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(175, p, musicVisible: true)
                 .Should().Be(expectedDip);
         }
 
@@ -165,13 +165,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Square_label_scale_tracks_tweenNode1()
-        {
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveSquareLabelScale(0).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveSquareLabelScale(1).Should().Be(1);
-        }
-
-        [Fact]
         public void Stepped_tweenNode1_aligns_with_continuous_progress_at_midpoint()
         {
             double stepped = TesseraFlyoutAnimationPolicy.ResolveTweenNode(
@@ -200,15 +193,15 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Win11_layout_height_stays_rest_while_clip_tracks_progress()
         {
-            double vol = TesseraStackedPlacementSpec.Win11VolumeHeightDip;
-            double media = TesseraStackedPlacementSpec.Win11MediaHeightDip;
-            double layout = TesseraFlyoutAnimatedTargetSpec.ResolveWin11LayoutHeightDip(vol, media, true);
+            double vol = TesseraStackedPlacementSpec.FluentTopVolumeHeightDip;
+            double media = TesseraStackedPlacementSpec.FluentTopMediaHeightDip;
+            double layout = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopLayoutHeightDip(vol, media, true);
             _ = layout.Should().Be(vol + media);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11BorderHeightDip(vol, media, 0, true)
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopBorderHeightDip(vol, media, 0, true)
                 .Should().Be(vol);
             _ = layout.Should().BeGreaterThan(
-                TesseraFlyoutAnimatedTargetSpec.ResolveWin11BorderHeightDip(vol, media, 0, true));
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11LayoutHeightDip(vol, media, false)
+                TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopBorderHeightDip(vol, media, 0, true));
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopLayoutHeightDip(vol, media, false)
                 .Should().Be(vol);
         }
 

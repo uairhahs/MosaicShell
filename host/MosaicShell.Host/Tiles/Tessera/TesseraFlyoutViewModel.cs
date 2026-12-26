@@ -5,6 +5,7 @@ using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
+using MosaicShell.Core.Styles;
 
 namespace MosaicShell.Host.Tiles.Tessera
 {
@@ -72,6 +73,15 @@ namespace MosaicShell.Host.Tiles.Tessera
         public double MediaProgress =>
             MediaDurationSeconds > 0.5 ? Math.Clamp(MediaPositionSeconds / MediaDurationSeconds, 0, 1) : 0;
         public bool ShowMediaStrip { get; }
+
+        /// <summary>Whether Fluent's player has its progress bar. Above the player the arrangement decides, because its height depends on it.</summary>
+        public bool ShowsProgress => StyleIds.Normalize(StyleId) switch
+        {
+            StyleIds.FluentTop or StyleIds.FluentTopSplit => true,
+            StyleIds.FluentTopShort or StyleIds.FluentTopSplitShort => false,
+            _ => Settings.ShowProgress,
+        };
+
         public bool HasMediaSession { get; }
         public string LockName { get; }
         public bool LockOn { get; }

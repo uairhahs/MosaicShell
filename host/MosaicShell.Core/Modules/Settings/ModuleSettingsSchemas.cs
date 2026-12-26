@@ -7,6 +7,7 @@ using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Modules.Widgets;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Settings;
+using MosaicShell.Core.Styles;
 
 namespace MosaicShell.Core.Modules.Settings
 {
@@ -62,6 +63,39 @@ namespace MosaicShell.Core.Modules.Settings
                 .Custom("Style", "TesseraLook", "Style", Live)
                 .Custom("AccentColor", "TesseraAccent", "Accent colour", Live)
                 .Custom("Material", "TesseraMaterial", "Material", Live)
+                .Choice(
+                    "VolumePlace",
+                    "Volume slider",
+                    [new(TesseraVolumePlaces.Beside, "Beside the player"), new(TesseraVolumePlaces.Above, "Above the player")],
+                    s => s.VolumePlace,
+                    (s, v) => s.VolumePlace = v,
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Fluent))
+                .Toggle("SplitPanels", "Gap between volume and player", s => s.SplitPanels, (s, v) => s.SplitPanels = v, Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Fluent))
+                .Toggle("ShowProgress", "Progress bar", s => s.ShowProgress, (s, v) => s.ShowProgress = v, Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Fluent))
+                .Choice(
+                    "ArtworkPlace",
+                    "Artwork",
+                    [new(TesseraArtworkPlaces.Left, "Left"), new(TesseraArtworkPlaces.Right, "Right")],
+                    s => s.ArtworkPlace,
+                    (s, v) => s.ArtworkPlace = v,
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Fluent))
+                .Choice(
+                    "BarShape",
+                    "Volume bar shape",
+                    [
+                        new(TesseraBarShapes.Pill, "Pill"),
+                        new(TesseraBarShapes.Wide, "Wide"),
+                        new(TesseraBarShapes.Square, "Square"),
+                        new(TesseraBarShapes.Circle, "Circle"),
+                    ],
+                    s => s.BarShape,
+                    (s, v) => s.BarShape = v,
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, StyleIds.Meter))
                 .WholeNumber(
                     "FlyoutScalePercent",
                     "Size",
@@ -115,6 +149,11 @@ namespace MosaicShell.Core.Modules.Settings
                     "A very light dim on its screen. Clicks still go through.")
                 .Custom("VolumeKeys", "TesseraVolumeKeys", "Volume keys", ReArm)
                 .Build();
+        }
+
+        private static string? OnlyFor(TesseraSettings settings, string style)
+        {
+            return StyleIds.Normalize(settings.Style) == style ? null : $"Only the {StyleIds.DisplayName(style)} style uses it.";
         }
 
         private static ModuleSettingsSchema Mixdeck()
@@ -180,6 +219,11 @@ namespace MosaicShell.Core.Modules.Settings
                 return line == SlateLines.Time && SlateStyles.IsClock(s.Style) ? "the clock shows it" : null;
             }
 
+            static string? OnlyForBase(SlateSettings s)
+            {
+                return s.Style == SlateStyles.Base ? null : $"Not used by {s.Style}.";
+            }
+
             return ModuleSettingsSchema.For<SlateSettings>(ModuleIds.Slate)
                 .Section("Look")
                 .Style(s => s.Style, (s, v) => SlatePreset.For(v).ApplyTo(s), Live)
@@ -190,6 +234,44 @@ namespace MosaicShell.Core.Modules.Settings
                 .Color("BackgroundColor", "Background colour", "#121212", s => s.BackgroundColor, (s, v) => s.BackgroundColor = v, Live)
                 .WholeNumber("BackgroundStrength", "Background strength", 0, 100, 1, "%", s => s.BackgroundStrength, (s, v) => s.BackgroundStrength = v, Live)
                 .Toggle("BlurDesktop", "Blur the desktop behind it", s => s.BlurDesktop, (s, v) => s.BlurDesktop = v, Live)
+                .Section("Clock")
+                .Choice(
+                    "ClockLayout",
+                    "Layout",
+                    [new(SlateClockLayouts.Stacked, "Hour above minutes"), new(SlateClockLayouts.OneLine, "One line")],
+                    s => s.ClockLayout,
+                    (s, v) => s.ClockLayout = v,
+                    Live)
+                .UnusedWhen(OnlyForBase)
+                .Choice(
+                    "ClockWeight",
+                    "Digits",
+                    [
+                        new(SlateClockWeights.Mixed, "Bold hour, light minutes"),
+                        new(SlateClockWeights.Light, "Light"),
+                        new(SlateClockWeights.Bold, "Bold"),
+                    ],
+                    s => s.ClockWeight,
+                    (s, v) => s.ClockWeight = v,
+                    Live)
+                .UnusedWhen(OnlyForBase)
+                .WholeNumber(
+                    "ClockSize", "Size", SlateSettings.MinClockSize, SlateSettings.MaxClockSize, 5, "%", s => s.ClockSize, (s, v) => s.ClockSize = v, Live)
+                .UnusedWhen(OnlyForBase)
+                .Choice(
+                    "ClockPlace",
+                    "Position",
+                    [
+                        new(SlateClockPlaces.Centre, "Middle"),
+                        new(SlateClockPlaces.TopLeft, "Top left"),
+                        new(SlateClockPlaces.TopRight, "Top right"),
+                        new(SlateClockPlaces.BottomLeft, "Bottom left"),
+                        new(SlateClockPlaces.BottomRight, "Bottom right"),
+                    ],
+                    s => s.ClockPlace,
+                    (s, v) => s.ClockPlace = v,
+                    Live)
+                .UnusedWhen(OnlyForBase)
                 .Section("Text")
                 .Choice("FirstLine", "First line", lines, s => s.FirstLine, (s, v) => s.FirstLine = v, Live)
                 .OptionUnusableWhen(TimeIsTheClock)
@@ -265,8 +347,6 @@ namespace MosaicShell.Core.Modules.Settings
         private static ModuleSettingsSchema Substrate()
         {
             return ModuleSettingsSchema.For<SubstrateSettings>(ModuleIds.Substrate)
-                .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the quick settings from any app.")
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
@@ -283,18 +363,40 @@ namespace MosaicShell.Core.Modules.Settings
                 .Background()
                 .Color("TextColor", "Colour", ChronoSettings.DefaultColor, s => s.TextColor, (s, v) => s.TextColor = v, Live)
                 .Color("AccentColor", "Second colour", ChronoSettings.DefaultColor, s => s.AccentColor, (s, v) => s.AccentColor = v, Live)
+                .UnusedWhen(s => NotWith(s, p => p.AccentColor is not null) ?? (s.UseSystemAccent ? "The system accent is used instead." : null))
+                .Toggle("UseSystemAccent", "Second colour from the system accent", s => s.UseSystemAccent, (s, v) => s.UseSystemAccent = v, Live)
                 .UnusedWhen(s => NotWith(s, p => p.AccentColor is not null))
+                .Color("FillColor", "Pill colour", ChronoSettings.DefaultFillColor, s => s.FillColor, (s, v) => s.FillColor = v, Live)
+                .UnusedWhen(s => NotWith(s, p => p.Turns))
                 .Toggle("Shadow", "Shadow", s => s.Shadow, (s, v) => s.Shadow = v, Live)
                 .Toggle("Upright", "Upright", s => s.Upright, (s, v) => s.Upright = v, Live)
                 .UnusedWhen(s => NotWith(s, p => p.Turns))
                 .WholeNumber("Scale", "Overall size", ChronoSettings.MinScale, ChronoSettings.MaxScale, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("Time")
                 .Toggle("TwentyFourHour", "24-hour clock", s => s.TwentyFourHour, (s, v) => s.TwentyFourHour = v, Live)
-                .UnusedWhen(s => s.Style is "Text" or "Light" ? $"{s.Style} says the time in words." : null)
+                .UnusedWhen(s => s.Style is "Text" or "Light" ? $"{s.Style} says the time in words." : s.Style == "Graph" && s.Digits == ChronoDigits.None ? "Graph shows no digits." : null)
                 .Toggle("ShowSeconds", "Show seconds", s => s.ShowSeconds, (s, v) => s.ShowSeconds = v, Live)
                 .UnusedWhen(s => NotWith(s, p => p.HasSeconds))
                 .Toggle("ShowDate", "Show the date", s => s.ShowDate, (s, v) => s.ShowDate = v, Live)
                 .UnusedWhen(s => NotWith(s, p => p.HasDate))
+                .Toggle("DateAbove", "Date above the time", s => s.DateAbove, (s, v) => s.DateAbove = v, Live)
+                .UnusedWhen(s => s.Style != "Smart" ? NotWith(s, _ => false) : s.ShowDate ? null : "The date is off.")
+                .Choice(
+                    "RingAround",
+                    "Arc around",
+                    [new(ChronoRings.Clock, "The time and date"), new(ChronoRings.Date, "Only the date, under the time")],
+                    s => s.RingAround,
+                    (s, v) => s.RingAround = v,
+                    Live)
+                .UnusedWhen(s => NotWith(s, p => p.Id == "Arc"))
+                .Choice(
+                    "Digits",
+                    "Digital time",
+                    [new(ChronoDigits.None, "None"), new(ChronoDigits.Inside, "Inside the clock"), new(ChronoDigits.Below, "Below the clock")],
+                    s => s.Digits,
+                    (s, v) => s.Digits = v,
+                    Live)
+                .UnusedWhen(s => NotWith(s, p => p.Id == "Graph"))
                 .Toggle(
                     "SmoothMotion",
                     "Smooth motion",
@@ -352,11 +454,20 @@ namespace MosaicShell.Core.Modules.Settings
                 .Choice(
                     "VisualizerType",
                     "Shape",
-                    [new(PulseShapes.Bar, "Bars"), new(PulseShapes.Round, "Circle"), new(PulseShapes.Wave, "Waves")],
+                    [
+                        new(PulseShapes.Bar, "Bars"),
+                        new(PulseShapes.Round, "Circle"),
+                        new(PulseShapes.Wave, "Waves"),
+                        new(PulseShapes.Orb, "Orb"),
+                        new(PulseShapes.Mosaic, "Mosaic"),
+                    ],
                     s => s.VisualizerType,
                     (s, v) => s.VisualizerType = v,
                     Live)
-                .OptionUnusableWhen((s, shape) => PulsePreset.For(s.Style).CanBe(shape) ? null : "not with " + s.Style)
+                .UnusedWhen(s => PulsePreset.For(s.Style).IsItsShape ? $"{s.Style} is a shape of its own. Other styles can be bars or a circle." : null)
+                .OptionUnusableWhen((s, shape) => PulsePreset.All.FirstOrDefault(p => p.IsItsShape && p.Shape == shape) is { } only && only.Id != s.Style
+                    ? $"the {only.Id} style"
+                    : null)
                 .Choice(
                     "Palette",
                     "Colours",
@@ -368,6 +479,8 @@ namespace MosaicShell.Core.Modules.Settings
                         new(PulsePalettes.Flame, "Red and orange"),
                         new(PulsePalettes.Red, "Red"),
                         new(PulsePalettes.Rainbow, "Rainbow"),
+                        new(PulsePalettes.Aurora, "Teal to violet"),
+                        new(PulsePalettes.Neon, "Teal, pink and orange"),
                         new(PulsePalettes.Custom, "Custom"),
                     ],
                     s => s.Palette,
@@ -377,8 +490,8 @@ namespace MosaicShell.Core.Modules.Settings
                 .UnusedWhen(OnlyForCustomColours)
                 .Color("LastColor", "Last colour", PulseSettings.DefaultLastColor, s => s.LastColor, (s, v) => s.LastColor = v, Live)
                 .UnusedWhen(OnlyForCustomColours)
-                .Toggle("FadeWithLoudness", "Fade quiet bars", s => s.FadeWithLoudness, (s, v) => s.FadeWithLoudness = v, Live)
-                .UnusedWhen(s => OnlyFor(s, "bars and circles", PulseShapes.Bar, PulseShapes.Round))
+                .Toggle("FadeWithLoudness", "Fade what is quiet", s => s.FadeWithLoudness, (s, v) => s.FadeWithLoudness = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars, circles and mosaics", PulseShapes.Bar, PulseShapes.Round, PulseShapes.Mosaic))
                 .Choice(
                     "Mirror",
                     "Mirror",
@@ -400,22 +513,51 @@ namespace MosaicShell.Core.Modules.Settings
                 .WholeNumber(
                     "BarWidth", "Bar width", PulseSettings.MinBarWidth, PulseSettings.MaxBarWidth, 1, "px", s => s.BarWidth, (s, v) => s.BarWidth = v, Live)
                 .UnusedWhen(s => OnlyFor(s, "bars and circles", PulseShapes.Bar, PulseShapes.Round))
-                .WholeNumber("Gap", "Gap between bars", 0, PulseSettings.MaxGap, 1, "px", s => s.Gap, (s, v) => s.Gap = v, Live)
-                .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
+                .WholeNumber("Gap", "Gap", 0, PulseSettings.MaxGap, 1, "px", s => s.Gap, (s, v) => s.Gap = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars and mosaics", PulseShapes.Bar, PulseShapes.Mosaic))
                 .WholeNumber("Rounding", "Rounded corners", 0, PulseSettings.MaxRounding, 1, "px", s => s.Rounding, (s, v) => s.Rounding = v, Live)
-                .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
+                .UnusedWhen(s => OnlyFor(s, "bars and mosaics", PulseShapes.Bar, PulseShapes.Mosaic))
                 .WholeNumber(
                     "Radius", "Circle radius", PulseSettings.MinRadius, PulseSettings.MaxRadius, 5, "px", s => s.Radius, (s, v) => s.Radius = v, Live)
-                .UnusedWhen(s => OnlyFor(s, "circles", PulseShapes.Round))
+                .UnusedWhen(s => OnlyFor(s, "circles and orbs", PulseShapes.Round, PulseShapes.Orb))
                 .WholeNumber(
                     "WaveWidth", "Width", PulseSettings.MinWaveWidth, PulseSettings.MaxWaveWidth, 20, "px", s => s.WaveWidth, (s, v) => s.WaveWidth = v, Live)
-                .UnusedWhen(s => OnlyFor(s, "waves", PulseShapes.Wave))
+                .UnusedWhen(s => OnlyFor(s, "waves and mosaics", PulseShapes.Wave, PulseShapes.Mosaic))
+                .Section("Outer corners")
+                .Choice(
+                    "Corners",
+                    "Adjust",
+                    [new(PulseCorners.Same, "All corners together"), new(PulseCorners.Each, "Corner by corner (advanced)")],
+                    s => s.Corners,
+                    (s, v) =>
+                    {
+                        s.Corners = v;
+                        s.RoundCornersAlike(s.CornerTopLeft);
+                    },
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .WholeNumber("CornerAll", "Roundness", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerTopLeft, (s, v) => s.RoundCornersAlike(v), Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Same)
+                .WholeNumber("CornerTopLeft", "Top left", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerTopLeft, (s, v) => s.CornerTopLeft = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Each)
+                .WholeNumber("CornerTopRight", "Top right", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerTopRight, (s, v) => s.CornerTopRight = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Each)
+                .WholeNumber("CornerBottomLeft", "Bottom left", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerBottomLeft, (s, v) => s.CornerBottomLeft = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Each)
+                .WholeNumber("CornerBottomRight", "Bottom right", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerBottomRight, (s, v) => s.CornerBottomRight = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Each)
                 .Section("Sound")
                 .WholeNumber("Sensitivity", "Sensitivity", 0, 100, 1, "%", s => s.Sensitivity, (s, v) => s.Sensitivity = v, Live)
                 .WholeNumber("FallMs", "Falls over", 0, PulseSettings.MaxFallMs, 10, "ms", s => s.FallMs, (s, v) => s.FallMs = v, Live)
                 .WholeNumber("Smoothing", "Blend with neighbours", 0, PulseSettings.MaxSmoothing, 1, "bars", s => s.Smoothing, (s, v) => s.Smoothing = v, Live)
                 .Section("Behaviour")
                 .Toggle("OnlyWhilePlaying", "Show only while media plays", s => s.OnlyWhilePlaying, (s, v) => s.OnlyWhilePlaying = v, Live)
+                .Toggle("HideInSilence", "Invisible when there is no sound", s => s.HideInSilence, (s, v) => s.HideInSilence = v, Live)
                 .Build();
         }
 

@@ -7,13 +7,11 @@ namespace MosaicShell.Core.Tests
     public class TesseraFlyoutHwndRegionSpecTests
     {
         [Fact]
-        public void Only_win11_with_media_needs_strokeB_region()
+        public void Only_the_joined_top_layout_with_media_needs_strokeB_region()
         {
-            _ = TesseraFlyoutHwndRegionSpec.StyleNeedsStrokeBRegion("Windows11", musicVisible: true)
+            _ = TesseraFlyoutHwndRegionSpec.StyleNeedsStrokeBRegion(StyleIds.FluentTop, musicVisible: true)
                 .Should().BeTrue();
-            _ = TesseraFlyoutHwndRegionSpec.StyleNeedsStrokeBRegion("Win11", musicVisible: true)
-                .Should().BeTrue();
-            _ = TesseraFlyoutHwndRegionSpec.StyleNeedsStrokeBRegion("Windows11", musicVisible: false)
+            _ = TesseraFlyoutHwndRegionSpec.StyleNeedsStrokeBRegion(StyleIds.FluentTop, musicVisible: false)
                 .Should().BeFalse();
             _ = TesseraFlyoutHwndRegionSpec.StyleNeedsStrokeBRegion("Fluent", musicVisible: true)
                 .Should().BeFalse();
@@ -28,15 +26,15 @@ namespace MosaicShell.Core.Tests
         [InlineData(1, true, 245)]
         public void Region_height_tracks_strokeB_when_phase2_engaged(double p, bool engaged, double expected)
         {
-            _ = TesseraFlyoutHwndRegionSpec.ResolveRegionHeightDip(p, engaged, musicVisible: true)
+            _ = TesseraFlyoutHwndRegionSpec.ResolveRegionHeightDip(StyleIds.FluentTop, p, engaged, musicVisible: true)
                 .Should().Be(expected);
         }
 
         [Fact]
         public void Region_height_stays_volume_when_phase1_even_at_rest_progress()
         {
-            _ = TesseraFlyoutHwndRegionSpec.ResolveRegionHeightDip(1, phase2Engaged: false, musicVisible: true)
-                .Should().Be(TesseraStackedPlacementSpec.Win11VolumeHeightDip);
+            _ = TesseraFlyoutHwndRegionSpec.ResolveRegionHeightDip(StyleIds.FluentTop, 1, phase2Engaged: false, musicVisible: true)
+                .Should().Be(TesseraStackedPlacementSpec.FluentTopVolumeHeightDip);
         }
 
         [Fact]

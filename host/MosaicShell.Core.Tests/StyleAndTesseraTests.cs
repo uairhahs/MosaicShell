@@ -10,24 +10,15 @@ namespace MosaicShell.Core.Tests
     public class StyleCatalogTests
     {
         [Fact]
-        public void Tessera_has_eleven_jaxcore_layouts()
+        public void Tessera_has_seven_styles()
         {
-            _ = StyleCatalog.IdsFor("Tessera").Should().HaveCount(11);
-            _ = StyleCatalog.IdsFor("Tessera").Should().Contain(["Fluent", "Windows11", "Compact", "MaterialYou"]);
+            _ = StyleCatalog.IdsFor("Tessera").Should().Equal("Fluent", "MaterialYou", "Gnome", "Meter", "CoreUI", "Radial", "PlainText");
         }
 
         [Fact]
-        public void Tessera_layout_coverage_partitions_style_catalog()
+        public void Tessera_has_a_layout_for_every_style()
         {
             _ = TesseraLayoutCoverage.CoversCatalog().Should().BeTrue();
-            foreach (string id in StyleCatalog.IdsFor("Tessera"))
-            {
-                bool polished = TesseraLayoutCoverage.IsPolished(id);
-                bool approx = TesseraLayoutCoverage.IsApproximate(id);
-                _ = (polished ^ approx).Should().BeTrue($"style {id} must be polished or approximate");
-            }
-            _ = TesseraLayoutCoverage.IsPolished("Fluent").Should().BeTrue();
-            _ = TesseraLayoutCoverage.IsApproximate("PlainText").Should().BeTrue();
         }
 
         [Fact]
@@ -44,9 +35,7 @@ namespace MosaicShell.Core.Tests
             _ = TesseraLayoutCoverage.IsLayoutFidelitySignedOff("MaterialYou").Should().BeTrue();
             _ = TesseraLayoutCoverage.IsLayoutFidelitySignedOff("Radial").Should().BeTrue();
             _ = TesseraLayoutCoverage.IsLayoutFidelityDeviated("Radial").Should().BeFalse();
-            _ = TesseraLayoutCoverage.IsLayoutFidelitySignedOff("Windows11").Should().BeTrue();
             _ = TesseraLayoutCoverage.IsLayoutFidelitySignedOff("CoreUI").Should().BeTrue();
-            _ = TesseraLayoutCoverage.IsLayoutFidelitySignedOff("ModernFlyouts").Should().BeTrue();
         }
 
         [Fact]
@@ -114,7 +103,7 @@ namespace MosaicShell.Core.Tests
             _ = StyleCatalog.For("Tessera").Should().Contain(d =>
                 d.StyleId == "MaterialYou" && d.DisplayName == "Material You");
             _ = StyleCatalog.For("Tessera").Should().Contain(d =>
-                d.StyleId == "Windows11" && d.DisplayName == "Windows 11");
+                d.StyleId == "MaterialYou" && d.DisplayName == "Material You");
         }
     }
 

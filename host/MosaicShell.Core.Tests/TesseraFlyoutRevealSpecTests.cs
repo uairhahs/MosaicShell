@@ -26,20 +26,11 @@ namespace MosaicShell.Core.Tests
                 .Should().BeTrue();
         }
 
-        [Fact]
-        public void Square_supports_phase2_without_media_strip()
-        {
-            _ = TesseraFlyoutRevealSpec.StyleSupportsPhase2("square").Should().BeTrue();
-            _ = TesseraFlyoutRevealSpec.StylePhase2WithoutMediaStrip("square").Should().BeTrue();
-        }
-
         [Theory]
         [InlineData(0, "Fluent", true, 1)]
         [InlineData(1, "Fluent", true, 1)]
         [InlineData(2, "Fluent", true, 0)]
         [InlineData(2, "Fluent", false, 1)]
-        [InlineData(0, "Square", false, 1)]
-        [InlineData(2, "Square", false, 0)]
         public void Hide_pose_follows_ani_and_style(int ani, string style, bool media, double expected)
         {
             bool fancy = TesseraFlyoutAnimationPolicy.Phase2RequiresAnimatedLayout(ani, style, media);

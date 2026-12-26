@@ -38,8 +38,7 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaTheory]
-        [InlineData("Square")]
-        [InlineData("Ninety")]
+        [InlineData("Base")]
         [InlineData("String")]
         [InlineData("CoreUI")]
         [InlineData("Picture")]
@@ -63,7 +62,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Escape_closes_it_after_a_fade()
         {
-            Save("Square");
+            Save("Base");
             using HostServices services = HostServicesFakes.Create();
             SlateOverlay overlay = Open(services);
 
@@ -77,7 +76,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void The_keys_of_the_shortcut_that_opened_it_do_not_close_it()
         {
-            Save("Square");
+            Save("Base");
             using HostServices services = HostServicesFakes.Create();
             SlateOverlay overlay = Open(services);
 
@@ -92,7 +91,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Input_it_did_not_see_itself_closes_it()
         {
-            Save("Square");
+            Save("Base");
             using HostServices services = HostServicesFakes.Create();
             FakeIdleService idle = (FakeIdleService)services.Idle;
             idle.IdleTime = TimeSpan.FromMinutes(5);
@@ -106,7 +105,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void The_tile_host_opens_it_and_keeps_it_out_of_the_saved_widgets()
         {
-            Save("Square");
+            Save("Base");
             using HostServices services = HostServicesFakes.Create();
             string? closed = null;
             AvaloniaTileSurfaceHost host = new(services, NullHostUiBridge.Instance, id => closed = id);

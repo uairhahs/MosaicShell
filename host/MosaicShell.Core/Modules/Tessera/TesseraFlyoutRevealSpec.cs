@@ -6,7 +6,6 @@ namespace MosaicShell.Core.Modules.Tessera
     public static class TesseraFlyoutRevealSpec
     {
         public const string StyleFluent = "fluent";
-        public const string StyleWindows11 = "windows11";
         public const string StyleGnome = "gnome";
         public const string StyleCoreUi = "coreui";
         public const string StyleRadial = "radial";
@@ -75,12 +74,6 @@ namespace MosaicShell.Core.Modules.Tessera
         public static bool StyleSupportsPhase2(string? styleId)
         {
             return TesseraFlyoutTweenTargetCatalog.StyleSupportsPhase2(styleId);
-        }
-
-        /// <summary>YF Center.inc Animated fonts run on the volume card without a media strip.</summary>
-        public static bool StylePhase2WithoutMediaStrip(string? styleId)
-        {
-            return TesseraFlyoutTweenTargetCatalog.StylePhase2WithoutMediaStrip(styleId);
         }
 
         public static TesseraFlyoutRevealKind ResolveHostKind(string? styleId)

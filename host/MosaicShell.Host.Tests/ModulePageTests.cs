@@ -48,29 +48,29 @@ namespace MosaicShell.Host.Tests
             ModulePageViewModel page = Page(ModuleIds.Pulse, host);
             ChoiceRowViewModel style = (ChoiceRowViewModel)page.Row("Style");
 
-            style.Selected = style.Options.Single(o => o.Value == "Chroma");
+            style.Selected = style.Options.Single(o => o.Value == "Circ");
             await page.FlushAsync();
 
             _ = ((ChoiceRowViewModel)page.Row("VisualizerType")).Selected!.Label.Should().Be("Circle");
-            _ = ((NumberRowViewModel)page.Row("Radius")).Value.Should().Be(60);
+            _ = ((NumberRowViewModel)page.Row("Radius")).Value.Should().Be(250);
             _ = page.Row("Radius").IsAvailable.Should().BeTrue();
             _ = page.Row("Mirror").IsAvailable.Should().BeFalse();
             _ = page.Row("Mirror").UnavailableReason.Should().Be("Only for bars.");
         }
 
         [AvaloniaFact]
-        public async Task A_shape_the_Pulse_style_cannot_have_is_greyed_out_in_the_list()
+        public async Task A_line_the_Slate_style_has_no_use_for_is_greyed_out_in_the_list()
         {
-            ModulePageViewModel page = Page(ModuleIds.Pulse, new FakePageHost());
+            ModulePageViewModel page = Page(ModuleIds.Slate, new FakePageHost());
             ChoiceRowViewModel style = (ChoiceRowViewModel)page.Row("Style");
-            ChoiceOptionViewModel waves = ((ChoiceRowViewModel)page.Row("VisualizerType")).Options.Single(o => o.Value == "Wave");
-            _ = waves.IsUsable.Should().BeTrue();
+            ChoiceOptionViewModel time = ((ChoiceRowViewModel)page.Row("FirstLine")).Options.Single(o => o.Value == "Time");
+            _ = time.IsUsable.Should().BeFalse();
+            _ = time.Label.Should().Be("Time (the clock shows it)");
 
-            style.Selected = style.Options.Single(o => o.Value == "Boxes");
+            style.Selected = style.Options.Single(o => o.Value == "Picture");
             await page.FlushAsync();
 
-            _ = waves.IsUsable.Should().BeFalse();
-            _ = waves.Label.Should().Be("Waves (not with Boxes)");
+            _ = time.IsUsable.Should().BeTrue();
         }
 
         [AvaloniaFact]
@@ -119,13 +119,13 @@ namespace MosaicShell.Host.Tests
 
             ((NumberRowViewModel)page.Row("FlyoutScalePercent")).Value = 120;
             await page.FlushAsync();
-            vm.ModuleStyle = "Windows11";
+            vm.ModuleStyle = "Meter";
             vm.SelectedTesseraPosition = vm.TesseraPositionChoices.Single(c => c.Code == "BR");
             vm.TesseraAniDir = "Top";
             await page.FlushAsync();
 
             TesseraSettings saved = ModuleSettingsStore.Load(ModuleIds.Tessera, () => new TesseraSettings());
-            _ = saved.Style.Should().Be("Windows11");
+            _ = saved.Style.Should().Be("Meter");
             _ = saved.Position.Should().Be("BR");
             _ = saved.AniDir.Should().Be("Top");
             _ = saved.FlyoutScalePercent.Should().Be(120, "a slot never writes the plain rows");
@@ -134,7 +134,8 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public async Task Opening_Tessera_saves_nothing()
         {
-            ModuleSettingsStore.Save(ModuleIds.Tessera, new TesseraSettings { Style = "Compact", Position = "TR" });
+            ModuleSettingsStore.Save(ModuleIds.Tessera, new TesseraSettings { Style = "Meter", Position = "TR" });
+            _ = ModuleSettingsStore.Load(ModuleIds.Tessera, () => new TesseraSettings()); // brought up to date, as at start
             DateTime before = File.GetLastWriteTimeUtc(ModuleSettingsStore.PathFor(ModuleIds.Tessera));
             MainViewModel vm = new();
 
@@ -394,7 +395,7 @@ namespace MosaicShell.Host.Tests
 
             window.Content = new ModulePageView { DataContext = Page(ModuleIds.Slate, new FakePageHost()) };
             window.UpdateLayout();
-            _ = window.GetLogicalDescendants().OfType<Slider>().Should().HaveCount(2, "the idle time and the background strength");
+            _ = window.GetLogicalDescendants().OfType<Slider>().Should().HaveCount(3, "the idle time, the clock size and the background strength");
             _ = window.GetLogicalDescendants().OfType<Button>().Select(b => b.Content as string).Should().Contain("Choose", "the picture");
             window.Close();
         }

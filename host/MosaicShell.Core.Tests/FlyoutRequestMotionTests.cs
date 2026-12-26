@@ -6,7 +6,7 @@ namespace MosaicShell.Core.Tests
     public class FlyoutRequestMotionTests
     {
         private static readonly FlyoutRequest Spring = new(
-            "Tessera", "media", "ModernFlyouts", AutoDismissMs: 4000,
+            "Tessera", "media", "FluentTopSplit", AutoDismissMs: 4000,
             Payload: new Dictionary<string, string> { ["mediaTitle"] = "Old" },
             Ani: 1, AniDir: "Left", AniEase: "OutElastic", AniSteps: 40, AnimationDisplacement: 160);
 
@@ -32,7 +32,7 @@ namespace MosaicShell.Core.Tests
         {
             FlyoutRequest slot = FlyoutRequestMotion.Adopt(Spring, Fade);
             _ = slot.Kind.Should().Be("media");
-            _ = slot.StyleId.Should().Be("ModernFlyouts");
+            _ = slot.StyleId.Should().Be("FluentTopSplit");
             _ = slot.AutoDismissMs.Should().Be(4000);
             _ = slot.Payload.Should().BeSameAs(Spring.Payload);
         }

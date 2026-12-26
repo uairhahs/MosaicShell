@@ -9,7 +9,7 @@
 ![Last Update](https://img.shields.io/github/release-date/uairhahs/MosaicShell?label=Last%20Update&style=for-the-badge)
 ![License](https://img.shields.io/github/license/uairhahs/MosaicShell?style=for-the-badge)
 
-![MosaicShell: your desktop, composed. Tessera volume and media flyouts in the Fluent, Compact and Material You styles.](.github/res/promo/hero.png)
+![MosaicShell: your desktop, composed. Tessera volume and media flyouts in the Fluent, Plain Text and Material You styles.](.github/res/promo/hero.png)
 
 ---
 
@@ -88,7 +88,7 @@ switches are in MosaicShell's top bar menu.
 3. Launch MosaicShell from the Start Menu. Its first start turns on the default modules (Tessera, Mixdeck) and shows
    them on one screen; see [The Hub](#the-hub).
 
-**Check for updates** (Settings, Updates) downloads the latest Setup and runs a silent upgrade. MosaicShell also looks for
+**Check for updates** (Settings, Updates) asks first, then downloads the latest Setup and runs a silent upgrade. MosaicShell also looks for
 a newer release when it starts and shows a banner on Home; **Check when MosaicShell starts** turns that off.
 
 Release tags use date-build (`yyyy.M.d-bN`, e.g. `2026.8.23-b1`), not semver.
@@ -126,8 +126,8 @@ What to expect on Linux:
   fullscreen check.
 - **Other modules and desktops:** the other modules, and desktops other than Plasma and GNOME, have not been checked
   on Linux yet.
-- **Updates:** run the install command again. **Check for updates** in the Hub's Settings tells you when there is a newer
-  release and opens these instructions; it does not install it for you.
+- **Updates:** **Check for updates** in the Hub's Settings asks before it installs a newer release, then restarts
+  MosaicShell on it. Running the install command again does the same.
 - **Start at login:** **Start MosaicShell when I sign in** in the Hub's Settings writes an entry to
   `~/.config/autostart`, as it adds a Startup shortcut on Windows. **Start minimized to the tray** below it
   keeps the Hub window closed at sign-in.
@@ -229,17 +229,22 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Tessera   | Volume, brightness and media pop-ups in place of the system's own | MPL-2.0 |
 | Mixdeck   | A volume mixer with a slider for each app                         | MPL-2.0 |
 | Inlay     | A start-menu launcher with pinned apps and search                 | MPL-2.0 |
-| Slate     | A full-screen clock with five styles for when you step away       | MPL-2.0 |
+| Slate     | A full-screen clock with four styles for when you step away       | MPL-2.0 |
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
 | Substrate | Quick settings for mute, volume and brightness                    | MPL-2.0 |
-| Pulse     | Audio visualizer widget with nine styles                          | MIT     |
-| Chrono    | Clock widget with eight styles                                    | MIT     |
+| Pulse     | Audio visualizer widget with six styles                           | MIT     |
+| Chrono    | Clock widget with seven styles                                    | MIT     |
 | Phono     | Media player widget                                               | MIT     |
 | Canvas    | Plain-text system information widget                              | MIT     |
 
 ### Tessera styles
 
-![Tessera in its eleven flyout styles: Fluent, Material You, Windows 11, Compact, CoreUI, Modern Flyouts, Radial, Gnome, Meter, Plain Text and Square.](.github/res/promo/tessera-styles.png)
+![Tessera in its seven flyout styles: Fluent, Material You, Gnome, Meter, CoreUI, Radial and Plain Text, with Fluent and Meter in other arrangements.](.github/res/promo/tessera-styles.png)
+
+Fluent and Meter have settings of their own on Tessera's page. Fluent's volume slider can sit beside or above the player,
+as one card or two, with or without the progress bar, and with the cover on either side. Meter's bar can be a pill, wide,
+square or round. For the bar alone, turn off **Media controls on the volume pop-up**. Plain Text is only characters: drag
+its slashes to change the volume or the place in the track.
 
 On a new install the flyouts show at the right edge of the screen, halfway down; Tessera's page moves them to any of
 nine places. They use **Native Translucency**: Windows 11, or Plasma's Blur effect, blurs the desktop behind
@@ -250,7 +255,7 @@ pick **Frosted** or **Solid** under Material on Tessera's page, and please
 
 ### Slate: a full-screen clock
 
-![Slate in its five styles: Square, Ninety, String, CoreUI and Picture.](.github/res/promo/slate-styles.png)
+![Slate in its four styles: Base, String, CoreUI and Picture.](.github/res/promo/slate-styles.png)
 
 Slate covers every display when the computer has been idle for a while, five minutes unless you change it, and closes on
 any key, click or pointer movement. Its page sets the style, the lines of text, the colours, your own picture, which
@@ -258,10 +263,19 @@ display shows the clock, and shortcuts to show or pause it.
 
 ### Pulse: your music on the desktop
 
-![Pulse in its nine styles: Regular, Subtle, Layered, Gradient, Boxes, Circ, Chroma, Smooth and Screen.](.github/res/promo/pulse-styles.png)
+![Pulse in its six styles: Regular, Gradient, Circ, Smooth, Screen and Boxes.](.github/res/promo/pulse-styles.png)
 
-Pulse draws the spectrum of the sound that is playing, as bars, a circle or waves. Choosing a style fills in the colours,
-sizes and motion; each can then be changed. The sound is analysed on your computer and never recorded or sent.
+Pulse draws the spectrum of the sound that is playing, as bars, a circle, waves, a soft orb or a mosaic of boxes. Choosing a style fills in the colours,
+sizes and motion; each can then be changed. Boxes never plays the same way twice: sound passes from box
+to box and leaves the mosaic changed, and its outer corners can be rounded, together or one by one. Any style can be **Invisible when
+there is no sound**. The sound is analysed on your computer and never recorded or sent.
+
+### Chrono: a clock on your desktop
+
+![Chrono in its seven styles: Square, Smart, Text, Arc, Graph, Light and Measure.](.github/res/promo/chrono-styles.png)
+
+Choosing a style fills in the colours and sizes; each can then be changed. Smart's date goes above or below the time, Arc's
+ring goes around the time or only the date, and Graph can show the digital time inside or below its face.
 
 ### Moving and resizing widgets
 

@@ -1,116 +1,69 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Host.Tiles.Tessera
 {
     internal static partial class TesseraLayouts
     {
-
+        /// <summary>The volume as a ring around the cover, with the player beside it.</summary>
         public static Control Radial(TesseraFlyoutViewModel vm)
         {
+            const double corner = TesseraStackedPlacementSpec.RadialShellCornerRadiusDip;
             if (IsStatus(vm))
             {
-                return StatusChip(vm, 10);
+                return StatusChip(vm, corner);
             }
 
             Control? stacked = TesseraStackedBuildContext.TryCreatePanel(
                 vm,
                 buildVolume: RadialVolumeCore,
-                buildMedia: v => TesseraRevealHostFactory.WrapMediaFromCatalog(
-                    v, TesseraMediaPanel.Create(v, TesseraMediaMode.RadialSide)),
-                wrapVolume: RadialVolumeWrap,
-                wrapMedia: RadialMediaWrap);
+                buildMedia: v => TesseraMediaPanel.Create(v, TesseraMediaMode.RadialSide),
+                wrapVolume: ring => TesseraChrome.Glass(ring, corner),
+                wrapMedia: static media => media);
             if (stacked is not null)
             {
                 return stacked;
             }
 
-            Control left = RadialVolumeCore(vm);
-            Control body = left;
+            Control body = RadialVolumeCore(vm);
             if (vm.ShowMediaStrip)
             {
-                TesseraRevealHost media = TesseraRevealHostFactory.WrapMediaFromCatalog(
-                    vm, TesseraMediaPanel.Create(vm, TesseraMediaMode.RadialSide));
-                media.HorizontalAlignment = HorizontalAlignment.Right;
-                media.VerticalAlignment = VerticalAlignment.Center;
-
-                body = new Grid
+                body = new StackPanel
                 {
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    ColumnDefinitions = [with("Auto,*,Auto")],
-                    Children = { left, media }
+                    Orientation = Orientation.Horizontal,
+                    Spacing = TesseraStackedPlacementSpec.RadialColumnGapDip,
+                    Children =
+                    {
+                        body,
+                        TesseraRevealHostFactory.WrapMediaFromCatalog(vm, TesseraMediaPanel.Create(vm, TesseraMediaMode.RadialSide)),
+                    },
                 };
-                Grid.SetColumn(left, 0);
-                Grid.SetColumn(media, 2);
             }
 
-            Control shell = TesseraChrome.WithArtWash(body, vm.ThumbnailPng, 10,
-                new Thickness(TesseraStyleMetrics.RadialPad, 14),
-                TesseraStyleMetrics.RadialWidth,
-                TesseraStyleMetrics.RadialMaxHeight);
-            shell.MinHeight = TesseraStyleMetrics.RadialMinHeight;
-            shell.VerticalAlignment = VerticalAlignment.Top;
-            return shell;
+            return TesseraChrome.Glass(body, corner);
         }
 
-        private static Control RadialVolumeCore(TesseraFlyoutViewModel vm)
+        private static Border RadialVolumeCore(TesseraFlyoutViewModel vm)
         {
-            const double ringSize = TesseraStyleMetrics.RadialRing;
-            TesseraRingVolume ring = new()
-            {
-                Value = vm.PrimaryValue,
-                Width = ringSize,
-                Height = ringSize,
-                MinWidth = ringSize,
-                MinHeight = ringSize,
-                MaxWidth = ringSize,
-                MaxHeight = ringSize,
-                Showcase = true,
-                ClipToBounds = true,
-                AccentBrushOverride = TesseraStylePalette.Radial.AccentBrush,
-                PercentBrushOverride = TesseraStylePalette.Radial.BrightBrush
-            };
+            const double pad = 14;
+            const double size = TesseraStackedPlacementSpec.RadialPanelHeightDip - (pad * 2);
+            TesseraRingVolume ring = new(size) { Value = vm.PrimaryValue };
             ring.ValueChanged += (_, v) => vm.ApplyPrimary(v);
+            if (vm.ShowMediaStrip)
+            {
+                TesseraMediaPanel.ApplyArtToBorder(ring.Cover, vm.ThumbnailPng);
+            }
+
             TesseraLiveAmbient.RegisterRing(ring);
-            Border ringHost = new()
+            return new Border
             {
-                Width = ringSize,
-                Height = ringSize,
-                ClipToBounds = true,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Child = ring
+                Width = TesseraStackedPlacementSpec.RadialVolumeWidthDip,
+                Height = TesseraStackedPlacementSpec.RadialPanelHeightDip,
+                Padding = new Thickness(pad),
+                Child = TesseraRevealHost.WrapRadialRingSweep(vm, ring, ring),
             };
-            TesseraRevealHost ringReveal = TesseraRevealHost.WrapRadialRingSweep(vm, ringHost, ring);
-
-            StackPanel left = new()
-            {
-                Spacing = 8,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children =
-                {
-                    TesseraChrome.Label("Audio level", 13, FontWeight.Bold),
-                    TesseraChrome.Label("Speakers", 10, muted: true),
-                    ringReveal
-                }
-            };
-            BindWheel(ringHost, vm);
-            return left;
-        }
-
-        private static Control RadialVolumeWrap(Control inner)
-        {
-            return TesseraChrome.Glass(inner, TesseraStackedPlacementSpec.RadialShellCornerRadiusDip, new Thickness(TesseraStyleMetrics.RadialPad, 14));
-        }
-
-        private static Control RadialMediaWrap(Control media)
-        {
-            media.HorizontalAlignment = HorizontalAlignment.Right;
-            media.VerticalAlignment = VerticalAlignment.Center;
-            return TesseraStackedBuildContext.IsActive ? media : TesseraChrome.Glass(media, TesseraStackedPlacementSpec.RadialShellCornerRadiusDip, new Thickness(12, 14));
         }
     }
 }

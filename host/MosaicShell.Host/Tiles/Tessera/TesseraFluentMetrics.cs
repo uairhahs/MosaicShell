@@ -13,22 +13,4 @@ namespace MosaicShell.Host.Tiles.Tessera
         public const double MaxShellWidth = TesseraFluentLayoutSpec.MaxShellWidthDip;
     }
 
-    /// <summary>Host Win11 metrics; values alias Core TesseraStackedPlacementSpec.</summary>
-    public static class TesseraWindows11Metrics
-    {
-        public const double Width = TesseraStackedPlacementSpec.Win11WidthDip;
-        public const double VolumeHeight = TesseraStackedPlacementSpec.Win11VolumeHeightDip;
-        public const double MediaHeight = TesseraStackedPlacementSpec.Win11MediaHeightDip;
-        public const double Pad = TesseraStackedPlacementSpec.Win11PadDip;
-        public const double CornerRadius = TesseraStackedPlacementSpec.Win11CornerRadiusDip;
-    }
-
-    /// <summary>Host Center metrics: round quiet card.</summary>
-    public static class TesseraSquareMetrics
-    {
-        public const double Size = 128;
-        public const double CornerRadius = TesseraStackedPlacementSpec.SquareCornerRadiusDip;
-        public const double GlyphSize = 28;
-        public const double PercentSize = 20;
-    }
 }

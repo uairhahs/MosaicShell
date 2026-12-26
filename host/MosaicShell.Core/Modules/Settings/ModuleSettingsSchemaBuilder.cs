@@ -300,6 +300,13 @@ namespace MosaicShell.Core.Modules.Settings
             return this;
         }
 
+        /// <summary>Shows the last row added only while <paramref name="shown"/> says so.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> ShownWhen(Func<TSettings, bool> shown)
+        {
+            Current()[^1].ShownFor = s => shown((TSettings)s);
+            return this;
+        }
+
         /// <summary>Greys out the last row added while <paramref name="why"/> gives a reason.</summary>
         public ModuleSettingsSchemaBuilder<TSettings> UnusedWhen(Func<TSettings, string?> why)
         {

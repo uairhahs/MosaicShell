@@ -37,8 +37,7 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData("Square")]
-        [InlineData("Ninety")]
+        [InlineData("Base")]
         [InlineData("String")]
         [InlineData("CoreUI")]
         [InlineData("Picture")]
@@ -60,7 +59,7 @@ namespace MosaicShell.Core.Tests
         {
             ModuleSettingsStore.Save("Slate", new SlateSettings { IdleSeconds = 90, PauseGesture = "Ctrl+Alt+P", Picture = "/tmp/a.png" });
 
-            Page().Set("Style", "Ninety");
+            Page().Set("Style", "String");
 
             SlateSettings saved = Saved();
             _ = saved.IdleSeconds.Should().Be(90);
@@ -70,11 +69,11 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData("CustomPaper", "Picture")]
-        [InlineData("Center", "Square")]
-        [InlineData("JD", "Square")]
-        [InlineData("CustomVideo", "Square")]
-        [InlineData("CustomGroup", "Square")]
-        [InlineData("Ninety", "Ninety")]
+        [InlineData("Center", "Base")]
+        [InlineData("JD", "Base")]
+        [InlineData("CustomVideo", "Base")]
+        [InlineData("CustomGroup", "Base")]
+        [InlineData("Square", "Base")]
         public void A_file_from_before_the_full_screen_Slate_gets_its_styles_look(string saved, string style)
         {
             _ = Directory.CreateDirectory(Path.Combine(AppPaths.ConfigDirectory, "modules"));
@@ -90,11 +89,55 @@ namespace MosaicShell.Core.Tests
             _ = loaded.HideOnFullscreen.Should().BeFalse();
         }
 
+        private static void WriteFile(string json)
+        {
+            string path = ModuleSettingsStore.PathFor("Slate");
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, json);
+        }
+
+        [Fact]
+        public void Square_is_now_called_Base_and_keeps_its_choices()
+        {
+            WriteFile("""{ "Version": 1, "Style": "Square", "AccentColor": "#123456", "FirstLine": "Battery" }""");
+
+            SlateSettings loaded = Saved();
+
+            _ = (loaded.Style, loaded.AccentColor, loaded.FirstLine).Should().Be(("Base", "#123456", "Battery"));
+            _ = (loaded.ClockLayout, loaded.ClockWeight).Should().Be((SlateClockLayouts.Stacked, SlateClockWeights.Mixed));
+        }
+
+        [Theory]
+        [InlineData(1, "#123456")]
+        [InlineData(0, "#F23400")]
+        public void Ninety_becomes_Base_with_a_bold_time_on_one_line(int version, string accent)
+        {
+            WriteFile($$"""{ "Version": {{version}}, "Style": "Ninety", "AccentColor": "#123456" }""");
+
+            SlateSettings loaded = Saved();
+
+            _ = (loaded.Style, loaded.ClockLayout, loaded.ClockWeight, loaded.AccentColor)
+                .Should().Be(("Base", SlateClockLayouts.OneLine, SlateClockWeights.Bold, accent));
+        }
+
+        [Fact]
+        public void The_clock_settings_are_for_Base()
+        {
+            ModuleSettingsDocument page = Page();
+            foreach (string key in new[] { "ClockLayout", "ClockWeight", "ClockSize", "ClockPlace" })
+            {
+                page.Set("Style", "Base");
+                _ = page.WhyUnused(page.Schema.Row(key)).Should().BeNull();
+                page.Set("Style", "Picture");
+                _ = page.WhyUnused(page.Schema.Row(key)).Should().Be("Not used by Picture.");
+            }
+        }
+
         [Fact]
         public void The_time_is_not_offered_as_a_line_under_a_clock()
         {
             ModuleSettingsDocument page = Page();
-            page.Set("Style", "Square");
+            page.Set("Style", "Base");
             _ = page.WhyNot(page.Schema.Row("FirstLine")).Keys.Should().Equal(SlateLines.Time);
 
             page.Set("Style", "CoreUI");
@@ -104,8 +147,8 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Every_style_has_a_layout()
         {
-            _ = SlateLayoutCoverage.CoversCatalog().Should().BeTrue();
-            _ = StyleCatalog.IdsFor("Slate").Should().Equal("Square", "Ninety", "String", "CoreUI", "Picture");
+            _ = SlatePreset.All.Select(p => p.Style).Should().Equal(StyleCatalog.IdsFor("Slate"));
+            _ = StyleCatalog.IdsFor("Slate").Should().Equal("Base", "String", "CoreUI", "Picture");
         }
 
         [Theory]
@@ -251,7 +294,7 @@ namespace MosaicShell.Core.Tests
         public void The_picture_row_is_used_only_where_a_style_shows_one()
         {
             ModuleSettingsDocument page = Page();
-            page.Set("Style", "Square");
+            page.Set("Style", "Base");
             _ = page.WhyUnused(page.Schema.Row("Picture")).Should().NotBeNull();
 
             page.Set("Style", "Picture");

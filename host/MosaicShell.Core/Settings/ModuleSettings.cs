@@ -11,19 +11,27 @@ namespace MosaicShell.Core.Settings
     /// </summary>
     public sealed class ChronoSettings : IUpgradableSettings, IScaledWidgetSettings
     {
-        private const int CurrentVersion = 1;
+        private const int CurrentVersion = 2;
 
         public const int MinScale = 25;
         public const int MaxScale = 400;
         public const string DefaultColor = "#FFFFFF";
+        public const string DefaultFillColor = "#101010";
 
-        /// <summary>0 for a file from before styles had colours of their own.</summary>
+        /// <summary>0 for a file from before styles had colours of their own, 1 from before Arc, Graph and Measure were redrawn.</summary>
         public int Version { get; set; }
 
         public string Style { get; set; } = "Square";
         public string Background { get; set; } = WidgetBackgrounds.None;
         public string TextColor { get; set; } = DefaultColor;
         public string AccentColor { get; set; } = DefaultColor;
+
+        /// <summary>Uses the desktop's accent instead of <see cref="AccentColor"/>.</summary>
+        public bool UseSystemAccent { get; set; }
+
+        /// <summary>The empty part of Measure's pill.</summary>
+        public string FillColor { get; set; } = DefaultFillColor;
+
         public bool Shadow { get; set; } = true;
 
         /// <summary>False lays a style that <see cref="ChronoPreset.Turns"/> on its side.</summary>
@@ -36,20 +44,47 @@ namespace MosaicShell.Core.Settings
         public bool ShowSeconds { get; set; } = true;
         public bool ShowDate { get; set; } = true;
 
+        /// <summary>Puts Smart's date above the time instead of below it.</summary>
+        public bool DateAbove { get; set; }
+
+        /// <summary>One of <see cref="ChronoRings"/>, for Arc.</summary>
+        public string RingAround { get; set; } = ChronoRings.Clock;
+
+        /// <summary>One of <see cref="ChronoDigits"/>, for Graph.</summary>
+        public string Digits { get; set; } = ChronoDigits.None;
+
         /// <summary>False moves the moving parts once a second.</summary>
         public bool SmoothMotion { get; set; } = true;
 
         public bool Upgrade()
         {
-            ChronoPreset preset = ChronoPreset.For(Style);
-            // A style Chrono no longer has leaves its colours behind too.
-            bool old = Version < CurrentVersion || !preset.Id.Equals(Style, StringComparison.OrdinalIgnoreCase);
-            if (old)
+            bool old = Version < CurrentVersion;
+            if (Style == "16")
             {
-                preset.ApplyTo(this);
-                Version = CurrentVersion;
+                (Style, DateAbove, old) = ("Smart", true, true);
             }
 
+            ChronoPreset preset = ChronoPreset.For(Style);
+            // A style Chrono no longer has leaves its colours behind too.
+            if (Version < 1 || !preset.Id.Equals(Style, StringComparison.OrdinalIgnoreCase))
+            {
+                preset.ApplyTo(this);
+                old = true;
+            }
+            else if (Version == 1 && preset.Id == "Measure")
+            {
+                // The water took the digits' colour, and the second colour was the pill's.
+                (FillColor, AccentColor) = (AccentColor, TextColor);
+            }
+
+            if (Version < CurrentVersion)
+            {
+                // Before they were redrawn, Arc's ring was over the date and Graph had its digits on the hands.
+                RingAround = preset.Id == "Arc" ? ChronoRings.Date : RingAround;
+                Digits = preset.Id == "Graph" ? ChronoDigits.Inside : Digits;
+            }
+
+            Version = CurrentVersion;
             Style = preset.Id;
             Scale = Math.Clamp(Scale, MinScale, MaxScale);
             return old;
@@ -79,7 +114,7 @@ namespace MosaicShell.Core.Settings
     /// </summary>
     public sealed class PulseSettings : IUpgradableSettings, IScaledWidgetSettings
     {
-        private const int CurrentVersion = 1;
+        private const int CurrentVersion = 2;
 
         public const int MinBands = 8;
         public const int MaxBands = 240;
@@ -88,6 +123,7 @@ namespace MosaicShell.Core.Settings
         public const int MaxBarWidth = 60;
         public const int MaxGap = 30;
         public const int MaxRounding = 30;
+        public const int MaxCorner = 100;
         public const int MinRadius = 20;
         public const int MaxRadius = 300;
         public const int MinWaveWidth = 300;
@@ -99,7 +135,7 @@ namespace MosaicShell.Core.Settings
         public const string DefaultFirstColor = "#3FA9F5";
         public const string DefaultLastColor = "#B04CFF";
 
-        /// <summary>0 for a file from before styles filled in the other settings.</summary>
+        /// <summary>0 for a file from before styles filled in the other settings, 1 from before Smooth, Screen and Boxes were redrawn.</summary>
         public int Version { get; set; }
 
         public string Style { get; set; } = "Regular";
@@ -123,6 +159,16 @@ namespace MosaicShell.Core.Settings
         public int Gap { get; set; }
         public int Rounding { get; set; }
 
+        /// <summary>One of <see cref="PulseCorners"/>.</summary>
+        public string Corners { get; set; } = PulseCorners.Same;
+
+        /// <summary>How round each corner of the whole mosaic is, in percent; 100 for all four makes a circle or an oval.</summary>
+        public int CornerTopLeft { get; set; }
+
+        public int CornerTopRight { get; set; }
+        public int CornerBottomRight { get; set; }
+        public int CornerBottomLeft { get; set; }
+
         /// <summary>One of <see cref="PulseMirrors"/>.</summary>
         public string Mirror { get; set; } = PulseMirrors.None;
 
@@ -139,6 +185,18 @@ namespace MosaicShell.Core.Settings
         public int Smoothing { get; set; }
         public bool OnlyWhilePlaying { get; set; }
 
+        /// <summary>Gives all four corners the same roundness, unless they are set one by one.</summary>
+        public void RoundCornersAlike(int roundness)
+        {
+            if (Corners == PulseCorners.Same)
+            {
+                (CornerTopLeft, CornerTopRight, CornerBottomRight, CornerBottomLeft) = (roundness, roundness, roundness, roundness);
+            }
+        }
+
+        /// <summary>Whether the widget and its background are gone while there is no sound.</summary>
+        public bool HideInSilence { get; set; }
+
         /// <summary>
         /// Gives a file from before version 1 the whole look of its style, and keeps numbers edited by hand within
         /// what the settings page offers.
@@ -146,22 +204,51 @@ namespace MosaicShell.Core.Settings
         public bool Upgrade()
         {
             PulsePreset preset = PulsePreset.For(Style);
-            // The sizes of a style Pulse no longer has may not suit the one it gets instead.
-            bool old = Version < CurrentVersion || !preset.Id.Equals(Style, StringComparison.OrdinalIgnoreCase);
-            if (old)
+            PulsePreset? dropped = PulsePreset.Dropped.FirstOrDefault(p => p.Id.Equals(Style, StringComparison.OrdinalIgnoreCase));
+            bool known = dropped is not null || preset.Id.Equals(Style, StringComparison.OrdinalIgnoreCase);
+            bool old = Version < CurrentVersion || preset.Id != Style;
+            if (Version < 1 || !known)
             {
                 bool wasRound = VisualizerType.Equals(PulseShapes.Round, StringComparison.OrdinalIgnoreCase);
-                preset.ApplyTo(this);
+                (dropped ?? preset).ApplyTo(this);
                 VisualizerType = wasRound ? PulseShapes.Round : VisualizerType;
-                Version = CurrentVersion;
+            }
+            else if (Version == 1 && preset.Id is "Smooth" or "Screen" or "Boxes")
+            {
+                // Sizes chosen for the old drawing do not suit the new one.
+                preset.ApplyTo(this);
             }
 
-            VisualizerType = preset.CanBe(VisualizerType) ? VisualizerType : preset.Shape;
+            // Some styles are one shape and no other, and only they draw it.
+            if (preset.IsItsShape)
+            {
+                old |= VisualizerType != preset.Shape;
+                VisualizerType = preset.Shape;
+            }
+            else if (PulsePreset.All.FirstOrDefault(p => p.IsItsShape && p.Shape == VisualizerType) is { } drawn)
+            {
+                preset = drawn;
+                old = true;
+            }
+
+            // What a dropped style looked like is all in the other settings, which Regular draws the same.
+            Style = preset.Id;
+            Version = CurrentVersion;
             Bands = Math.Clamp(Bands, MinBands, MaxBands);
             Height = Math.Clamp(Height, 0, MaxHeight);
             BarWidth = Math.Clamp(BarWidth, MinBarWidth, MaxBarWidth);
             Gap = Math.Clamp(Gap, 0, MaxGap);
             Rounding = Math.Clamp(Rounding, 0, MaxRounding);
+            CornerTopLeft = Math.Clamp(CornerTopLeft, 0, MaxCorner);
+            CornerTopRight = Math.Clamp(CornerTopRight, 0, MaxCorner);
+            CornerBottomRight = Math.Clamp(CornerBottomRight, 0, MaxCorner);
+            CornerBottomLeft = Math.Clamp(CornerBottomLeft, 0, MaxCorner);
+            if (Corners != PulseCorners.Each)
+            {
+                bool alike = CornerTopRight == CornerTopLeft && CornerBottomRight == CornerTopLeft && CornerBottomLeft == CornerTopLeft;
+                Corners = alike ? PulseCorners.Same : PulseCorners.Each;
+            }
+
             Radius = Math.Clamp(Radius, MinRadius, MaxRadius);
             WaveWidth = Math.Clamp(WaveWidth, MinWaveWidth, MaxWaveWidth);
             Scale = Math.Clamp(Scale, MinScale, MaxScale);
@@ -179,9 +266,30 @@ namespace MosaicShell.Core.Settings
         bool Upgrade();
     }
 
-    public sealed class TesseraSettings
+    public sealed class TesseraSettings : IUpgradableSettings
     {
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 in a file from before Fluent and Meter had settings in place of near copies.</summary>
+        public int Version { get; set; }
+
         public string Style { get; set; } = "Fluent";
+
+        /// <summary>For Fluent: one of <see cref="TesseraVolumePlaces"/>.</summary>
+        public string VolumePlace { get; set; } = TesseraVolumePlaces.Beside;
+
+        /// <summary>For Fluent: the volume and the player are two cards with a gap.</summary>
+        public bool SplitPanels { get; set; }
+
+        /// <summary>For Fluent: the track's progress bar and times.</summary>
+        public bool ShowProgress { get; set; } = true;
+
+        /// <summary>For Fluent: one of <see cref="TesseraArtworkPlaces"/>.</summary>
+        public string ArtworkPlace { get; set; } = TesseraArtworkPlaces.Left;
+
+        /// <summary>For Meter: one of <see cref="TesseraBarShapes"/>.</summary>
+        public string BarShape { get; set; } = TesseraBarShapes.Pill;
+
         /// <summary>Nine-point anchor: TL/TC/TR/CL/CC/CR/BL/BC/BR.</summary>
         public string Position { get; set; } = "CR";
         public int MonitorIndex { get; set; } = 1;
@@ -244,6 +352,16 @@ namespace MosaicShell.Core.Settings
         }
         /// <summary>Custom flyout accent (#RRGGBB). Empty = Windows system accent.</summary>
         public string AccentColor { get; set; } = "";
+
+        /// <summary>Gives a file that names a dropped style the one that replaced it.</summary>
+        public bool Upgrade()
+        {
+            string saved = Style;
+            bool old = Version < CurrentVersion;
+            Version = CurrentVersion;
+            TesseraLook.Replace(this);
+            return old || Style != saved;
+        }
     }
 
     public sealed class MixdeckSettings
@@ -286,7 +404,6 @@ namespace MosaicShell.Core.Settings
 
     public sealed class SubstrateSettings
     {
-        public string Style { get; set; } = "DEFAULT";
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+Q";
         public bool ShowMute { get; set; } = true;
         public bool CloseOnEscape { get; set; } = true;
@@ -295,17 +412,25 @@ namespace MosaicShell.Core.Settings
     public sealed class SlateSettings : IUpgradableSettings
     {
         public const string DefaultTextColor = "#FFFFFF";
+        public const int MinClockSize = 30;
+        public const int MaxClockSize = 130;
         private const int CurrentVersion = 1;
 
         /// <summary>0 in a file from before Slate covered the screen, which named a style and no look.</summary>
         public int Version { get; set; }
 
-        public string Style { get; set; } = SlateStyles.Square;
+        public string Style { get; set; } = SlateStyles.Base;
 
         /// <summary>What each line of text says (<see cref="SlateLines"/>).</summary>
         public string FirstLine { get; set; } = SlateLines.Date;
         public string SecondLine { get; set; } = SlateLines.None;
         public bool TwentyFourHour { get; set; } = true;
+
+        /// <summary>How Base shows its clock: <see cref="SlateClockLayouts"/>, <see cref="SlateClockWeights"/>, a size in percent and <see cref="SlateClockPlaces"/>.</summary>
+        public string ClockLayout { get; set; } = SlateClockLayouts.Stacked;
+        public string ClockWeight { get; set; } = SlateClockWeights.Mixed;
+        public int ClockSize { get; set; } = 100;
+        public string ClockPlace { get; set; } = SlateClockPlaces.Centre;
 
         public string TextColor { get; set; } = DefaultTextColor;
         public string AccentColor { get; set; } = DefaultTextColor;
@@ -335,14 +460,23 @@ namespace MosaicShell.Core.Settings
         /// <summary>Gives a file from before version 1 the look of its style, and drops styles Slate does not have.</summary>
         public bool Upgrade()
         {
+            string saved = Style;
             bool old = Version < CurrentVersion;
             if (old)
             {
                 SlatePreset.For(Style == SlateStyles.LegacyPicture ? SlateStyles.Picture : Style).ApplyTo(this);
+                AccentColor = saved == SlateStyles.DroppedNinety ? "#F23400" : AccentColor;
                 Version = CurrentVersion;
             }
 
+            if (saved == SlateStyles.DroppedNinety)
+            {
+                (ClockLayout, ClockWeight) = (SlateClockLayouts.OneLine, SlateClockWeights.Bold);
+            }
+
             Style = SlatePreset.For(Style).Style;
+            old |= Style != saved;
+            ClockSize = Math.Clamp(ClockSize, MinClockSize, MaxClockSize);
             BackgroundStrength = Math.Clamp(BackgroundStrength, 0, 100);
             return old;
         }

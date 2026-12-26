@@ -16,15 +16,14 @@ namespace MosaicShell.Core.Modules.Pulse
         public required string Id { get; init; }
         public string Shape { get; init; } = PulseShapes.Bar;
 
-        /// <summary>
-        /// False for a style whose bars light up in place: a wave drawn from it would be a flat line.
-        /// </summary>
-        public bool GrowsWithSound { get; init; } = true;
-
         public string Palette { get; init; } = PulsePalettes.White;
         public bool Fade { get; init; }
         public int Bands { get; init; } = 50;
         public int Height { get; init; } = 400;
+
+        /// <summary>For the shapes with a width of their own; null keeps the one the user has.</summary>
+        public int? Width { get; init; }
+
         public int BarWidth { get; init; } = 10;
         public int Gap { get; init; } = 5;
         public int Rounding { get; init; }
@@ -39,51 +38,43 @@ namespace MosaicShell.Core.Modules.Pulse
         /// <summary>The length of a bar at level 0.</summary>
         public double Shortest { get; init; } = 1;
 
-        /// <summary>How far the bars are turned, in degrees clockwise.</summary>
-        public double Tilt { get; init; }
-
-        /// <summary>Where a circle starts, in degrees clockwise from the left, and how much of it is drawn.</summary>
-        public double StartAngle { get; init; }
-
-        public double Sweep { get; init; } = 360;
-
         public bool RoundCaps { get; init; }
+
+        /// <summary>
+        /// Whether the style is one shape and no other. The rest are drawn as bars or as a circle, whichever is chosen.
+        /// </summary>
+        public bool IsItsShape => Shape is not (PulseShapes.Bar or PulseShapes.Round);
 
         public static IReadOnlyList<PulsePreset> All { get; } =
         [
             new() { Id = "Regular" },
-            new() { Id = "Subtle", Fade = true, Height = 600, BarWidth = 20, Rounding = 5 },
-            new() { Id = "Layered", Palette = PulsePalettes.Ember, BarWidth = 30, Rounding = 5 },
             new()
             {
                 Id = "Gradient", Palette = PulsePalettes.Ice, Bands = 30, Height = 300, Rounding = 4,
                 Mirror = PulseMirrors.Reflection, Lift = 40, Shortest = 10,
             },
-            new()
-            {
-                Id = "Boxes", Palette = PulsePalettes.Accent, Fade = true, Bands = 15, Height = 0, BarWidth = 20, Gap = 0,
-                Rounding = 2, Mirror = PulseMirrors.Both, Lift = 20, Shortest = 20, Tilt = 45, GrowsWithSound = false,
-            },
             new() { Id = "Circ", Shape = PulseShapes.Round, Fade = true, Bands = 60, Height = 100, Radius = 250, Shortest = 10, RoundCaps = true },
-            new() { Id = "Chroma", Shape = PulseShapes.Round, Palette = PulsePalettes.Rainbow, Bands = 60, Height = 100, BarWidth = 5, Radius = 60 },
+            new() { Id = "Smooth", Shape = PulseShapes.Orb, Palette = PulsePalettes.Aurora, Bands = 24, Height = 110, Radius = 150, FallMs = 250, Smoothing = 5 },
+            new() { Id = "Screen", Shape = PulseShapes.Wave, Palette = PulsePalettes.Aurora, Bands = 14, Height = 300, Width = 1200, FallMs = 250, Shortest = 4 },
             new()
             {
-                Id = "Smooth", Shape = PulseShapes.Round, Palette = PulsePalettes.Flame, Fade = true, Bands = 240, Height = 200, Radius = 60,
-                FallMs = 50, Smoothing = 10, Lift = 50, Shortest = 2, StartAngle = 315, Sweep = 270, RoundCaps = true,
+                Id = "Boxes", Shape = PulseShapes.Mosaic, Palette = PulsePalettes.Neon, Bands = 18, Height = 420, Width = 420, Gap = 3, Rounding = 5,
+                FallMs = 250,
             },
-            new() { Id = "Screen", Shape = PulseShapes.Wave, Palette = PulsePalettes.Red, Bands = 20, Height = 300, Shortest = 4 },
+        ];
+
+        /// <summary>The looks that are now settings of Regular, for files that still name them.</summary>
+        internal static IReadOnlyList<PulsePreset> Dropped { get; } =
+        [
+            new() { Id = "Subtle", Fade = true, Height = 600, BarWidth = 20, Rounding = 5 },
+            new() { Id = "Layered", Palette = PulsePalettes.Ember, BarWidth = 30, Rounding = 5 },
+            new() { Id = "Chroma", Shape = PulseShapes.Round, Palette = PulsePalettes.Rainbow, Bands = 60, Height = 100, BarWidth = 5, Radius = 60 },
         ];
 
         /// <summary>The style with that id, or Regular for one Pulse does not have.</summary>
         public static PulsePreset For(string? styleId)
         {
             return All.FirstOrDefault(p => p.Id.Equals(styleId, StringComparison.OrdinalIgnoreCase)) ?? All[0];
-        }
-
-        /// <summary>Whether the style can be drawn as <paramref name="shape"/>.</summary>
-        public bool CanBe(string shape)
-        {
-            return GrowsWithSound || shape != PulseShapes.Wave;
         }
 
         /// <summary>Makes <paramref name="settings"/> look like this style. What is about sound level or behaviour stays.</summary>
@@ -95,6 +86,7 @@ namespace MosaicShell.Core.Modules.Pulse
             settings.FadeWithLoudness = Fade;
             settings.Bands = Bands;
             settings.Height = Height;
+            settings.WaveWidth = Width ?? settings.WaveWidth;
             settings.BarWidth = BarWidth;
             settings.Gap = Gap;
             settings.Rounding = Rounding;
@@ -111,6 +103,19 @@ namespace MosaicShell.Core.Modules.Pulse
         public const string Bar = "Bar";
         public const string Round = "Round";
         public const string Wave = "Wave";
+
+        /// <summary>A soft round shape that swells with the sound.</summary>
+        public const string Orb = "Orb";
+
+        /// <summary>Packed boxes that push each other aside (<see cref="PulseMosaic"/>).</summary>
+        public const string Mosaic = "Mosaic";
+    }
+
+    /// <summary>How the outer corners of a mosaic are set, as saved in <see cref="PulseSettings.Corners"/>.</summary>
+    public static class PulseCorners
+    {
+        public const string Same = "Same";
+        public const string Each = "Each";
     }
 
     /// <summary>How the bars are repeated, as saved in <see cref="PulseSettings.Mirror"/>.</summary>
@@ -133,6 +138,8 @@ namespace MosaicShell.Core.Modules.Pulse
         public const string Flame = "Flame";
         public const string Red = "Red";
         public const string Rainbow = "Rainbow";
+        public const string Aurora = "Aurora";
+        public const string Neon = "Neon";
 
         /// <summary>From <see cref="PulseSettings.FirstColor"/> to <see cref="PulseSettings.LastColor"/>.</summary>
         public const string Custom = "Custom";
@@ -144,6 +151,8 @@ namespace MosaicShell.Core.Modules.Pulse
             [Ember] = [(253, 126, 74), (83, 0, 49)],
             [Flame] = [(244, 38, 77), (247, 158, 20), (244, 38, 77)],
             [Red] = [(255, 18, 22)],
+            [Aurora] = [(45, 212, 191), (59, 130, 246), (168, 85, 247)],
+            [Neon] = [(22, 150, 156), (74, 60, 150), (232, 78, 144), (247, 148, 88), (244, 226, 196), (34, 170, 176)],
             [Rainbow] = [(255, 0, 0), (255, 106, 0), (255, 221, 0), (60, 255, 0), (0, 132, 255), (195, 0, 255), (255, 0, 0)],
         };
 

@@ -245,6 +245,7 @@ namespace MosaicShell.Host.Tiles
         private TileEdge _edge;
         private TileEdge _dragged;
         private bool _isSavingSize;
+        private bool _isGone;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi, ITransparencyEffects transparency)
@@ -277,6 +278,11 @@ namespace MosaicShell.Host.Tiles
                 ModuleSettingsStore.Saved -= OnSettingsSaved;
                 NativeTranslucencyPlatform.Changed -= OnBlurFound;
             };
+            if (surface is IFramelessTile drawing)
+            {
+                drawing.PresenceChanged += (_, _) => FollowPresence(drawing.Presence);
+            }
+
             ScalingChanged += (_, _) => ShapeBlur();
             // A drawing may be a slim one; the rest need room for their controls.
             MinWidth = FitsItsContent ? 48 : 160;
@@ -344,7 +350,9 @@ namespace MosaicShell.Host.Tiles
             NativeTranslucencyBackend backend = Win32HostCompositionPolicy.NativeTranslucencyRenderingAvailable
                 ? NativeTranslucencyPlatform.Backend
                 : NativeTranslucencyBackend.None;
-            Backdrop = WidgetBackgroundPolicy.Resolve(WidgetBackgroundPolicy.ChoiceFor(ModuleId), backend, _transparency.Enabled);
+            Backdrop = _isGone
+                ? WidgetBackdrop.None
+                : WidgetBackgroundPolicy.Resolve(WidgetBackgroundPolicy.ChoiceFor(ModuleId), backend, _transparency.Enabled);
             bool frosted = Backdrop is WidgetBackdrop.Frost or WidgetBackdrop.FrostOverBlur;
 
             _backdropLayers.Children.Clear();
@@ -376,6 +384,17 @@ namespace MosaicShell.Host.Tiles
                 ? [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Transparent]
                 : [WindowTransparencyLevel.Transparent];
             ShapeBlur();
+        }
+
+        /// <summary>The background fades with the drawing. The system's blur cannot fade, so it goes at the end.</summary>
+        private void FollowPresence(double presence)
+        {
+            _backdropLayers.Opacity = presence;
+            if (_isGone != presence <= 0)
+            {
+                _isGone = presence <= 0;
+                ApplyBackdrop();
+            }
         }
 
         private bool HasBlur => Backdrop is WidgetBackdrop.FrostOverBlur or WidgetBackdrop.PlainOverBlur;
@@ -541,7 +560,7 @@ namespace MosaicShell.Host.Tiles
         {
             ContextMenu menu = new();
 
-            MenuItem configure = new() { Header = "Configure in Host" };
+            MenuItem configure = new() { Header = "Configure in Hub" };
             configure.Click += (_, _) => _hostUi.OpenModuleConfig(ModuleId);
             _ = menu.Items.Add(configure);
 

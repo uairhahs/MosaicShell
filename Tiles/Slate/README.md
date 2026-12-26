@@ -12,14 +12,13 @@ Slate covers every screen with a clock when you step away. Any key, click or poi
 
 | Style   | Look                                                                       |
 | ------- | -------------------------------------------------------------------------- |
-| Square  | A huge hour above the minutes                                              |
-| Ninety  | A glowing slanted time over two panels that slide in                       |
+| Base    | A huge time: stacked or on one line, light or bold, any size, five places  |
 | String  | The time in words, over four strips that drop in, with an optional picture |
 | CoreUI  | A turning logo, MosaicShell's or your own picture, over two lines of text  |
 | Picture | Your picture across every screen, with two lines of text                   |
 
 Choosing a style fills in its colours, background strength and text lines; each can then be changed. A saved style
-that no longer exists becomes Square, and the old CustomPaper becomes Picture.
+that no longer exists becomes Base, and the old CustomPaper becomes Picture.
 
 ## Install / turn on
 

@@ -8,6 +8,9 @@ namespace MosaicShell.Core.Styles
     /// </summary>
     public static class StyleIds
     {
+        /// <summary>The main design of a tile, and the only one of a tile without a choice.</summary>
+        public const string Base = "Base";
+
         public const string MaterialYou = "MaterialYou";
         public const string Fluent = "Fluent";
         public const string Windows11 = "Windows11";
@@ -19,6 +22,16 @@ namespace MosaicShell.Core.Styles
         public const string Compact = "Compact";
         public const string PlainText = "PlainText";
         public const string Radial = "Radial";
+
+        /// <summary>Arrangements of Tessera's Fluent and Meter, made from their settings; never offered as styles.</summary>
+        public const string FluentSplit = "FluentSplit";
+        public const string FluentTop = "FluentTop";
+        public const string FluentTopShort = "FluentTopShort";
+        public const string FluentTopSplit = "FluentTopSplit";
+        public const string FluentTopSplitShort = "FluentTopSplitShort";
+        public const string MeterWide = "MeterWide";
+        public const string MeterSquare = "MeterSquare";
+        public const string MeterCircle = "MeterCircle";
 
         private static readonly Dictionary<string, string> LegacyToCanonical =
             new(StringComparer.OrdinalIgnoreCase)
@@ -42,6 +55,14 @@ namespace MosaicShell.Core.Styles
                 [Compact] = Compact,
                 [PlainText] = PlainText,
                 [Radial] = Radial,
+                [FluentSplit] = FluentSplit,
+                [FluentTop] = FluentTop,
+                [FluentTopShort] = FluentTopShort,
+                [FluentTopSplit] = FluentTopSplit,
+                [FluentTopSplitShort] = FluentTopSplitShort,
+                [MeterWide] = MeterWide,
+                [MeterSquare] = MeterSquare,
+                [MeterCircle] = MeterCircle,
             };
 
         private static readonly Dictionary<string, string> DisplayNames =

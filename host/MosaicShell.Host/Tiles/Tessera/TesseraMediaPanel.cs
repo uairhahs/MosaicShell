@@ -12,263 +12,88 @@ namespace MosaicShell.Host.Tiles.Tessera
 {
     public enum TesseraMediaMode
     {
-        FluentSide,
-        Windows11Below,
-        ModernCard,
-        SimpleRow,
+        Fluent,
         GnomePill,
         MeterCard,
-        CoreUiBlock,
+        CoreUiTiles,
         RadialSide
     }
 
     public static class TesseraMediaPanel
     {
-        public static Control Create(TesseraFlyoutViewModel vm, TesseraMediaMode mode, double coreUiHeight = 72)
+        public static Control Create(TesseraFlyoutViewModel vm, TesseraMediaMode mode)
         {
             return mode switch
             {
-                TesseraMediaMode.Windows11Below => Windows11(vm),
-                TesseraMediaMode.ModernCard => ModernCard(vm),
-                TesseraMediaMode.SimpleRow => SimpleRow(vm),
                 TesseraMediaMode.GnomePill => GnomePill(vm),
                 TesseraMediaMode.MeterCard => MeterCard(vm),
-                TesseraMediaMode.CoreUiBlock => CoreUiBlock(vm, coreUiHeight),
+                TesseraMediaMode.CoreUiTiles => CoreUiTiles(vm),
                 TesseraMediaMode.RadialSide => RadialSide(vm),
                 _ => Fluent(vm),
             };
         }
 
-        private static Control Fluent(TesseraFlyoutViewModel vm)
+        /// <summary>
+        /// Fluent's player in every arrangement: cover and names, then the progress when it is on, then the buttons. The
+        /// size comes from the arrangement, the cover's side and the progress from the settings.
+        /// </summary>
+        private static Border Fluent(TesseraFlyoutViewModel vm)
         {
-            const double mediaW = TesseraFluentMetrics.MediaWidth;
-            const double h = TesseraFluentMetrics.Height;
-            Border art = AlbumArt(vm, 56);
-            art.Margin = new Thickness(14, 14, 0, 0);
-            TextBlock title = Text(vm.MediaTitle, 15, FontWeight.SemiBold, 240);
-            TextBlock artist = Text(vm.MediaArtist, 11, FontWeight.Normal, 240, muted: true);
-            StackPanel titles = new()
-            {
-                Margin = new Thickness(10, 14, 14, 0),
-                Spacing = 2,
-                Children = { TesseraMarqueeText.Wrap(title, 240, vm.AutoDismissMs), artist }
-            };
-            MaterialIcon playIcon = PlayIcon(vm, 16);
-            (StackPanel? transport, MaterialIcon? likeIcon, MaterialIcon? dislikeIcon) = TransportRow(vm, playIcon, shuffleRepeat: true, spacing: 12, btnSize: 28);
-            transport.Margin = new Thickness(0, 6, 0, 0);
-            (StackPanel? scrubCol, TesseraTrack? scrub, TextBlock? pos, TextBlock? dur) = ScrubberStacked(vm, mediaW - 80);
-            scrubCol.Margin = new Thickness(28, 4, 28, 10);
-            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
+            TesseraFlyoutStyleProfile profile = TesseraFlyoutTweenTargetCatalog.ResolveProfile(vm.StyleId);
+            bool above = profile.RevealKind is TesseraFlyoutRevealKind.FluentTop or TesseraFlyoutRevealKind.FluentTopSplit;
+            const double pad = 16;
+            const double gap = 12;
+            double artSize = above ? 72 : 60;
+            double inner = profile.MediaWidthDip - (pad * 2);
+            double textWidth = inner - artSize - gap;
+            bool artRight = vm.Settings.ArtworkPlace == TesseraArtworkPlaces.Right;
 
-            return new Border
-            {
-                Name = "TesseraMediaRoot",
-                Width = mediaW,
-                Height = h,
-                Background = Brushes.Transparent,
-                Child = new StackPanel
-                {
-                    Children =
-                    {
-                        new StackPanel { Orientation = Orientation.Horizontal, Children = { art, titles } },
-                        transport,
-                        scrubCol
-                    }
-                }
-            };
-        }
-
-        private static Control Windows11(TesseraFlyoutViewModel vm)
-        {
-            const double w = TesseraWindows11Metrics.Width;
-            const double pad = TesseraWindows11Metrics.Pad;
-            Border art = AlbumArt(vm, 80);
-            art.HorizontalAlignment = HorizontalAlignment.Right;
-            art.VerticalAlignment = VerticalAlignment.Top;
-            StackPanel header = new()
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 6,
-                Children =
-                {
-                    new MaterialIcon
-                    {
-                        Kind = MaterialIconKind.MusicNote,
-                        Width = 12,
-                        Height = 12,
-                        Foreground = TesseraPalette.FontBrush,
-                        VerticalAlignment = VerticalAlignment.Center
-                    },
-                    TesseraChrome.Label("Media playing", 10, muted: true)
-                }
-            };
-            double titleWidth = w - 80 - (pad * 3);
-            TextBlock title = Text(vm.MediaTitle, 12, FontWeight.SemiBold, titleWidth);
-            TextBlock artist = Text(vm.MediaArtist, 11, FontWeight.Normal, titleWidth, muted: true);
-            // Same box as the title's marquee viewport, anchored at the same left edge, so artist
-            // lines up flush with title instead of stretching to whatever the column's widest
-            // sibling (e.g. the header row) happens to need.
-            artist.HorizontalAlignment = HorizontalAlignment.Left;
-            StackPanel textCol = new() { Spacing = 4, Margin = new Thickness(0, 4, 0, 0), Children = { header, TesseraMarqueeText.Wrap(title, titleWidth, vm.AutoDismissMs), artist } };
-            Grid top = new()
-            {
-                ColumnDefinitions = [with("*,80")],
-                Margin = new Thickness(pad, 8, pad, 0)
-            };
-            Grid.SetColumn(textCol, 0);
-            Grid.SetColumn(art, 1);
-            top.Children.Add(textCol);
-            top.Children.Add(art);
-
-            MaterialIcon playIcon = PlayIcon(vm, 16);
-            MaterialIcon likeIcon = CreateLikeIcon(14);
-            MaterialIcon? dislikeIcon = null;
-            MaterialIcon shuffleIcon = new()
-            {
-                Kind = MaterialIconKind.Shuffle,
-                Width = 14,
-                Height = 14,
-                Foreground = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255))
-            };
-            (StackPanel? scrubCol, TesseraTrack? scrub, TextBlock? pos, TextBlock? dur) = ScrubberStacked(vm, w - (pad * 2));
-            scrub.AccentBrushOverride = TesseraStylePalette.Windows11.AccentBrush;
-            scrubCol.Margin = new Thickness(pad, 6, pad, 0);
-            List<Control> transportKids = [];
-            dislikeIcon = AppendRatingButtons(vm, transportKids, likeIcon, 28);
-            transportKids.Add(GlyphBtn(MaterialIconKind.SkipPrevious, () => _ = vm.PreviousAsync(), size: 28));
-            transportKids.Add(GlyphBtn(playIcon, () => _ = vm.PlayPauseAsync(playIcon), size: 28, playStyle: true));
-            transportKids.Add(GlyphBtn(MaterialIconKind.SkipNext, () => _ = vm.NextAsync(), size: 28));
-            transportKids.Add(GlyphBtn(shuffleIcon, () => _ = vm.ToggleShuffleAsync(shuffleIcon), size: 28));
-            StackPanel transport = new()
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Spacing = 16,
-                Margin = new Thickness(0, 8, 0, 10),
-                Children = { }
-            };
-            foreach (Control kid in transportKids)
-            {
-                transport.Children.Add(kid);
-            }
-
-            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
-            return new Border
-            {
-                Name = "TesseraMediaRoot",
-                Width = w,
-                Height = TesseraWindows11Metrics.MediaHeight,
-                Background = Brushes.Transparent,
-                Child = new StackPanel { Children = { top, scrubCol, transport } }
-            };
-        }
-
-        private static Control ModernCard(TesseraFlyoutViewModel vm)
-        {
-            // Modern.inc: dark MediaC shell + square cover top-right (80×80), not full-card art wash.
-            const double artSize = 80;
             Border art = AlbumArt(vm, artSize);
-            art.HorizontalAlignment = HorizontalAlignment.Right;
-            art.VerticalAlignment = VerticalAlignment.Top;
-            TextBlock header = TesseraChrome.Label("Media playing", 10, muted: true);
-            header.Margin = new Thickness(0, 0, 0, 4);
-            TextBlock title = Text(vm.MediaTitle, 15, FontWeight.Bold, 220);
-            TextBlock artist = Text(vm.MediaArtist, 11, FontWeight.Normal, 220, muted: true);
-            MaterialIcon playIcon = PlayIcon(vm, 16);
-            MaterialIcon likeIcon = CreateLikeIcon(14);
-            MaterialIcon? dislikeIcon = null;
-            MaterialIcon shuffleIcon = new()
+            art.CornerRadius = new CornerRadius(8);
+            TextBlock title = Text(vm.MediaTitle, 15, FontWeight.SemiBold, textWidth);
+            TextBlock artist = Text(vm.MediaArtist, 12, FontWeight.Normal, textWidth, muted: true);
+            artist.HorizontalAlignment = HorizontalAlignment.Left;
+            StackPanel names = new()
             {
-                Kind = MaterialIconKind.Shuffle,
-                Width = 14,
-                Height = 14,
-                Foreground = new SolidColorBrush(Color.FromArgb(180, 255, 255, 255))
+                Width = textWidth,
+                Spacing = 3,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { TesseraMarqueeText.Wrap(title, textWidth, vm.AutoDismissMs), artist },
             };
-            List<Control> transportKids = [];
-            dislikeIcon = AppendRatingButtons(vm, transportKids, likeIcon, 28);
-            transportKids.Add(GlyphBtn(MaterialIconKind.SkipPrevious, () => _ = vm.PreviousAsync(), size: 28));
-            transportKids.Add(GlyphBtn(playIcon, () => _ = vm.PlayPauseAsync(playIcon), size: 28, playStyle: true));
-            transportKids.Add(GlyphBtn(MaterialIconKind.SkipNext, () => _ = vm.NextAsync(), size: 28));
-            transportKids.Add(GlyphBtn(shuffleIcon, () => _ = vm.ToggleShuffleAsync(shuffleIcon), size: 28));
-            StackPanel transport = new()
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Spacing = 12,
-                Margin = new Thickness(0, 6, 0, 0),
-                Children = { }
-            };
-            foreach (Control kid in transportKids)
-            {
-                transport.Children.Add(kid);
-            }
+            StackPanel top = new() { Orientation = Orientation.Horizontal, Spacing = gap };
+            top.Children.AddRange(artRight ? [names, art] : [art, names]);
 
-            (StackPanel? scrub, TesseraTrack? track, TextBlock? pos, TextBlock? dur) = ScrubberStacked(vm, 260);
-            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, track, pos, dur, playIcon, likeIcon, dislikeIcon);
-            Grid top = new() { ColumnDefinitions = [with("*,Auto")] };
-            StackPanel left = new()
-            {
-                Margin = new Thickness(0, 0, 8, 0),
-                Children = { header, TesseraMarqueeText.Wrap(title, 220, vm.AutoDismissMs), artist }
-            };
-            Grid.SetColumn(left, 0);
-            Grid.SetColumn(art, 1);
-            top.Children.Add(left);
-            top.Children.Add(art);
-            StackPanel body = new() { Spacing = 4, Children = { top, scrub, transport } };
-
-            return TesseraStackedBuildContext.IsActive && TesseraGlass.UseNativeTranslucencyChrome
-                ? TesseraGlassFinish.Over(
-                    new Border
-                    {
-                        Width = TesseraStackedPlacementSpec.ModernFlyoutsMediaWidthDip,
-                        Height = TesseraStackedPlacementSpec.ModernFlyoutsMediaHeightDip,
-                        CornerRadius = new CornerRadius(12),
-                        Background = Brushes.Transparent,
-                        Padding = new Thickness(12),
-                        ClipToBounds = true,
-                        Child = body
-                    },
-                    12)
-                : TesseraChrome.Glass(body, 12, new Thickness(12), w: 320, h: 190);
-        }
-
-        private static Control SimpleRow(TesseraFlyoutViewModel vm)
-        {
-            bool stackedNativeTranslucency = TesseraStackedBuildContext.IsActive && TesseraGlass.UseNativeTranslucencyChrome;
-            Border art = AlbumArt(vm, 64);
-            TextBlock title = Text(vm.MediaTitle, 15, FontWeight.SemiBold, 200);
-            TextBlock artist = Text(vm.MediaArtist, 12, FontWeight.Normal, 200, muted: true);
-            TextBlock time = Text($"{TesseraChrome.FormatTime(vm.MediaPositionSeconds)} / {TesseraChrome.FormatTime(vm.MediaDurationSeconds)}", 11, FontWeight.Normal, 160, muted: true);
-            time.Name = "TesseraMediaPos";
-            Control heart = GlyphBtn(MaterialIconKind.Heart, () => { });
-            heart.HorizontalAlignment = HorizontalAlignment.Left;
-            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, null, time, null, null);
             StackPanel body = new()
             {
-                Orientation = Orientation.Horizontal,
-                Spacing = 12,
-                Children =
-                {
-                    art,
-                    new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center, Children = { TesseraMarqueeText.Wrap(title, 200, vm.AutoDismissMs), artist, time, heart } }
-                }
+                Width = inner,
+                Spacing = 8,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Children = { top },
             };
+            TesseraTrack? scrub = null;
+            TextBlock? pos = null;
+            TextBlock? dur = null;
+            if (vm.ShowsProgress)
+            {
+                (StackPanel col, scrub, pos, dur) = ScrubberStacked(vm, inner);
+                body.Children.Add(col);
+            }
 
-            return stackedNativeTranslucency
-                ? TesseraGlassFinish.Over(
-                    new Border
-                    {
-                        Width = TesseraStackedPlacementSpec.CompactMediaWidthDip,
-                        Height = TesseraStackedPlacementSpec.CompactMediaHeightDip,
-                        CornerRadius = new CornerRadius(14),
-                        Background = Brushes.Transparent,
-                        Padding = new Thickness(12),
-                        ClipToBounds = true,
-                        Child = body
-                    },
-                    14)
-                : TesseraChrome.Glass(body, 14, new Thickness(12), w: 320);
+            MaterialIcon playIcon = PlayIcon(vm, 20);
+            (StackPanel transport, MaterialIcon? likeIcon, MaterialIcon? dislikeIcon) =
+                TransportRow(vm, playIcon, shuffleRepeat: true, spacing: 12, btnSize: 28);
+            body.Children.Add(transport);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
+
+            return new Border
+            {
+                Name = "TesseraMediaRoot",
+                Width = profile.MediaWidthDip,
+                Height = profile.MediaHeightDip,
+                Background = Brushes.Transparent,
+                Child = body,
+            };
         }
 
         private static Control GnomePill(TesseraFlyoutViewModel vm)
@@ -408,158 +233,155 @@ namespace MosaicShell.Host.Tiles.Tessera
             return TesseraChrome.Glass(body, 16, new Thickness(14, 10));
         }
 
-        private static Control CoreUiBlock(TesseraFlyoutViewModel vm, double height = 150)
+        private static StackPanel CoreUiTiles(TesseraFlyoutViewModel vm)
         {
-            const double pad = TesseraStyleMetrics.CoreUiPad;
-            double artSize = height - (pad * 2);
-            Border art = AlbumArt(vm, artSize);
-            art.Name = "TesseraMediaArt";
-            TextBlock header = TesseraChrome.Mono("Media playing", 8, muted: true);
-            TextBlock title = Text(vm.MediaTitle, 12, FontWeight.Bold, 220);
-            title.FontFamily = new FontFamily("Poppins, Segoe UI");
-            TextBlock artist = Text(vm.MediaArtist, 11, FontWeight.Normal, 220, muted: true);
-            artist.FontFamily = new FontFamily("Poppins, Segoe UI");
-            TextBlock time = TesseraChrome.Mono($"{TesseraChrome.FormatTime(vm.MediaPositionSeconds)} / {TesseraChrome.FormatTime(vm.MediaDurationSeconds)}", 9, muted: true);
-            time.Name = "TesseraMediaPos";
+            const double height = TesseraCoreUiLayoutSpec.MediaHeightDip;
+            const double pad = 14;
+            double playerWidth = TesseraCoreUiLayoutSpec.InnerRowWidthDip - height - TesseraCoreUiLayoutSpec.GapDip;
+            double inner = playerWidth - (pad * 2);
 
-            StackPanel textCol = new()
-            {
-                Spacing = 4,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(8, 0, pad, 0),
-                Children = { header, TesseraMarqueeText.Wrap(title, 220, vm.AutoDismissMs), artist, time }
-            };
+            Border art = AlbumArt(vm, height);
+            art.CornerRadius = new CornerRadius(TesseraCoreUiLayoutSpec.TileCornerRadiusDip);
+            TextBlock title = Text(vm.MediaTitle, 16, FontWeight.SemiBold, inner);
+            TextBlock artist = Text(vm.MediaArtist, 12, FontWeight.Normal, inner, muted: true);
+            TesseraTrack scrub = Hairline(vm, inner);
 
-            Grid row = new()
+            MaterialIcon playIcon = PlayIcon(vm, 22);
+            playIcon.Foreground = TesseraPalette.OnAccentBrush;
+            playIcon.HorizontalAlignment = HorizontalAlignment.Center;
+            playIcon.VerticalAlignment = VerticalAlignment.Center;
+            Border play = new()
             {
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                ColumnDefinitions = [with($"{artSize},*")]
+                Width = 52,
+                Height = 36,
+                CornerRadius = new CornerRadius(18),
+                Child = playIcon,
             };
-            Grid.SetColumn(art, 0);
-            Grid.SetColumn(textCol, 1);
-            row.Children.Add(art);
-            row.Children.Add(textCol);
-
-            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, null, time, null, null);
-            return TesseraChrome.CoreUiTile(row, h: height, pad: new Thickness(pad));
-        }
-
-        private static Control RadialSide(TesseraFlyoutViewModel vm)
-        {
-            TextBlock title = Text(vm.MediaTitle, 13, FontWeight.SemiBold, 220);
-            title.Foreground = TesseraStylePalette.Radial.BrightBrush;
-            TextBlock artist = Text(vm.MediaArtist, 11, FontWeight.Normal, 220, muted: true);
-            artist.Foreground = TesseraStylePalette.Radial.AccentHiBrush;
-            artist.TextTrimming = TextTrimming.CharacterEllipsis;
-            // Same 220-wide box as the title's marquee viewport, anchored at the same left edge -
-            // Center here means centered relative to the title, not the wider outer column.
-            artist.HorizontalAlignment = HorizontalAlignment.Left;
-            artist.TextAlignment = TextAlignment.Center;
-            TextBlock pos = Text(TesseraChrome.FormatTime(vm.MediaPositionSeconds), 14, FontWeight.Bold, 48);
-            pos.Foreground = TesseraStylePalette.Radial.BrightBrush;
-            TextBlock dur = Text(TesseraChrome.FormatTime(vm.MediaDurationSeconds), 11, FontWeight.Normal, 44, muted: true);
-            dur.Foreground = TesseraStylePalette.Radial.AccentHiBrush;
-            TesseraTrack scrub = new()
-            {
-                IsVertical = false,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                Height = 16,
-                Value = vm.MediaProgress,
-                TrackThickness = 3,
-                ShowThumb = false,
-                AccentBrushOverride = TesseraStylePalette.Radial.AccentBrush,
-                TrackBackBrushOverride = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255))
-            };
-            scrub.ValueChanged += (_, v) =>
-            {
-                double d = vm.Services.Media.Current?.DurationSeconds ?? vm.MediaDurationSeconds;
-                if (d > 0)
-                {
-                    _ = vm.SeekAsync(v * d);
-                }
-            };
-            MaterialIcon playIcon = PlayIcon(vm, 16);
-            playIcon.Foreground = TesseraStylePalette.Radial.BrightBrush;
-            MaterialIcon likeIcon = CreateLikeIcon(14, TesseraStylePalette.Radial.BrightBrush);
-            MaterialIcon? dislikeIcon = null;
-            MaterialIcon shuffleIcon = new()
-            {
-                Kind = MaterialIconKind.Shuffle,
-                Width = 14,
-                Height = 14,
-                Foreground = TesseraStylePalette.Radial.AccentHiBrush
-            };
-            MaterialIcon repeatIcon = new()
-            {
-                Kind = MaterialIconKind.Repeat,
-                Width = 14,
-                Height = 14,
-                Foreground = TesseraStylePalette.Radial.AccentHiBrush
-            };
-            List<Control> topIconKids = [];
-            dislikeIcon = AppendRatingButtons(vm, topIconKids, likeIcon, 24, TesseraStylePalette.Radial.BrightBrush);
-            topIconKids.Add(GlyphBtn(repeatIcon, () => _ = vm.ToggleRepeatAsync(repeatIcon), size: 24));
-            topIconKids.Add(GlyphBtn(shuffleIcon, () => _ = vm.ToggleShuffleAsync(shuffleIcon), size: 24));
-            TesseraLiveAmbient.RegisterMedia(
-                vm,
-                new Border { Name = "TesseraMediaArt", Width = 1, Height = 1, IsVisible = false },
-                title, artist, scrub, pos, dur, playIcon, likeIcon, dislikeIcon);
-
-            StackPanel topIcons = new()
+            IBrush accent = TesseraPalette.AccentBrush;
+            TesseraChrome.WirePress(play, accent, new SolidColorBrush(TesseraPalette.LightenAccent(0.18)), () => _ = vm.PlayPauseAsync(playIcon));
+            MaterialIcon likeIcon = CreateLikeIcon(16);
+            List<Control> rating = [];
+            MaterialIcon? dislikeIcon = AppendRatingButtons(vm, rating, likeIcon, 32);
+            StackPanel buttons = new()
             {
                 Orientation = Orientation.Horizontal,
-                Spacing = 8,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                Margin = new Thickness(0, 0, 0, 2),
-                Children = { }
-            };
-            foreach (Control kid in topIconKids)
-            {
-                topIcons.Children.Add(kid);
-            }
-
-            Grid timeRow = new()
-            {
-                ColumnDefinitions = [with("Auto,*,Auto")],
-                Margin = new Thickness(0, 6, 0, 6)
-            };
-            Grid.SetColumn(pos, 0);
-            Grid.SetColumn(scrub, 1);
-            Grid.SetColumn(dur, 2);
-            scrub.Margin = new Thickness(8, 0);
-            scrub.VerticalAlignment = VerticalAlignment.Center;
-            pos.VerticalAlignment = VerticalAlignment.Center;
-            dur.VerticalAlignment = VerticalAlignment.Center;
-            timeRow.Children.Add(pos);
-            timeRow.Children.Add(scrub);
-            timeRow.Children.Add(dur);
-
-            Border transport = new()
-            {
-                CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush(Color.FromArgb(120, 0, 0, 0)),
-                Padding = new Thickness(8, 4),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                Child = new StackPanel
+                Spacing = 6,
+                Children =
                 {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 6,
-                    Children =
-                    {
-                        GlyphBtn(playIcon, () => _ = vm.PlayPauseAsync(playIcon), size: 26, playStyle: true),
-                        GlyphBtn(MaterialIconKind.SkipNext, () => _ = vm.NextAsync(), size: 26)
-                    }
-                }
+                    play,
+                    GlyphBtn(MaterialIconKind.SkipPrevious, () => _ = vm.PreviousAsync(), size: 32),
+                    GlyphBtn(MaterialIconKind.SkipNext, () => _ = vm.NextAsync(), size: 32),
+                },
             };
+            buttons.Children.AddRange(rating);
+            TesseraLiveAmbient.RegisterMedia(vm, art, title, artist, scrub, null, null, playIcon, likeIcon, dislikeIcon);
 
+            StackPanel names = new()
+            {
+                Spacing = 2,
+                VerticalAlignment = VerticalAlignment.Top,
+                Children = { TesseraMarqueeText.Wrap(title, inner, vm.AutoDismissMs), artist },
+            };
+            buttons.VerticalAlignment = VerticalAlignment.Bottom;
+            scrub.VerticalAlignment = VerticalAlignment.Center;
+            scrub.Margin = new Thickness(0, 8, 0, 0);
+            Border player = CoreUiTile(new Panel { Margin = new Thickness(pad), Children = { names, scrub, buttons } }, playerWidth, height);
             return new StackPanel
             {
+                Name = "TesseraMediaRoot",
+                Orientation = Orientation.Horizontal,
+                Spacing = TesseraCoreUiLayoutSpec.GapDip,
+                Children = { art, player },
+            };
+        }
+
+        internal static Border CoreUiTile(Control child, double width, double height)
+        {
+            return new Border
+            {
+                Width = width,
+                Height = height,
+                CornerRadius = new CornerRadius(TesseraCoreUiLayoutSpec.TileCornerRadiusDip),
+                ClipToBounds = true,
+                Background = TesseraStylePalette.CoreUi.TileBrush,
+                Child = child,
+            };
+        }
+
+        private static StackPanel RadialSide(TesseraFlyoutViewModel vm)
+        {
+            const double inner = TesseraStackedPlacementSpec.RadialMediaBodyWidthDip;
+            TextBlock title = Text(vm.MediaTitle, 17, FontWeight.SemiBold, inner);
+            TextBlock artist = Text(vm.MediaArtist, 13, FontWeight.Normal, inner, muted: true);
+            artist.HorizontalAlignment = HorizontalAlignment.Left;
+            TextBlock time = Text(
+                $"{TesseraChrome.FormatTime(vm.MediaPositionSeconds)} / {TesseraChrome.FormatTime(vm.MediaDurationSeconds)}",
+                11,
+                FontWeight.Normal,
+                inner,
+                muted: true);
+            time.Name = "TesseraMediaPos";
+            time.VerticalAlignment = VerticalAlignment.Center;
+            TesseraTrack scrub = Hairline(vm, inner);
+            MaterialIcon playIcon = PlayIcon(vm, 22);
+            StackPanel buttons = new()
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Spacing = 6,
+                Children =
+                {
+                    GlyphBtn(MaterialIconKind.SkipPrevious, () => _ = vm.PreviousAsync(), size: 32),
+                    GlyphBtn(playIcon, () => _ = vm.PlayPauseAsync(playIcon), size: 32, playStyle: true),
+                    GlyphBtn(MaterialIconKind.SkipNext, () => _ = vm.NextAsync(), size: 32),
+                },
+            };
+
+            // The cover sits inside the ring, which another panel may own, so only the words open the app.
+            Border cover = TesseraLiveAmbient.Current?.VolumeRing?.Cover ?? new Border { Width = 1, Height = 1 };
+            TesseraLiveAmbient.RegisterMedia(vm, cover, title, artist, scrub, time, null, playIcon);
+            return new StackPanel
+            {
+                Name = "TesseraMediaRoot",
+                Width = inner,
+                Margin = new Thickness(0, 0, TesseraStackedPlacementSpec.RadialMediaWidthDip - inner, 0),
                 Spacing = 4,
                 VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                MaxWidth = 300,
-                Children = { topIcons, timeRow, TesseraMarqueeText.Wrap(title, 220, vm.AutoDismissMs), artist, transport }
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Children =
+                {
+                    TesseraMarqueeText.Wrap(title, inner, vm.AutoDismissMs),
+                    artist,
+                    scrub,
+                    new Panel { Children = { time, buttons } },
+                },
             };
+        }
+
+        /// <summary>A thin progress line without a thumb; it still seeks on a press.</summary>
+        private static TesseraTrack Hairline(TesseraFlyoutViewModel vm, double width)
+        {
+            TesseraTrack track = new()
+            {
+                IsVertical = false,
+                Width = width,
+                Height = 18,
+                TrackPad = 0,
+                TrackThickness = 3,
+                ShowThumb = false,
+                Value = vm.MediaProgress,
+            };
+            track.ValueChanged += (_, v) => Seek(vm, v);
+            return track;
+        }
+
+        internal static void Seek(TesseraFlyoutViewModel vm, double progress)
+        {
+            double length = vm.Services.Media.Current?.DurationSeconds ?? vm.MediaDurationSeconds;
+            if (length > 0)
+            {
+                _ = vm.SeekAsync(progress * length);
+            }
         }
 
         private static (StackPanel Col, TesseraTrack Track, TextBlock Pos, TextBlock Dur) ScrubberStacked(
@@ -568,15 +390,9 @@ namespace MosaicShell.Host.Tiles.Tessera
             TextBlock pos = Text(TesseraChrome.FormatTime(vm.MediaPositionSeconds), 10, FontWeight.SemiBold, 40, muted: true);
             TextBlock dur = Text(TesseraChrome.FormatTime(vm.MediaDurationSeconds), 10, FontWeight.SemiBold, 40, muted: true);
             TesseraTrack track = new() { IsVertical = false, Width = width, Height = 22, Value = vm.MediaProgress, TrackThickness = 3 };
-            track.ValueChanged += (_, v) =>
-            {
-                double d = vm.Services.Media.Current?.DurationSeconds ?? vm.MediaDurationSeconds;
-                if (d > 0)
-                {
-                    _ = vm.SeekAsync(v * d);
-                }
-            };
-            Grid times = new() { Width = width, ColumnDefinitions = [with("*,*")] };
+            track.ValueChanged += (_, v) => Seek(vm, v);
+            // In line with the ends of the track, which keeps room for its thumb.
+            Grid times = new() { Width = width - 12, ColumnDefinitions = [with("*,*")] };
             pos.HorizontalAlignment = HorizontalAlignment.Left;
             dur.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(dur, 1);
@@ -639,25 +455,25 @@ namespace MosaicShell.Host.Tiles.Tessera
             return (sp, likeIcon, dislikeIcon);
         }
 
-        private static MaterialIcon CreateLikeIcon(double size, IBrush? foreground = null)
+        private static MaterialIcon CreateLikeIcon(double size)
         {
             return new()
             {
                 Kind = MaterialIconKind.HeartOutline,
                 Width = size,
                 Height = size,
-                Foreground = foreground ?? TesseraPalette.FontBrush
+                Foreground = TesseraPalette.FontBrush
             };
         }
 
-        private static MaterialIcon CreateDislikeIcon(double size, IBrush? foreground = null)
+        private static MaterialIcon CreateDislikeIcon(double size)
         {
             return new()
             {
                 Kind = MaterialIconKind.ThumbDownOutline,
                 Width = size,
                 Height = size,
-                Foreground = foreground ?? TesseraPalette.FontBrush
+                Foreground = TesseraPalette.FontBrush
             };
         }
 
@@ -665,8 +481,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             TesseraFlyoutViewModel vm,
             ICollection<Control> children,
             MaterialIcon likeIcon,
-            double btnSize,
-            IBrush? dislikeForeground = null)
+            double btnSize)
         {
             children.Add(GlyphBtn(likeIcon, () => _ = vm.ToggleLikeAsync(likeIcon), btnSize));
             if (!vm.SupportsMediaDislike)
@@ -674,7 +489,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 return null;
             }
 
-            MaterialIcon dislikeIcon = CreateDislikeIcon(likeIcon.Width, dislikeForeground ?? likeIcon.Foreground);
+            MaterialIcon dislikeIcon = CreateDislikeIcon(likeIcon.Width);
             children.Add(GlyphBtn(dislikeIcon, () => _ = vm.ToggleDislikeAsync(dislikeIcon), btnSize));
             return dislikeIcon;
         }

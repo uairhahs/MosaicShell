@@ -119,19 +119,21 @@ Runtime: `TesseraCapability` (thin) plus `Capabilities/Platform/*` (Core platfor
 
 ### Status (honest)
 
-| Area                    | Status                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Flyout kinds            | `vol`, `bright`, `media`, `locks`, `flight`                                                                             |
-| Media backend           | SMTC, plus the Grout extension for browser tabs and web apps (title, artist, cover, like); UI Automation like fallback  |
-| Layouts                 | All 11 catalog styles visually signed off (`tessera_layout_fidelity`); Radial and PlainText remain lighter Host layouts |
-| Placement               | Default centre right; 9-point `Position`; re-anchors after measure                                                      |
-| Settings                | Host Tessera panel: flyout scale %, soft frost / baked frost / focus dim                                                |
-| OSD suppression         | WinEvent Z-band hide + ShellHook + burst re-resolve; vendor OEM HUDs unsupported                                        |
-| Material You to Mixdeck | Opens the native Mixdeck overlay (MVP)                                                                                  |
+| Area                    | Status                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Flyout kinds            | `vol`, `bright`, `media`, `locks`, `flight`                                                                            |
+| Media backend           | SMTC, plus the Grout extension for browser tabs and web apps (title, artist, cover, like); UI Automation like fallback |
+| Layouts                 | Seven styles (`tessera_layout_fidelity`); Fluent and Meter arranged by settings (`TesseraLook.LayoutFor`)              |
+| Placement               | Default centre right; 9-point `Position`; re-anchors after measure                                                     |
+| Settings                | Host Tessera panel: flyout scale %, soft frost / baked frost / focus dim                                               |
+| OSD suppression         | WinEvent Z-band hide + ShellHook + burst re-resolve; vendor OEM HUDs unsupported                                       |
+| Material You to Mixdeck | Opens the native Mixdeck overlay (MVP)                                                                                 |
 
 ### Animation model
 
 Every style's per-style facts (which "Animated" meters it addresses, its reveal kind, its rest dimensions, whether it uses stacked HWNDs vs in-layout media, corner radii, and so on) are meant to flow from one place, `TesseraFlyoutTweenTargetCatalog.ResolveProfile`, with every consumer reading that profile rather than re-deriving the same answer locally. This is an actively enforced convention, not just a preference: duplicated per-style dispatch is exactly the failure mode that produces silent drift between what a style's layout does and what its animation policy assumes.
+
+A flyout request names a layout, not a style. Fluent and Meter have settings that rearrange them, and `TesseraLook.LayoutFor` turns a style and its settings into one layout id (for example `FluentTopSplit`), so sizes, motion and window regions follow the settings through the same profile. A saved style that such settings replaced is converted by `TesseraSettings.Upgrade`.
 
 Motion runs in two phases. Phase 1 is a window-level slide and fade driven by Avalonia's real `Animation`/`KeyFrame` API (`FlyoutMotionController.AnimateSteppedAsync`). Phase 2 (when a style has animated targets) reveals per-control content, such as clip, divider, or scale, keyed off a shared `RevealProgress`, and is paced by elapsed time (the interpolated value at each wake-up) so its duration is the planned one. Both phases play the chosen easing curve exactly as picked, entering and leaving; the Hub's Motion section offers a few named looks (`TesseraMotionPresets`) that are just sets of the same settings, with a live preview that samples the same policy functions. Media content fades and clips in place; it does not carry an independent slide direction of its own, since that would disagree with whichever direction the window's own phase-1 motion is configured to enter from.
 
@@ -190,13 +192,13 @@ Full native supersession (each wave: thin `Tiles/{Id}` stub + real Core/Host cod
 
 Phase C is post-B5 optional polish, gated by `*_layout_fidelity` flags; never flip one true without a screenshot-level proof:
 
-| Phase | Focus                                               | Reference archive                                             | Exit signal                                                        |
-| ----- | --------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------ |
-| C0    | Archive cross-refs in `docs/legacy/`                | Jax-Core org                                                  | Every legacy page links the upstream repo                          |
-| C1    | Tessera named styles beyond Fluent/Windows11/Square | YourFlyouts                                                   | Done: `tessera_layout_fidelity`; proofs in `.github/res/Tessera/`  |
-| C2    | Widget StyleCatalog skins                           | ModularClocks / ModularPlayers / ModularVisualizer / Plainext | Per-widget `*_layout_fidelity` flags                               |
-| C3    | Capability overlay polish                           | YourMixer / ValliStart / Keylaunch / MIUI-Shade / IdleStyle   | Richer Mixdeck/Inlay UX; Chord motion; Substrate tiles; Slate idle |
-| C4    | Installer / release                                 | Local `Tiles/` stubs + Host zip                               | Host copies native stub only; no `.rmskin`                         |
+| Phase | Focus                                | Reference archive                                             | Exit signal                                                        |
+| ----- | ------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------ |
+| C0    | Archive cross-refs in `docs/legacy/` | Jax-Core org                                                  | Every legacy page links the upstream repo                          |
+| C1    | Tessera named styles beyond Fluent   | YourFlyouts                                                   | Done: `tessera_layout_fidelity`; proofs in `.github/res/Tessera/`  |
+| C2    | Widget StyleCatalog skins            | ModularClocks / ModularPlayers / ModularVisualizer / Plainext | Per-widget `*_layout_fidelity` flags                               |
+| C3    | Capability overlay polish            | YourMixer / ValliStart / Keylaunch / MIUI-Shade / IdleStyle   | Richer Mixdeck/Inlay UX; Chord motion; Substrate tiles; Slate idle |
+| C4    | Installer / release                  | Local `Tiles/` stubs + Host zip                               | Host copies native stub only; no `.rmskin`                         |
 
 **Non-goals:** Rainmeter plugins, the CoreShell hub, remote `iwr|iex` install paths, MagickMeter wallpaper blur, full JaxCore GitBook settings parity.
 

@@ -91,7 +91,8 @@ namespace MosaicShell.Core.Modules.Settings
         /// <summary>Whether the page shows <paramref name="row"/> with the settings as they are.</summary>
         public bool IsShown(SettingRow row)
         {
-            return row.VisibleWhen is not string key || Get<bool>(key);
+            return (row.VisibleWhen is not string key || Get<bool>(key))
+                && row.ShownFor?.Invoke(Schema.Load()) != false;
         }
 
         /// <summary>Why <paramref name="row"/> would change nothing with the settings as they are, or null when it does.</summary>

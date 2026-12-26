@@ -54,8 +54,8 @@ namespace MosaicShell.Core.Tests
         [Theory]
         [InlineData(StyleIds.Meter)]
         [InlineData(StyleIds.Gnome)]
-        [InlineData(StyleIds.Compact)]
-        [InlineData(StyleIds.ModernFlyouts)]
+        [InlineData(StyleIds.FluentTopSplitShort)]
+        [InlineData(StyleIds.FluentTopSplit)]
         public void H3_stacked_styles_are_signed_off(string styleId)
         {
             _ = TesseraStackedPlacementPolicy.SupportsStackedNativeTranslucency(styleId).Should().BeTrue();
@@ -64,7 +64,7 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData(StyleIds.Fluent)]
-        [InlineData(StyleIds.Windows11)]
+        [InlineData(StyleIds.FluentTop)]
         [InlineData(StyleIds.MaterialYou)]
         public void Unified_shell_styles_stay_on_single_hwnd_path_not_h3_split(string styleId)
         {

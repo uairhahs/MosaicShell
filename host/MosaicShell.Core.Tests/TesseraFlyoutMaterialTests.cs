@@ -82,7 +82,7 @@ namespace MosaicShell.Core.Tests
 
         /// <summary>
         /// Every style whose chrome leaves real unpainted window area with no local background to
-        /// fall back on (MaterialYou's inter-pill gaps, PlainText's slant-clipped card sliver)
+        /// fall back on (MaterialYou's inter-pill gaps)
         /// must never touch Native Translucency or the Skia soft-frost glass, regardless of settings.
         /// Confirmed as a real, reproducible defect for MaterialYou : AcrylicBlur
         /// reported success identically on two monitors while only one actually composited it,
@@ -91,9 +91,9 @@ namespace MosaicShell.Core.Tests
         /// so the desktop still shows through those gaps exactly as intended; only the two glass
         /// paths are excluded.
         /// <para>
-        /// Gnome/Meter/Compact/ModernFlyouts have a visually similar single-shell fallback gap
+        /// Gnome, Meter and Fluent as two cards have a visually similar single-shell fallback gap
         /// (a <c>StackPanel</c> with real <c>Spacing</c> between the volume and media pills when
-        /// H3 stacked multi-window isn't engaged), but unlike MaterialYou/PlainText they also
+        /// H3 stacked multi-window isn't engaged), but unlike MaterialYou they also
         /// have a legitimate, tested, working stacked-window acrylic mode
         /// (<c>SupportsStackedNativeTranslucency: true</c>, each HWND is one pill with no internal gap);
         /// see <c>TesseraNativeTranslucencyStackedPolicyTests.Stacked_volume_media_requests_acrylic_blur_on_each_hwnd</c>.
@@ -106,7 +106,6 @@ namespace MosaicShell.Core.Tests
         public static TheoryData<string> MatteChromeOnlyStyles =>
         [
             MosaicShell.Core.Styles.StyleIds.MaterialYou,
-            MosaicShell.Core.Styles.StyleIds.PlainText,
         ];
 
         [Theory]

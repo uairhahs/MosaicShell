@@ -6,9 +6,9 @@ namespace MosaicShell.Core.Modules.Tessera
     /// </summary>
     public static class TesseraHubPreviewSpec
     {
-        public static double Win11RestHeightDip =>
-            TesseraStackedPlacementSpec.Win11VolumeHeightDip
-            + TesseraStackedPlacementSpec.Win11MediaHeightDip;
+        public static double FluentTopRestHeightDip =>
+            TesseraStackedPlacementSpec.FluentTopVolumeHeightDip
+            + TesseraStackedPlacementSpec.FluentTopMediaHeightDip;
 
         public static double CoreUiRestHeightDip => TesseraCoreUiLayoutSpec.RestHeightDip;
 
@@ -16,6 +16,6 @@ namespace MosaicShell.Core.Modules.Tessera
 
         /// <summary>Viewbox max height; at least the tallest rest card among Hub styles.</summary>
         public static double MaxHeightDip =>
-            Math.Max(Win11RestHeightDip, Math.Max(CoreUiRestHeightDip, FluentRestHeightDip));
+            Math.Max(FluentTopRestHeightDip, Math.Max(CoreUiRestHeightDip, FluentRestHeightDip));
     }
 }
