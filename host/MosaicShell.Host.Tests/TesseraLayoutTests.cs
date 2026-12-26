@@ -1,5 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using FluentAssertions;
 using MosaicShell.Core.Capabilities;
@@ -108,6 +111,38 @@ namespace MosaicShell.Host.Tests
 
             _ = Texts(window).Should().Contain("Play").And.NotContain("Pause");
             window.Close();
+        }
+
+        [AvaloniaFact]
+        public void PlainText_writes_the_level_in_slashes_that_follow_it()
+        {
+            TesseraFlyoutViewModel vm = Flyout(StyleIds.PlainText);
+            TesseraLiveHost flyout = (TesseraLiveHost)TesseraStyleFactory.Create(StyleIds.PlainText, vm, "", new FakeSystemAccent());
+            Window window = Show(flyout);
+            TesseraTextMeter level = window.GetVisualDescendants().OfType<TesseraTextMeter>().First();
+            _ = level.Value.Should().BeApproximately(0.4, 0.01);
+
+            vm.Services.Audio.MasterVolume = 0.75;
+            flyout.ApplyLive(vm.Services, Request(StyleIds.PlainText));
+            _ = level.Value.Should().BeApproximately(0.75, 0.01);
+
+            Point middle = level.TranslatePoint(new Point(level.Bounds.Width / 2, level.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseUp(middle, MouseButton.Left);
+            _ = vm.Services.Audio.MasterVolume.Should().BeApproximately(0.5, 0.02);
+            _ = level.Value.Should().BeApproximately(0.5, 0.02);
+            window.Close();
+        }
+
+        [Theory]
+        [InlineData(0, 0)]
+        [InlineData(0.01, 1)]
+        [InlineData(0.5, 10)]
+        [InlineData(0.99, 19)]
+        [InlineData(1, 20)]
+        public void Slashes_are_none_only_at_zero_and_all_only_when_full(double value, int slashes)
+        {
+            _ = TesseraTextMeter.Slashes(value, 20).Should().Be(slashes);
         }
 
         private static IEnumerable<string?> Texts(Window window)

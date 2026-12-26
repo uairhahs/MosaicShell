@@ -13,7 +13,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         private const double PlainTextPad = 20;
         private const double PlainTextInner = TesseraStackedPlacementSpec.PlainTextWidthDip - (PlainTextPad * 2);
 
-        /// <summary>Words and one hairline: a large number for the level, the track under it, and words for buttons.</summary>
+        /// <summary>Only text, all in one size: slashes for the level and the progress, dashes between the parts, and words in brackets for buttons.</summary>
         public static Control PlainText(TesseraFlyoutViewModel vm)
         {
             const double corner = TesseraStackedPlacementSpec.PlainTextShellCornerRadiusDip;
@@ -24,7 +24,7 @@ namespace MosaicShell.Host.Tiles.Tessera
 
             static Control Card(Control body)
             {
-                return TesseraChrome.Glass(body, corner, new Thickness(PlainTextPad, 12, PlainTextPad, 16), w: TesseraStackedPlacementSpec.PlainTextWidthDip);
+                return TesseraChrome.Glass(body, corner, new Thickness(PlainTextPad, 14), w: TesseraStackedPlacementSpec.PlainTextWidthDip);
             }
 
             Control? stacked = TesseraStackedBuildContext.TryCreatePanel(
@@ -37,11 +37,8 @@ namespace MosaicShell.Host.Tiles.Tessera
             Control body = PlainTextVolume(vm);
             if (vm.ShowMediaStrip)
             {
-                body = new StackPanel
-                {
-                    Spacing = 16,
-                    Children = { body, TesseraRevealHostFactory.WrapMediaFromCatalog(vm, PlainTextPlayer(vm)) },
-                };
+                StackPanel player = new() { Spacing = 6, Children = { Dashes(), PlainTextPlayer(vm) } };
+                body = new StackPanel { Spacing = 6, Children = { body, TesseraRevealHostFactory.WrapMediaFromCatalog(vm, player) } };
             }
 
             return Card(body);
@@ -49,33 +46,20 @@ namespace MosaicShell.Host.Tiles.Tessera
 
         private static StackPanel PlainTextVolume(TesseraFlyoutViewModel vm)
         {
-            TextBlock percent = VolumePercentLabel(vm, 52);
-            percent.FontWeight = FontWeight.Light;
-            percent.HorizontalAlignment = HorizontalAlignment.Left;
-            TextBlock name = TesseraChrome.Label(FlyoutKinds.Is(vm.Kind, FlyoutKinds.Brightness) ? "Brightness" : "Volume", 13, muted: true);
-            name.HorizontalAlignment = HorizontalAlignment.Right;
-            name.VerticalAlignment = VerticalAlignment.Bottom;
-            name.Margin = new Thickness(0, 0, 0, 12);
-
-            TesseraTrack track = new()
-            {
-                IsVertical = false,
-                Width = PlainTextInner,
-                Height = 16,
-                TrackPad = 0,
-                TrackThickness = 2,
-                ShowThumb = false,
-                Value = vm.PrimaryValue,
-                Name = "TesseraTrack",
-            };
-            track.ValueChanged += (_, v) => vm.ApplyPrimary(v);
+            TextBlock name = TesseraChrome.Mono(FlyoutKinds.Is(vm.Kind, FlyoutKinds.Brightness) ? "Brightness" : "Volume");
+            TextBlock percent = VolumePercentLabel(vm, TesseraChrome.MonoSize);
+            percent.FontFamily = TesseraChrome.MonoFont;
+            percent.HorizontalAlignment = HorizontalAlignment.Right;
+            (Panel meter, TesseraTrack track) = TextSlider(vm.PrimaryValue, vm.ApplyPrimary);
+            track.Name = "TesseraTrack";
             TesseraLiveAmbient.RegisterVolume(track, percent, null);
 
             StackPanel column = new()
             {
                 Width = PlainTextInner,
+                Spacing = 4,
                 Background = Brushes.Transparent,
-                Children = { new Panel { Children = { percent, name } }, track },
+                Children = { new Panel { Children = { name, percent } }, meter },
             };
             BindWheel(column, vm);
             return column;
@@ -83,36 +67,39 @@ namespace MosaicShell.Host.Tiles.Tessera
 
         private static StackPanel PlainTextPlayer(TesseraFlyoutViewModel vm)
         {
-            const double timeWidth = 90;
-            const double nameWidth = PlainTextInner - timeWidth;
-            TextBlock title = TesseraChrome.Label(vm.MediaTitle, 16, FontWeight.SemiBold);
-            title.MaxWidth = nameWidth;
-            TextBlock artist = TesseraChrome.Label(vm.MediaArtist, 13, muted: true);
+            TextBlock title = TesseraChrome.Mono(vm.MediaTitle, FontWeight.Bold);
+            title.MaxWidth = PlainTextInner;
+            TextBlock artist = TesseraChrome.Mono(vm.MediaArtist, muted: true);
             artist.MaxWidth = PlainTextInner;
-            TextBlock time = TesseraChrome.Label(
-                $"{TesseraChrome.FormatTime(vm.MediaPositionSeconds)} / {TesseraChrome.FormatTime(vm.MediaDurationSeconds)}", 12, muted: true);
-            time.Name = "TesseraMediaPos";
-            time.HorizontalAlignment = HorizontalAlignment.Right;
-            time.VerticalAlignment = VerticalAlignment.Center;
+            artist.HorizontalAlignment = HorizontalAlignment.Left;
+
+            TextBlock position = TesseraChrome.Mono(TesseraChrome.FormatTime(vm.MediaPositionSeconds), muted: true);
+            position.Name = "TesseraMediaPos";
+            TextBlock duration = TesseraChrome.Mono(TesseraChrome.FormatTime(vm.MediaDurationSeconds), muted: true);
+            (Panel meter, TesseraTrack scrub) = TextSlider(vm.MediaProgress, v => TesseraMediaPanel.Seek(vm, v));
+            meter.Margin = new Thickness(8, 0);
+            Grid.SetColumn(meter, 1);
+            Grid.SetColumn(duration, 2);
 
             Border play = Word(vm.IsPlaying ? "Pause" : "Play", TesseraPalette.AccentBrush, () => _ = vm.PlayPauseAsync(), out TextBlock playWord);
-            TesseraLiveAmbient.RegisterTextMedia(vm, title, artist, time, playWord);
+            TesseraLiveAmbient.RegisterTextMedia(vm, title, artist, scrub, position, duration, playWord);
 
-            Control titleLine = TesseraMarqueeText.Wrap(title, nameWidth, vm.AutoDismissMs);
+            Control titleLine = TesseraMarqueeText.Wrap(title, PlainTextInner, vm.AutoDismissMs);
             titleLine.HorizontalAlignment = HorizontalAlignment.Left;
             return new StackPanel
             {
                 Width = PlainTextInner,
-                Spacing = 2,
+                Spacing = 4,
                 Children =
                 {
-                    new Panel { Children = { titleLine, time } },
+                    titleLine,
                     artist,
+                    new Grid { ColumnDefinitions = [with("Auto,*,Auto")], Children = { position, meter, duration } },
                     new StackPanel
                     {
                         Orientation = Orientation.Horizontal,
-                        Spacing = 10,
-                        Margin = new Thickness(-8, 8, 0, 0),
+                        Spacing = 8,
+                        Margin = new Thickness(-4, 2, 0, 0),
                         Children =
                         {
                             Word("Previous", TesseraPalette.FontBrush, () => _ = vm.PreviousAsync(), out _),
@@ -124,17 +111,49 @@ namespace MosaicShell.Host.Tiles.Tessera
             };
         }
 
-        /// <summary>A button that is only its word; the fill shows on hover and press.</summary>
+        private static TextBlock Dashes()
+        {
+            TextBlock dashes = TesseraChrome.Mono(new string('-', 80), muted: true);
+            dashes.Width = PlainTextInner;
+            dashes.TextTrimming = TextTrimming.None;
+            dashes.ClipToBounds = true;
+            return dashes;
+        }
+
+        /// <summary>A level in slashes under a slider that draws nothing itself, so it is dragged like any other.</summary>
+        private static (Panel Meter, TesseraTrack Track) TextSlider(double value, Action<double> changed)
+        {
+            TesseraTrack track = new()
+            {
+                IsVertical = false,
+                Height = 20,
+                TrackPad = 0,
+                ShowThumb = false,
+                AccentBrushOverride = Brushes.Transparent,
+                TrackBackBrushOverride = Brushes.Transparent,
+                Value = value,
+            };
+            track.ValueChanged += (_, v) => changed(v);
+            TesseraTextMeter text = new() { IsHitTestVisible = false };
+            _ = text.Bind(TesseraTextMeter.ValueProperty, track.GetObservable(TesseraTrack.ValueProperty));
+            return (new Panel { Height = 20, Children = { text, track } }, track);
+        }
+
+        /// <summary>A button that is a word in brackets; the fill shows on hover and press.</summary>
         private static Border Word(string text, IBrush foreground, Action act, out TextBlock word)
         {
-            word = TesseraChrome.Label(text, 13, FontWeight.SemiBold);
+            word = TesseraChrome.Mono(text);
             word.Foreground = foreground;
             Border button = new()
             {
-                Padding = new Thickness(8, 5),
-                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(4, 3),
+                CornerRadius = new CornerRadius(4),
                 Cursor = new Cursor(StandardCursorType.Hand),
-                Child = word,
+                Child = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Children = { TesseraChrome.Mono("[", muted: true), word, TesseraChrome.Mono("]", muted: true) },
+                },
             };
             TesseraChrome.WirePress(button, Brushes.Transparent, TesseraChrome.TileFaceHi, act);
             return button;

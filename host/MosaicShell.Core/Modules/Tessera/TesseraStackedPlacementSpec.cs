@@ -38,8 +38,8 @@ namespace MosaicShell.Core.Modules.Tessera
 
         public const double PlainTextWidthDip = 340;
         public const double PlainTextGapDip = 4;
-        public const double PlainTextVolumeHeightDip = 116;
-        public const double PlainTextMediaHeightDip = 110;
+        public const double PlainTextVolumeHeightDip = 76;
+        public const double PlainTextMediaHeightDip = 126;
 
         /// <summary>Fluent and Meter as two cards.</summary>
         public const double SplitGapDip = 12;
@@ -75,7 +75,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         public const double RadialShellCornerRadiusDip = 24;
 
-        public const double PlainTextShellCornerRadiusDip = 16;
+        public const double PlainTextShellCornerRadiusDip = 6;
 
         public const double RadialClusterWidthDip = RadialVolumeWidthDip + RadialColumnGapDip + RadialMediaWidthDip;
         public const double RadialColumnGapDip = 4;
