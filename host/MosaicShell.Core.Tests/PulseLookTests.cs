@@ -81,13 +81,84 @@ namespace MosaicShell.Core.Tests
             _ = Used().Should().Contain(["Mirror", "Gap", "Rounding"]).And.NotContain(["Radius", "WaveWidth"]);
             page.Set("VisualizerType", PulseShapes.Round);
             _ = Used().Should().Contain(["Radius", "BarWidth"]).And.NotContain(["Mirror", "Gap", "WaveWidth"]);
-            page.Set("VisualizerType", PulseShapes.Wave);
-            _ = Used().Should().Contain("WaveWidth").And.NotContain(["Radius", "BarWidth", "FadeWithLoudness"]);
+            page.Set("Style", "Screen");
+            _ = Used().Should().Contain("WaveWidth").And.NotContain(["Radius", "BarWidth", "FadeWithLoudness", "CornerTopLeft"]);
             _ = page.WhyUnused(schema.Row("Gap")).Should().Be("Only for bars and mosaics.");
-            page.Set("VisualizerType", PulseShapes.Orb);
+            page.Set("Style", "Smooth");
             _ = Used().Should().Contain("Radius").And.NotContain(["BarWidth", "Gap", "WaveWidth"]);
-            page.Set("VisualizerType", PulseShapes.Mosaic);
-            _ = Used().Should().Contain(["Gap", "Rounding", "WaveWidth", "FadeWithLoudness"]).And.NotContain(["Radius", "BarWidth", "Mirror"]);
+            page.Set("Style", "Boxes");
+            _ = Used().Should().Contain(["Gap", "Rounding", "WaveWidth", "FadeWithLoudness", "CornerTopLeft", "CornerTopRight", "CornerBottomLeft", "CornerBottomRight"]).And.NotContain(["Radius", "BarWidth", "Mirror"]);
+        }
+
+        [Fact]
+        public void A_style_that_is_a_shape_of_its_own_offers_no_other_shape()
+        {
+            _ = ModuleSettingsSchemas.TryGet(ModuleIds.Pulse, out ModuleSettingsSchema? schema).Should().BeTrue();
+            ModuleSettingsDocument page = schema!.Open();
+            SettingRow shape = schema.Row("VisualizerType");
+
+            foreach (string style in (string[])["Regular", "Gradient", "Circ"])
+            {
+                page.Set("Style", style);
+                _ = page.WhyUnused(shape).Should().BeNull();
+                _ = shape.Options.Select(o => o.Value).Except(page.WhyNot(shape).Keys).Should().Equal(PulseShapes.Bar, PulseShapes.Round);
+            }
+
+            foreach (string style in (string[])["Smooth", "Screen", "Boxes"])
+            {
+                page.Set("Style", style);
+                _ = page.WhyUnused(shape).Should().StartWith(style);
+            }
+        }
+
+        [Theory]
+        [InlineData("Boxes", "Bar", "Boxes", PulseShapes.Mosaic)]
+        [InlineData("Regular", "Wave", "Screen", PulseShapes.Wave)]
+        [InlineData("Circ", "Bar", "Circ", PulseShapes.Bar)]
+        public void A_saved_style_and_shape_that_do_not_go_together_are_brought_in_line(string style, string shape, string newStyle, string newShape)
+        {
+            WriteFile($$"""{ "Version": 2, "Style": "{{style}}", "VisualizerType": "{{shape}}", "Bands": 21 }""");
+
+            PulseSettings settings = Load();
+
+            _ = (settings.Style, settings.VisualizerType, settings.Bands).Should().Be((newStyle, newShape, 21));
+        }
+
+        [Fact]
+        public void The_outer_corners_are_set_together_or_one_by_one()
+        {
+            _ = ModuleSettingsSchemas.TryGet(ModuleIds.Pulse, out ModuleSettingsSchema? schema).Should().BeTrue();
+            ModuleSettingsDocument page = schema!.Open();
+            page.Set("Style", "Boxes");
+            string[] each = ["CornerTopLeft", "CornerTopRight", "CornerBottomLeft", "CornerBottomRight"];
+            IEnumerable<string> Shown()
+            {
+                return schema.Rows.Where(page.IsShown).Select(r => r.Key).Where(k => k == "CornerAll" || each.Contains(k));
+            }
+
+            _ = Shown().Should().Equal("CornerAll");
+            page.Set("CornerAll", 40);
+            _ = each.Select(page.Get<double>).Should().Equal(40, 40, 40, 40);
+
+            page.Set("Corners", PulseCorners.Each);
+            _ = Shown().Should().Equal(each);
+            page.Set("CornerTopRight", 80);
+            _ = each.Select(page.Get<double>).Should().Equal(40, 80, 40, 40);
+
+            page.Set("Corners", PulseCorners.Same);
+            _ = each.Select(page.Get<double>).Should().Equal(40, 40, 40, 40);
+        }
+
+        [Theory]
+        [InlineData(10, PulseCorners.Same)]
+        [InlineData(60, PulseCorners.Each)]
+        public void Corners_that_differ_in_the_file_stay_as_they_are(int topRight, string corners)
+        {
+            WriteFile($$"""{ "Version": 2, "Style": "Boxes", "VisualizerType": "Mosaic", "CornerTopLeft": 10, "CornerTopRight": {{topRight}}, "CornerBottomLeft": 10, "CornerBottomRight": 10 }""");
+
+            PulseSettings settings = Load();
+
+            _ = (settings.Corners, settings.CornerTopLeft, settings.CornerTopRight).Should().Be((corners, 10, topRight));
         }
 
         [Fact]
@@ -134,39 +205,85 @@ namespace MosaicShell.Core.Tests
             _ = Load().Bands.Should().Be(99);
         }
 
+        private static void Play(PulseMosaic mosaic, IReadOnlyList<double> levels, double seconds)
+        {
+            for (int tick = 0; tick < seconds * 30; tick++)
+            {
+                mosaic.Step(levels, 1000.0 / 30);
+            }
+        }
+
         [Theory]
-        [InlineData(0.0)]
-        [InlineData(1.0)]
-        [InlineData(null)]
-        public void The_mosaic_is_always_full_and_no_box_leaves_it(double? level)
+        [InlineData(0.0, 1)]
+        [InlineData(1.0, 1)]
+        [InlineData(null, 1)]
+        [InlineData(null, 600)]
+        public void The_mosaic_is_always_full_and_no_box_leaves_it(double? level, double seconds)
         {
             PulseSettings settings = Look("Boxes");
             (double width, double height) = PulseGeometry.Size(settings);
+            PulseMosaic mosaic = new(settings);
 
-            List<PulseBox> boxes = [.. new PulseMosaic(settings).Boxes([.. Enumerable.Range(0, settings.Bands).Select(i => level ?? (i % 3 / 2.0))])];
+            Play(mosaic, [.. Enumerable.Range(0, settings.Bands).Select(i => level ?? (i % 3 / 2.0))], seconds);
+            List<PulseBox> boxes = [.. mosaic.Boxes()];
 
             _ = boxes.Should().HaveCountGreaterThan(100);
             _ = boxes.Sum(b => b.Width * b.Height).Should().BeApproximately(width * height, 1e-3);
             _ = boxes.Should().OnlyContain(b => b.X >= -1e-6 && b.Y >= -1e-6 && b.X + b.Width <= width + 1e-6 && b.Y + b.Height <= height + 1e-6);
-            _ = boxes.Should().OnlyContain(b => b.Width > 0 && b.Height > 0 && b.Band >= 0 && b.Band < settings.Bands);
+            _ = boxes.Should().OnlyContain(b => b.Width > 1 && b.Height > 1 && b.Energy >= 0 && b.Energy <= 1);
+            _ = boxes.Should().OnlyContain(b => b.Position >= 0 && b.Position <= 1);
         }
 
         [Fact]
-        public void A_loud_box_grows_and_the_others_give_way()
+        public void A_loud_box_grows_and_passes_its_energy_on()
         {
             PulseSettings settings = Look("Boxes");
             PulseMosaic mosaic = new(settings);
             double[] levels = new double[settings.Bands];
-            double Area(bool loud)
-            {
-                return mosaic.Boxes(levels).Where(b => b.Band == 5 == loud).Sum(b => b.Width * b.Height);
-            }
-
-            (double loudBefore, double othersBefore) = (Area(true), Area(false));
+            List<PulseBox> before = [.. mosaic.Boxes()];
             levels[5] = 1;
 
-            _ = Area(true).Should().BeGreaterThan(loudBefore * 1.5);
-            _ = Area(false).Should().BeLessThan(othersBefore);
+            Play(mosaic, levels, 0.1);
+            List<PulseBox> early = [.. mosaic.Boxes()];
+            int reachedEarly = early.Count(b => b.Energy > 0.01);
+            Play(mosaic, levels, 1);
+            int reachedLater = mosaic.Boxes().Count(b => b.Energy > 0.01);
+
+            int loudest = early.IndexOf(early.MaxBy(b => b.Energy));
+            _ = (early[loudest].Width * early[loudest].Height).Should().BeGreaterThan(before[loudest].Width * before[loudest].Height * 1.2);
+            _ = reachedLater.Should().BeGreaterThan(reachedEarly);
+        }
+
+        [Fact]
+        public void The_mosaic_comes_to_rest_where_the_sound_left_it()
+        {
+            PulseSettings settings = Look("Boxes");
+            PulseMosaic mosaic = new(settings);
+            double[] silence = new double[settings.Bands];
+            List<PulseBox> start = [.. mosaic.Boxes()];
+
+            Play(mosaic, [.. Enumerable.Range(0, settings.Bands).Select(i => i < 6 ? 0.9 : 0.2)], 20);
+            _ = mosaic.IsMoving.Should().BeTrue();
+            Play(mosaic, silence, 10);
+            List<PulseBox> rest = [.. mosaic.Boxes()];
+            Play(mosaic, silence, 10);
+
+            _ = mosaic.IsMoving.Should().BeFalse();
+            _ = mosaic.Boxes().Should().Equal(rest);
+            _ = rest.Zip(start).Average(p => Math.Abs((p.First.Width * p.First.Height / (p.Second.Width * p.Second.Height)) - 1)).Should().BeGreaterThan(0.2);
+        }
+
+        [Fact]
+        public void Only_a_change_of_size_or_bands_needs_a_new_mosaic()
+        {
+            PulseSettings settings = Look("Boxes");
+            PulseMosaic mosaic = new(settings);
+
+            settings.Palette = PulsePalettes.Ice;
+            settings.Sensitivity = 90;
+            _ = mosaic.Fits(settings).Should().BeTrue();
+            settings.Bands++;
+            _ = mosaic.Fits(settings).Should().BeFalse();
         }
 
         [Fact]

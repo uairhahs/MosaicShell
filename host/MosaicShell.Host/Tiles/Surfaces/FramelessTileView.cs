@@ -15,6 +15,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         /// <summary>The user resized the window and left this much room: ask for a size that fits it from now on.</summary>
         void FitTo(Size room);
+
+        /// <summary>How visible the widget is, from 0 (nothing at all, its background included) to 1.</summary>
+        double Presence { get; }
+
+        event EventHandler? PresenceChanged;
     }
 
     /// <summary>
@@ -39,6 +44,20 @@ namespace MosaicShell.Host.Tiles.Surfaces
         }
 
         protected TSettings Settings { get; private set; }
+
+        public double Presence { get; private set; } = 1;
+
+        public event EventHandler? PresenceChanged;
+
+        protected void SetPresence(double presence)
+        {
+            if (presence != Presence)
+            {
+                Presence = presence;
+                PresenceChanged?.Invoke(this, EventArgs.Empty);
+                InvalidateVisual();
+            }
+        }
 
         /// <summary>The drawing's size at a scale of 100%.</summary>
         protected abstract Size NaturalSize { get; }
@@ -94,8 +113,16 @@ namespace MosaicShell.Host.Tiles.Surfaces
         {
             // Without a fill the empty space in the drawing would let clicks through to the desktop.
             context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+            if (Presence <= 0)
+            {
+                return;
+            }
+
             Size natural = NaturalSize;
-            Draw(context, Math.Min(Bounds.Width / natural.Width, Bounds.Height / natural.Height));
+            using (context.PushOpacity(Presence))
+            {
+                Draw(context, Math.Min(Bounds.Width / natural.Width, Bounds.Height / natural.Height));
+            }
         }
 
         private TSettings Load()

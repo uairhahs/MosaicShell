@@ -22,11 +22,14 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         private const double ReflectionOpacity = 0.35;
 
+        /// <summary>How long the widget takes to come back with the sound, and to go once it has died away.</summary>
+        private const double AppearMs = 150;
+        private const double DisappearMs = 600;
+
         private readonly AudioSpectrum _spectrum = new();
         private readonly float[] _samples = new float[AudioSpectrum.Size];
         private PulseLevels[] _levels = [];
         private PulseMosaic? _mosaic;
-        private bool _isHidden;
         private (byte A, byte R, byte G, byte B) _accent = systemAccent.Current;
         private long _tickedAt;
 
@@ -57,7 +60,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _levels = Settings.VisualizerType == PulseShapes.Wave
                 ? [.. PulseGeometry.WaveLayers.Select(l => new PulseLevels(Settings.Bands * l.BandFactor))]
                 : [new PulseLevels(Settings.Bands)];
-            _mosaic = Settings.VisualizerType == PulseShapes.Mosaic ? new PulseMosaic(Settings) : null;
+            _mosaic = Settings.VisualizerType != PulseShapes.Mosaic ? null
+                : _mosaic?.Fits(Settings) == true ? _mosaic
+                : new PulseMosaic(Settings);
         }
 
         protected override int ScaleToFit(Size room)
@@ -75,8 +80,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             long now = Environment.TickCount64;
             double elapsed = now - _tickedAt;
             _tickedAt = now;
-            bool hidden = Settings.OnlyWhilePlaying && media.Current?.IsPlaying != true;
-            double before = Loudness();
+            bool wasMoving = IsMoving();
             sound.CopyLatest(_samples);
             _spectrum.Analyze(_samples);
             foreach (PulseLevels levels in _levels)
@@ -84,28 +88,27 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 levels.Update(_spectrum, sound.SampleRate, Settings, elapsed);
             }
 
+            _mosaic?.Step(_levels[0].Values, elapsed);
+
+            bool hidden = (Settings.OnlyWhilePlaying && media.Current?.IsPlaying != true) || (Settings.HideInSilence && !IsMoving());
+            SetPresence(Math.Clamp(Presence + (hidden ? -elapsed / DisappearMs : elapsed / AppearMs), 0, 1));
+
             // Silence looks the same every time; draw it once, and again when the system accent changes.
             (byte A, byte R, byte G, byte B) accent = systemAccent.Current;
-            if (hidden != _isHidden || accent != _accent || (!hidden && (before > 0 || Loudness() > 0)))
+            if (accent != _accent || (Presence > 0 && (wasMoving || IsMoving())))
             {
-                _isHidden = hidden;
                 _accent = accent;
                 InvalidateVisual();
             }
         }
 
-        private double Loudness()
+        private bool IsMoving()
         {
-            return _levels.Max(l => l.Values.Max());
+            return _levels.Any(l => l.Values.Any(v => v > 0)) || _mosaic?.IsMoving == true;
         }
 
         protected override void Draw(DrawingContext context, double scale)
         {
-            if (_isHidden)
-            {
-                return;
-            }
-
             (double width, double height) = PulseGeometry.Size(Settings);
             Matrix placed = Matrix.CreateTranslation(-width / 2, -height / 2)
                 * Matrix.CreateScale(scale, scale)
@@ -124,7 +127,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                         DrawOrb(context, _levels[0].Values);
                         break;
                     case PulseShapes.Mosaic:
-                        DrawMosaic(context, _levels[0].Values);
+                        DrawMosaic(context);
                         break;
                     default:
                         DrawBars(context, _levels[0].Values);
@@ -226,20 +229,35 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
         }
 
-        private void DrawMosaic(DrawingContext context, IReadOnlyList<double> levels)
+        private void DrawMosaic(DrawingContext context)
         {
-            foreach (PulseBox box in _mosaic!.Boxes(levels))
+            using DrawingContext.PushedState? outline = RoundOff(context);
+            foreach (PulseBox box in _mosaic!.Boxes())
             {
                 double inset = Math.Min(Settings.Gap, Math.Min(box.Width, box.Height) * 0.5) / 2;
                 Rect face = new Rect(box.X, box.Y, box.Width, box.Height).Deflate(inset);
                 Color colour = ColorAt(box.Position);
-                double shade = box.Shade + ((1 - box.Shade) * levels[box.Band]);
-                double solid = Settings.FadeWithLoudness ? FaintestBar + ((1 - FaintestBar) * levels[box.Band]) : 1;
+                double shade = box.Shade + ((1 - box.Shade) * box.Energy);
+                double solid = Settings.FadeWithLoudness ? FaintestBar + ((1 - FaintestBar) * box.Energy) : 1;
                 context.DrawRectangle(
                     new ImmutableSolidColorBrush(Color.FromRgb((byte)(colour.R * shade), (byte)(colour.G * shade), (byte)(colour.B * shade)), solid),
                     null,
                     new RoundedRect(face, Math.Min(Settings.Rounding, Math.Min(face.Width, face.Height) / 2)));
             }
+        }
+
+        /// <summary>Rounds the corners of the whole drawing, or does nothing when they are all square.</summary>
+        private DrawingContext.PushedState? RoundOff(DrawingContext context)
+        {
+            (double width, double height) = PulseGeometry.Size(Settings);
+            double full = Math.Min(width, height) / 2 / PulseSettings.MaxCorner;
+            RoundedRect outline = new(
+                new Rect(0, 0, width, height),
+                Settings.CornerTopLeft * full,
+                Settings.CornerTopRight * full,
+                Settings.CornerBottomRight * full,
+                Settings.CornerBottomLeft * full);
+            return outline.IsRounded ? context.PushClip(outline) : null;
         }
 
         /// <summary>The colours from the drawing's top left to <paramref name="end"/>.</summary>
