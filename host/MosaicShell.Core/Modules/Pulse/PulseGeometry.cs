@@ -54,6 +54,14 @@ namespace MosaicShell.Core.Modules.Pulse
             return ((width * Math.Abs(cos)) + (height * Math.Abs(sin)), (width * Math.Abs(sin)) + (height * Math.Abs(cos)));
         }
 
+        /// <summary>The <see cref="PulseSettings.Scale"/> at which the drawing just fits a box of this size.</summary>
+        public static int ScaleToFit(PulseSettings settings, double width, double height)
+        {
+            (double fullWidth, double fullHeight) = TiltedSize(settings);
+            double fit = Math.Min(width / fullWidth, height / fullHeight);
+            return (int)Math.Clamp(Math.Round(fit * 100), PulseSettings.MinScale, PulseSettings.MaxScale);
+        }
+
         /// <summary>Degrees clockwise; only bars tilt.</summary>
         public static double Tilt(PulseSettings settings)
         {

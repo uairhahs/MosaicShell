@@ -1,3 +1,4 @@
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -78,6 +79,43 @@ namespace MosaicShell.Host.Tests
         private static IEnumerable<GeometryDrawing> Flat(Drawing drawing)
         {
             return drawing is DrawingGroup group ? group.Children.SelectMany(Flat) : drawing is GeometryDrawing one ? [one] : [];
+        }
+
+        [AvaloniaFact]
+        public void Resized_by_hand_the_drawing_scales_and_the_window_fits_it_again()
+        {
+            Save("Regular", s => (s.Bands, s.Height) = (20, 200));
+            TileOverlayWindow window = Open();
+            _ = HeadlessPump.Until(() => window.ClientSize.Width > 300);
+            Avalonia.Size before = window.ClientSize;
+
+            // What a drag of the corner leaves behind: a fixed size, wider than the drawing's shape needs.
+            window.SizeToContent = Avalonia.Controls.SizeToContent.Manual;
+            window.Width = (before.Width * 2) + 200;
+            window.Height = before.Height * 2;
+            _ = HeadlessPump.Until(() => window.ClientSize.Height > before.Height * 1.9);
+            window.MouseMove(new Avalonia.Point(100, 100));
+
+            _ = HeadlessPump.Until(() => window.SizeToContent == Avalonia.Controls.SizeToContent.WidthAndHeight
+                && window.ClientSize.Width < before.Width * 2.2).Should().BeTrue();
+            int scale = ModuleSettingsStore.Load(ModuleIds.Pulse, () => new PulseSettings()).Scale;
+            _ = scale.Should().BeInRange(200, 220);
+            _ = (window.ClientSize.Width / before.Width).Should().BeApproximately(scale / 100.0, 0.1);
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void The_pointer_shows_where_the_widget_can_be_resized()
+        {
+            TileOverlayWindow window = Open();
+            _ = HeadlessPump.Until(() => window.ClientSize.Width > 160);
+
+            window.MouseMove(new Avalonia.Point(window.ClientSize.Width - 2, window.ClientSize.Height - 2));
+            _ = window.Cursor.Should().NotBeNull();
+
+            window.MouseMove(new Avalonia.Point(window.ClientSize.Width / 2, window.ClientSize.Height / 2));
+            _ = window.Cursor.Should().BeNull();
+            window.Close();
         }
 
         [AvaloniaFact]

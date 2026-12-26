@@ -12,7 +12,11 @@ using MosaicShell.Core.Settings;
 namespace MosaicShell.Host.Tiles.Surfaces
 {
     /// <summary>A widget drawn straight onto the desktop: no card behind it, and the window takes the size it asks for.</summary>
-    public interface IFramelessTile;
+    public interface IFramelessTile
+    {
+        /// <summary>The user resized the window and left this much room: ask for a size that fits it from now on.</summary>
+        void FitTo(Size room);
+    }
 
     /// <summary>
     /// The audio visualizer. It reads the sound of the default output about thirty times a second and draws what
@@ -85,6 +89,14 @@ namespace MosaicShell.Host.Tiles.Surfaces
             InvalidateVisual();
         }
 
+        public void FitTo(Size room)
+        {
+            _settings = ModuleSettingsStore.Load(ModuleIds.Pulse, () => new PulseSettings());
+            _settings.Scale = PulseGeometry.ScaleToFit(_settings, room.Width, room.Height);
+            InvalidateMeasure();
+            ModuleSettingsStore.Save(ModuleIds.Pulse, _settings);
+        }
+
         private void Tick()
         {
             long now = Environment.TickCount64;
@@ -114,11 +126,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
             return _levels.Max(l => l.Values.Max());
         }
 
-        /// <summary>The size of the drawing, shrunk in proportion when there is less room.</summary>
+        /// <summary>The size of the drawing at its scale, shrunk in proportion when there is less room.</summary>
         protected override Size MeasureOverride(Size availableSize)
         {
             (double width, double height) = PulseGeometry.TiltedSize(_settings);
-            double fit = Math.Min(1, Math.Min(availableSize.Width / width, availableSize.Height / height));
+            double fit = Math.Min(_settings.Scale / 100.0, Math.Min(availableSize.Width / width, availableSize.Height / height));
             return new Size(width * fit, height * fit);
         }
 

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
@@ -204,12 +205,15 @@ namespace MosaicShell.Host.Tiles
         public bool FitsItsContent { get; }
 
         private readonly IHostUiBridge _hostUi;
+        private readonly Control _surface;
         private TileZLayer _layer;
+        private TileEdge _edge;
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi)
         {
             ModuleId = info.Id;
             _hostUi = hostUi;
+            _surface = surface;
             IsDesktopWidget = info.Kind == ModuleKind.Widget;
             _layer = TileZLayerPolicy.InitialLayer(info.Kind, info.Id);
 
@@ -269,6 +273,9 @@ namespace MosaicShell.Host.Tiles
                 shell.PointerExited += (_, _) => shell.BorderBrush = Brushes.Transparent;
             }
 
+            // Ahead of the content, which would otherwise take the press or leave its own pointer shape.
+            AddHandler(PointerMovedEvent, OnPointerMovedOverEdges, RoutingStrategies.Tunnel);
+            AddHandler(PointerPressedEvent, OnEdgePointerPressed, RoutingStrategies.Tunnel);
             shell.PointerPressed += OnSurfacePointerPressed;
             shell.ContextMenu = BuildContextMenu();
             Content = shell;
@@ -469,6 +476,84 @@ namespace MosaicShell.Host.Tiles
             MenuItem item = new() { Header = header };
             item.Click += (_, _) => AlignTo(preset);
             return item;
+        }
+
+        private void OnPointerMovedOverEdges(object? sender, PointerEventArgs e)
+        {
+            PointerPoint point = e.GetCurrentPoint(this);
+            if (point.Properties.IsLeftButtonPressed || point.Properties.IsRightButtonPressed)
+            {
+                return;
+            }
+
+            SettleResize();
+            TileEdge edge = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height);
+            if (edge != _edge)
+            {
+                _edge = edge;
+                Cursor = CursorFor(edge) is { } shape ? new Cursor(shape) : null;
+            }
+        }
+
+        private void OnEdgePointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            PointerPoint point = e.GetCurrentPoint(this);
+            if (!point.Properties.IsLeftButtonPressed
+                || EdgeOf(TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height)) is not { } edge)
+            {
+                return;
+            }
+
+            e.Handled = true;
+            BeginResizeDrag(edge, e);
+        }
+
+        /// <summary>
+        /// After a resize, by an edge or by the window manager, a window that fits its content has a fixed size. The
+        /// content takes that size over and the window goes back to fitting it. The pointer moving with no button down
+        /// is the sign that the drag is over: during it the window manager keeps the pointer to itself.
+        /// </summary>
+        private void SettleResize()
+        {
+            if (_surface is IFramelessTile tile && SizeToContent != SizeToContent.WidthAndHeight)
+            {
+                tile.FitTo(_surface.Bounds.Size);
+                Width = double.NaN;
+                Height = double.NaN;
+                SizeToContent = SizeToContent.WidthAndHeight;
+            }
+        }
+
+        private static WindowEdge? EdgeOf(TileEdge edge)
+        {
+            return edge switch
+            {
+                TileEdge.Left => WindowEdge.West,
+                TileEdge.Right => WindowEdge.East,
+                TileEdge.Top => WindowEdge.North,
+                TileEdge.Bottom => WindowEdge.South,
+                TileEdge.TopLeft => WindowEdge.NorthWest,
+                TileEdge.TopRight => WindowEdge.NorthEast,
+                TileEdge.BottomLeft => WindowEdge.SouthWest,
+                TileEdge.BottomRight => WindowEdge.SouthEast,
+                _ => null,
+            };
+        }
+
+        private static StandardCursorType? CursorFor(TileEdge edge)
+        {
+            return edge switch
+            {
+                TileEdge.Left => StandardCursorType.LeftSide,
+                TileEdge.Right => StandardCursorType.RightSide,
+                TileEdge.Top => StandardCursorType.TopSide,
+                TileEdge.Bottom => StandardCursorType.BottomSide,
+                TileEdge.TopLeft => StandardCursorType.TopLeftCorner,
+                TileEdge.TopRight => StandardCursorType.TopRightCorner,
+                TileEdge.BottomLeft => StandardCursorType.BottomLeftCorner,
+                TileEdge.BottomRight => StandardCursorType.BottomRightCorner,
+                _ => null,
+            };
         }
 
         private void OnSurfacePointerPressed(object? sender, PointerPressedEventArgs e)

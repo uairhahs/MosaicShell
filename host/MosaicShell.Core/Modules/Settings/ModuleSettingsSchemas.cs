@@ -342,6 +342,7 @@ namespace MosaicShell.Core.Modules.Settings
                     Live)
                 .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
                 .Section("Size")
+                .WholeNumber("Scale", "Overall size", PulseSettings.MinScale, PulseSettings.MaxScale, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .WholeNumber("Bands", "Detail", PulseSettings.MinBands, PulseSettings.MaxBands, 1, "bars", s => s.Bands, (s, v) => s.Bands = v, Live)
                 .WholeNumber("Height", "Height", 0, PulseSettings.MaxHeight, 10, "px", s => s.Height, (s, v) => s.Height = v, Live)
                 .WholeNumber(

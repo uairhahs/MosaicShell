@@ -341,25 +341,5 @@ namespace MosaicShell.Host
             _mainWindow.WindowState = WindowState.Normal;
             _mainWindow.Activate();
         }
-
-        private sealed class RestoringSurfaceHost(AvaloniaTileSurfaceHost inner) : ITileSurfaceHost
-        {
-            public bool Show(string moduleId, out string? error)
-            {
-                TileSessionState? prior = SessionStore.Load()
-                    .FirstOrDefault(s => s.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));
-                return inner.Show(moduleId, prior, out error);
-            }
-
-            public void Focus(string moduleId)
-            {
-                inner.Focus(moduleId);
-            }
-
-            public void Close(string moduleId)
-            {
-                inner.Close(moduleId);
-            }
-        }
     }
 }
