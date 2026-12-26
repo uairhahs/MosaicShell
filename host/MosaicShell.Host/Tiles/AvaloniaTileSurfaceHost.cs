@@ -232,7 +232,9 @@ namespace MosaicShell.Host.Tiles
         private readonly Control _surface;
         private TileZLayer _layer;
         private TileEdge _edge;
-        private bool _edgeDragged;
+        private TileEdge _dragged;
+        private bool _isSavingSize;
+        private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi)
         {
@@ -248,7 +250,13 @@ namespace MosaicShell.Host.Tiles
             {
                 SizeToContent = SizeToContent.WidthAndHeight;
                 ModuleSettingsStore.Saved += OnSettingsSaved;
-                Closed += (_, _) => ModuleSettingsStore.Saved -= OnSettingsSaved;
+                _dragPaused.Tick += (_, _) => SaveDraggedSize();
+                Closing += (_, _) => SaveDraggedSize();
+                Closed += (_, _) =>
+                {
+                    _dragPaused.Stop();
+                    ModuleSettingsStore.Saved -= OnSettingsSaved;
+                };
             }
             else
             {
@@ -525,14 +533,14 @@ namespace MosaicShell.Host.Tiles
         private void OnEdgePointerPressed(object? sender, PointerPressedEventArgs e)
         {
             PointerPoint point = e.GetCurrentPoint(this);
-            if (!point.Properties.IsLeftButtonPressed
-                || EdgeOf(TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height)) is not { } edge)
+            TileEdge grabbed = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height);
+            if (!point.Properties.IsLeftButtonPressed || EdgeOf(grabbed) is not { } edge)
             {
                 return;
             }
 
             e.Handled = true;
-            _edgeDragged = true;
+            _dragged = grabbed;
             BeginResizeDrag(edge, e);
         }
 
@@ -549,12 +557,50 @@ namespace MosaicShell.Host.Tiles
         {
             if (_surface is IFramelessTile tile
                 && SizeToContent != SizeToContent.WidthAndHeight
-                && (_edgeDragged || FitsTheScreen(tile.FullSize)))
+                && (_dragged != TileEdge.None || FitsTheScreen(tile.FullSize)))
             {
-                _edgeDragged = false;
-                tile.FitTo(_surface.Bounds.Size);
+                SaveSize(tile);
+                _dragged = TileEdge.None;
                 FitContentAgain();
             }
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ClientSizeProperty && _dragged != TileEdge.None)
+            {
+                _dragPaused.Stop();
+                _dragPaused.Start();
+            }
+        }
+
+        /// <summary>
+        /// The pointer may never come back to the widget after a drag, so its size is saved once it stops changing. The
+        /// window is left alone: the button may still be down.
+        /// </summary>
+        private void SaveDraggedSize()
+        {
+            _dragPaused.Stop();
+            if (_dragged != TileEdge.None && SizeToContent != SizeToContent.WidthAndHeight && _surface is IFramelessTile tile)
+            {
+                SaveSize(tile);
+            }
+        }
+
+        /// <summary>Dragging one side sets the size by that side alone; the other follows, as far as the screen allows.</summary>
+        private void SaveSize(IFramelessTile tile)
+        {
+            Size room = _surface.Bounds.Size;
+            Size frame = ClientSize - room;
+            _isSavingSize = true;
+            tile.FitTo(_dragged switch
+            {
+                TileEdge.Left or TileEdge.Right => room.WithHeight(MaxHeight - frame.Height),
+                TileEdge.Top or TileEdge.Bottom => room.WithWidth(MaxWidth - frame.Width),
+                _ => room,
+            });
+            _isSavingSize = false;
         }
 
         private bool FitsTheScreen(Size content)
@@ -573,11 +619,12 @@ namespace MosaicShell.Host.Tiles
         /// <summary>A window the window manager has shrunk has a fixed size, and would not follow the content's new one.</summary>
         private void OnSettingsSaved(string moduleId)
         {
-            if (moduleId == ModuleId)
+            if (moduleId == ModuleId && !_isSavingSize)
             {
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (SizeToContent != SizeToContent.WidthAndHeight && !_edgeDragged)
+                    _dragged = TileEdge.None;
+                    if (SizeToContent != SizeToContent.WidthAndHeight)
                     {
                         FitContentAgain();
                     }
