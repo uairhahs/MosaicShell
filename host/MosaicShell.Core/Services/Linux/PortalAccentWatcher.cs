@@ -6,15 +6,15 @@ namespace MosaicShell.Core.Services.Linux
 {
     /// <summary>
     /// Keeps the desktop's accent colour (<see cref="PortalAccentPolicy"/>) current on Linux: Start reads it once and a
-    /// watch on the portal's SettingChanged follows each change, so a flyout built later uses the new colour, as Windows
-    /// re-reads its colorization for each flyout. Nothing is read while a flyout is built.
+    /// watch on the portal's SettingChanged follows each change, so asking for the colour never
+    /// waits on the bus.
     /// </summary>
     /// <remarks>
-    /// Without a session bus or a portal, <see cref="Current"/> stays null and the palette keeps its fallback. Only
+    /// Without a session bus or a portal, <see cref="Current"/> stays null and the accent is the default. Only
     /// signals from the portal's own name are heard; the bus checks the sender. Changed is raised on a thread-pool thread.
     /// </remarks>
     /// <param name="address">A bus address; null for the user's session bus, empty for none. Tests pass a private bus.</param>
-    public sealed class PortalAccentWatcher(string? address = null) : IDisposable
+    public sealed class PortalAccentWatcher(string? address = null) : ISystemAccent, IDisposable
     {
         private readonly string? _address = address ?? DBusAddress.Session;
         private readonly Lock _gate = new();
@@ -37,6 +37,9 @@ namespace MosaicShell.Core.Services.Linux
                 }
             }
         }
+
+        (byte A, byte R, byte G, byte B) ISystemAccent.Current =>
+            Current is (byte r, byte g, byte b) ? ((byte)255, r, g, b) : DefaultSystemAccent.Blue;
 
         /// <summary>True once the change watch is in place.</summary>
         public bool IsListening
@@ -132,13 +135,14 @@ namespace MosaicShell.Core.Services.Linux
                         Reader r = m.GetBodyReader();
                         string ns = r.ReadString();
                         string key = r.ReadString();
-                        return PortalAccentPolicy.Touches(ns, key) ? (Read: true, Value: Decode(r.ReadVariantValue())) : (false, null);
+                        return PortalAccentPolicy.Touches(ns, key);
                     },
                     change =>
                     {
-                        if (change.HasValue && change.Value.Read)
+                        // Plasma announces only the shade, so the signal says when to read and not what.
+                        if (change.HasValue && change.Value)
                         {
-                            Update(change.Value.Value);
+                            _ = RefreshAsync(connection);
                         }
                     },
                     emitOnCapturedContext: false,
@@ -153,29 +157,51 @@ namespace MosaicShell.Core.Services.Linux
                     _listening = !_disposed;
                 }
 
-                Update(await ReadAsync(connection).ConfigureAwait(false));
+                await RefreshAsync(connection).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                // No bus or no portal: the palette keeps its fallback.
+                // No bus or no portal: the default accent stands.
                 Debug.WriteLine($"[PortalAccent] unavailable: {ex.Message}");
             }
         }
 
-        /// <summary>ReadOne (portal version 2); Read, whose value is wrapped in one more variant, where it is missing.</summary>
-        private static async Task<(byte R, byte G, byte B)?> ReadAsync(DBusConnection connection)
+        private async Task RefreshAsync(DBusConnection connection)
         {
             try
             {
-                return await CallAsync(connection, "ReadOne").ConfigureAwait(false);
+                Update(await ReadAsync(connection, PortalAccentPolicy.PlasmaNamespace, PortalAccentPolicy.PlasmaKey).ConfigureAwait(false)
+                    ?? await ReadAsync(connection, PortalAccentPolicy.Namespace, PortalAccentPolicy.Key).ConfigureAwait(false));
             }
-            catch (DBusErrorReplyException)
+            catch (Exception ex)
             {
-                return await CallAsync(connection, "Read").ConfigureAwait(false);
+                // The bus went away while reading: the last accent stays.
+                Debug.WriteLine($"[PortalAccent] read: {ex.Message}");
             }
         }
 
-        private static Task<(byte R, byte G, byte B)?> CallAsync(DBusConnection connection, string member)
+        /// <summary>
+        /// ReadOne (portal version 2); Read, whose value is wrapped in one more variant, where it is missing. Null when the
+        /// desktop has no such setting.
+        /// </summary>
+        private static async Task<(byte R, byte G, byte B)?> ReadAsync(DBusConnection connection, string ns, string key)
+        {
+            foreach (string member in (string[])["ReadOne", "Read"])
+            {
+                try
+                {
+                    return await CallAsync(connection, member, ns, key).ConfigureAwait(false);
+                }
+                catch (DBusErrorReplyException)
+                {
+                    // Try the other one, or there is no such setting.
+                }
+            }
+
+            return null;
+        }
+
+        private static Task<(byte R, byte G, byte B)?> CallAsync(DBusConnection connection, string member, string ns, string key)
         {
             return DBusCalls.CallAsync(
                 connection,
@@ -186,13 +212,13 @@ namespace MosaicShell.Core.Services.Linux
                 "ss",
                 (ref w) =>
                 {
-                    w.WriteString(PortalAccentPolicy.Namespace);
-                    w.WriteString(PortalAccentPolicy.Key);
+                    w.WriteString(ns);
+                    w.WriteString(key);
                 },
                 static (m, _) => Decode(m.GetBodyReader().ReadVariantValue()));
         }
 
-        /// <summary>The (ddd) inside however many variants wrap it; null for anything else.</summary>
+        /// <summary>The (ddd) or Plasma's text inside however many variants wrap it; null for anything else.</summary>
         private static (byte R, byte G, byte B)? Decode(VariantValue value)
         {
             while (value.Type == VariantValueType.Variant)
@@ -200,9 +226,13 @@ namespace MosaicShell.Core.Services.Linux
                 value = value.GetVariantValue();
             }
 
-            return value.Type == VariantValueType.Struct && value.Count == 3
-                ? PortalAccentPolicy.FromRgb(value.GetItem(0).GetDouble(), value.GetItem(1).GetDouble(), value.GetItem(2).GetDouble())
-                : null;
+            return value.Type switch
+            {
+                VariantValueType.String => PortalAccentPolicy.FromPlasma(value.GetString()),
+                VariantValueType.Struct when value.Count == 3 =>
+                    PortalAccentPolicy.FromRgb(value.GetItem(0).GetDouble(), value.GetItem(1).GetDouble(), value.GetItem(2).GetDouble()),
+                _ => null,
+            };
         }
 
         private void Update((byte R, byte G, byte B)? accent)

@@ -22,30 +22,27 @@ namespace MosaicShell.Core.Update
 
     public static class UpdateChecker
     {
-        public static async Task<UpdateCheckResult> CheckGitHubAsync(
-            HttpClient http,
-            string owner = "uairhahs",
-            string repo = "MosaicShell",
-            string? currentVersion = null,
-            CancellationToken ct = default)
+        private const string LatestReleaseUrl = "https://api.github.com/repos/uairhahs/MosaicShell/releases/latest";
+
+        public static async Task<UpdateCheckResult> CheckGitHubAsync(HttpClient http, string? currentVersion = null)
         {
             currentVersion ??= HostBuildVersion.ReadCurrent();
             try
             {
-                using HttpRequestMessage req = new(HttpMethod.Get, $"https://api.github.com/repos/{owner}/{repo}/releases/latest");
+                using HttpRequestMessage req = new(HttpMethod.Get, LatestReleaseUrl);
                 req.Headers.Accept.ParseAdd("application/vnd.github+json");
                 if (!http.DefaultRequestHeaders.UserAgent.Any())
                 {
                     http.DefaultRequestHeaders.UserAgent.ParseAdd($"MosaicShell-Host/{currentVersion}");
                 }
 
-                using HttpResponseMessage res = await http.SendAsync(req, ct);
+                using HttpResponseMessage res = await http.SendAsync(req);
                 if (!res.IsSuccessStatusCode)
                 {
                     return new UpdateCheckResult(false, null, currentVersion, null);
                 }
 
-                GhRelease? release = await res.Content.ReadFromJsonAsync<GhRelease>(cancellationToken: ct);
+                GhRelease? release = await res.Content.ReadFromJsonAsync<GhRelease>();
                 string? latest = NormalizeTag(release?.TagName);
                 if (string.IsNullOrWhiteSpace(latest))
                 {
@@ -53,7 +50,7 @@ namespace MosaicShell.Core.Update
                 }
 
                 GhAsset? setup = SelectSetupAsset(release?.Assets);
-                string? sha = await TryReadSetupChecksumAsync(http, release?.Assets, setup?.Name, ct);
+                string? sha = await TryReadSetupChecksumAsync(http, release?.Assets, setup?.Name);
                 bool available = HostBuildVersionPolicy.IsNewer(latest, currentVersion);
                 return new UpdateCheckResult(
                     available,
@@ -73,13 +70,10 @@ namespace MosaicShell.Core.Update
         /// <summary>
         /// Downloads the Setup asset for an update check result into the update cache.
         /// </summary>
-        public static async Task<string> DownloadSetupAsync(
-            HttpClient http,
-            UpdateCheckResult check,
-            CancellationToken ct = default)
+        public static async Task<string> DownloadSetupAsync(HttpClient http, UpdateCheckResult check)
         {
             ReleaseDownloader dl = new(http);
-            return await dl.DownloadAsync(BuildSetupAsset(check), HostUpdatePolicy.CacheDirectory, ct);
+            return await dl.DownloadAsync(BuildSetupAsset(check), HostUpdatePolicy.CacheDirectory);
         }
 
         /// <summary>
@@ -110,8 +104,7 @@ namespace MosaicShell.Core.Update
         private static async Task<string?> TryReadSetupChecksumAsync(
             HttpClient http,
             IReadOnlyList<GhAsset>? assets,
-            string? setupName,
-            CancellationToken ct)
+            string? setupName)
         {
             GhAsset? sums = SelectChecksumAsset(assets);
             if (sums?.BrowserDownloadUrl is null || string.IsNullOrWhiteSpace(setupName))
@@ -121,7 +114,7 @@ namespace MosaicShell.Core.Update
 
             try
             {
-                string body = await http.GetStringAsync(sums.BrowserDownloadUrl, ct);
+                string body = await http.GetStringAsync(sums.BrowserDownloadUrl);
                 return ReleaseAssetChecksums.Parse(body).TryGet(setupName);
             }
             catch

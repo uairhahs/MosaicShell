@@ -37,14 +37,16 @@ $tfm = "net11.0-windows10.0.19041.0"
 $tesseraSettingsPath = Join-Path $env:LOCALAPPDATA "MosaicShell\Config\modules\Tessera.json"
 
 function Get-TesseraNativeTranslucencyEnabled {
+    # On unless saved otherwise, as in TesseraSettings.
     if (-not (Test-Path $tesseraSettingsPath)) {
-        return $false
+        return $true
     }
     try {
         $json = Get-Content -LiteralPath $tesseraSettingsPath -Raw | ConvertFrom-Json
         # Files saved before the rename carry only UseOsAcrylic.
         if ($null -ne $json.UseNativeTranslucency) { return [bool]$json.UseNativeTranslucency }
-        return [bool]$json.UseOsAcrylic
+        if ($null -ne $json.UseOsAcrylic) { return [bool]$json.UseOsAcrylic }
+        return $true
     }
     catch {
         return $false
@@ -61,13 +63,13 @@ function Set-TesseraNativeTranslucencyEnabled([bool] $enabled) {
     else {
         $settings = [PSCustomObject]@{
             Style                  = "Fluent"
-            Position               = "TL"
+            Position               = "CR"
             MonitorIndex           = 1
             XPad                   = 20
             YPad                   = 20
             AutoDismissMs          = 2000
             Ani                    = 2
-            AniDir                 = "Left"
+            AniDir                 = "Right"
             UseLegacyVolumeHooks   = $true
             LegacyVolumeStep       = 0.02
             EnableMediaFlyouts     = $true

@@ -45,7 +45,7 @@ namespace MosaicShell.Host.ViewModels.ModulePage
                 row.Load(_document.Get(row.Key));
             }
 
-            RefreshVisibility();
+            RefreshWhatApplies();
             RefreshSwitch();
         }
 
@@ -182,7 +182,12 @@ namespace MosaicShell.Host.ViewModels.ModulePage
                 row.Load(_document.Get(row.Key));
             }
 
-            RefreshVisibility();
+            if (row.Row.Kind == SettingKind.Style)
+            {
+                ShowWhatTheStyleFilledIn();
+            }
+
+            RefreshWhatApplies();
             _host.Saved(ModuleId, row.Key);
             SettingFollowUp next = ModuleSettingsApplyPolicy.FollowUp(row.Row.Apply, _host.IsArmed(ModuleId), _host.IsWidgetOpen(ModuleId));
             _pendingFollowUp = ModuleSettingsApplyPolicy.Combine(_pendingFollowUp, next);
@@ -190,6 +195,15 @@ namespace MosaicShell.Host.ViewModels.ModulePage
             {
                 _followUpTimer.Stop();
                 _followUpTimer.Start();
+            }
+        }
+
+        /// <summary>A style can set other rows too; a change of the user's that still waits to be saved stays as it is.</summary>
+        private void ShowWhatTheStyleFilledIn()
+        {
+            foreach (SettingRowViewModel other in Rows.Where(r => r is not CustomRowViewModel && !_pendingWrites.ContainsKey(r.Key)))
+            {
+                other.Load(_document.Get(other.Key));
             }
         }
 
@@ -266,11 +280,20 @@ namespace MosaicShell.Host.ViewModels.ModulePage
             }
         }
 
-        private void RefreshVisibility()
+        private void RefreshWhatApplies()
         {
             foreach (SettingRowViewModel row in Rows)
             {
-                row.IsVisible = row.Row.VisibleWhen is not string toggle || _document.Get<bool>(toggle);
+                row.IsVisible = _document.IsShown(row.Row);
+                row.WhyUnused = _document.WhyUnused(row.Row);
+                if (row is ChoiceRowViewModel choice)
+                {
+                    IReadOnlyDictionary<string, string> reasons = _document.WhyNot(row.Row);
+                    foreach (ChoiceOptionViewModel option in choice.Options)
+                    {
+                        option.WhyNot = reasons.GetValueOrDefault(option.Value);
+                    }
+                }
             }
         }
 
@@ -282,7 +305,9 @@ namespace MosaicShell.Host.ViewModels.ModulePage
                 SettingKind.Toggle => new ToggleRowViewModel(this, row, availability),
                 SettingKind.Choice or SettingKind.Style => new ChoiceRowViewModel(this, row, availability),
                 SettingKind.Number => new NumberRowViewModel(this, row, availability),
+                SettingKind.Color => new ColorRowViewModel(this, row, availability),
                 SettingKind.Hotkey => new HotkeyRowViewModel(this, row, availability),
+                SettingKind.Picture => new PictureRowViewModel(this, row, availability),
                 SettingKind.TextList => new TextListRowViewModel(this, row, availability),
                 SettingKind.ActionList => new ActionListRowViewModel(this, row, availability),
                 SettingKind.Custom => _host.CreateCustomRow(this, row, availability),

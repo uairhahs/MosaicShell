@@ -13,7 +13,7 @@ namespace MosaicShell.Core.Tests
     {
         /// <summary>
         /// The exact sequence one skip produced: app placeholder, browser tab title, then settled
-        /// metadata. Only the settled stage may be announced as a track boundary - the first two
+        /// metadata. Only the settled stage may be announced as a track boundary: the first two
         /// carry placeholder titles that would otherwise be bound into the visible card.
         /// </summary>
         [Fact]
@@ -68,7 +68,7 @@ namespace MosaicShell.Core.Tests
         }
 
         /// <summary>
-        /// Metadata that arrives complete must not pay the settle delay - the window exists only
+        /// Metadata that arrives complete must not pay the settle delay: the window exists only
         /// to absorb placeholder stages.
         /// </summary>
         [Fact]
@@ -89,10 +89,8 @@ namespace MosaicShell.Core.Tests
         }
 
         /// <summary>
-        /// Regression: <c>Dispose</c> used to drain consumers by calling <c>Release</c> in a loop,
-        /// but <c>Release</c> early-returns once disposed, so <c>_consumers</c> never decremented
-        /// and disposing an acquired platform span forever. Surfaced as a hung test run, not as a
-        /// failure, which is why it survived - nothing else disposed while still acquired.
+        /// <c>Dispose</c> must not drain consumers by calling <c>Release</c> in a loop: <c>Release</c> returns early
+        /// once disposed, so that loop never ends. A failure here is a hung test run.
         /// </summary>
         [Fact]
         public void Dispose_while_acquired_completes_and_unsubscribes()

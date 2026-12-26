@@ -119,7 +119,7 @@ namespace MosaicShell.Core.Tests
 
             bool returned = Task.Run(binding.MarkStale).Wait(TimeSpan.FromSeconds(2));
             proceed.Set();
-            holder.Wait(TimeSpan.FromSeconds(10));
+            _ = holder.Wait(TimeSpan.FromSeconds(10));
 
             _ = returned.Should().BeTrue();
         }

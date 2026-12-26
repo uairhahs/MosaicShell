@@ -6,11 +6,8 @@ namespace MosaicShell.Core.Tests
     public class TesseraFlyoutDismissCoordinatorTests
     {
         [Fact]
-        public void Session_owns_auto_dismiss_and_ipc_must_echo_snapshot()
+        public void Session_clock_runs_only_for_an_open_session_with_a_timeout()
         {
-            _ = TesseraFlyoutDismissCoordinator.SessionOwnsAutoDismissClock.Should().BeTrue();
-            _ = TesseraFlyoutDismissCoordinator.WindowMustSuppressAutoDismiss(true).Should().BeTrue();
-            _ = TesseraFlyoutDismissCoordinator.WindowMustSuppressAutoDismiss(false).Should().BeFalse();
             _ = TesseraFlyoutDismissCoordinator.ShouldArmSessionAutoDismiss(2500, sessionOpen: true).Should().BeTrue();
             _ = TesseraFlyoutDismissCoordinator.ShouldArmSessionAutoDismiss(0, sessionOpen: true).Should().BeFalse();
             _ = TesseraFlyoutDismissCoordinator.ShouldArmSessionAutoDismiss(2500, sessionOpen: false).Should().BeFalse();

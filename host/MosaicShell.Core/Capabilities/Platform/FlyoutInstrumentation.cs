@@ -48,7 +48,7 @@ namespace MosaicShell.Core.Capabilities.Platform
 
     /// <summary>
     /// Orders HWND region writes for one window. Some writes apply synchronously and some are
-    /// posted, so an older posted write can arrive after a newer synchronous one (audit H2). Each
+    /// posted, so an older posted write can arrive after a newer synchronous one. Each
     /// write takes a sequence number when requested; <see cref="TryApply"/> refuses a number lower
     /// than the last applied one, so the caller drops it instead of putting an old region back on
     /// screen (that made the Modern Flyouts media card flicker on a cold show). Thread-safe.

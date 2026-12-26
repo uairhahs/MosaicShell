@@ -80,10 +80,13 @@ namespace MosaicShell.Core.Services
     /// <summary>No capture: silence, with the meter's band count so band-drawing code needs no special case.</summary>
     public sealed class NullAudioLevelService : IAudioLevelService
     {
-        private static readonly double[] Silent = new double[AudioLevelMeter.BandCount];
+        public int SampleRate => 48000;
 
-        public double Peak => 0;
-        public IReadOnlyList<double> Bands => Silent;
+        public void CopyLatest(Span<float> mono)
+        {
+            mono.Clear();
+        }
+
         public void Start() { }
         public void Stop() { }
         public void Dispose() { }

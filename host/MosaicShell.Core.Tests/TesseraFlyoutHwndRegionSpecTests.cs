@@ -52,13 +52,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Overlay_xor_must_not_paint_cover()
-        {
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11MediaOverlayAlpha(0.5, true).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11MediaOverlayAlpha(1, true).Should().Be(0);
-        }
-
-        [Fact]
         public void Fancy_must_clip_media_chrome_to_reveal_not_rest_hwnd()
         {
             _ = TesseraFlyoutHwndRegionSpec.StyleNeedsRevealRegion("Fluent", musicVisible: true, stackedRole: null)
@@ -69,22 +62,6 @@ namespace MosaicShell.Core.Tests
             _ = TesseraFlyoutHwndRegionSpec.StyleNeedsRevealRegion(
                     "Fluent", musicVisible: true, TesseraStackedPanelRole.Volume)
                 .Should().BeFalse();
-            _ = TesseraFlyoutHwndRegionSpec.ShowStackedMediaMustWipeRegionOverRestLayout.Should().BeFalse();
-            _ = TesseraFlyoutHwndRegionSpec.ShowLayoutMustFollowRevealProgress.Should().BeTrue();
-            _ = TesseraFlyoutHwndRegionSpec.ShowRegionWipeMustNotRedrawClient.Should().BeTrue();
-            _ = TesseraFlyoutHwndRegionSpec.ShouldWipeShowRegionOverRestLayout(
-                    entrance: true, TesseraStackedPanelRole.Media, willRunPhase2: true)
-                .Should().BeFalse();
-            _ = TesseraFlyoutHwndRegionSpec.ShouldWipeShowRegionOverRestLayout(
-                    entrance: false, TesseraStackedPanelRole.Media, willRunPhase2: true)
-                .Should().BeFalse();
-            _ = TesseraFlyoutHwndRegionSpec.ShouldWipeShowRegionOverRestLayout(
-                    entrance: true, TesseraStackedPanelRole.Volume, willRunPhase2: true)
-                .Should().BeFalse();
-            _ = TesseraFlyoutHwndRegionSpec.ResolveShowLayoutRevealProgress(wipeRegionOverRest: true)
-                .Should().Be(TesseraFlyoutRevealSpec.RestRevealProgress);
-            _ = TesseraFlyoutHwndRegionSpec.ResolveShowLayoutRevealProgress(wipeRegionOverRest: false)
-                .Should().Be(TesseraFlyoutRevealSpec.FancyPhase2StartProgress);
         }
 
         [Fact]
@@ -100,7 +77,6 @@ namespace MosaicShell.Core.Tests
                 restHeightDip: 176);
             _ = collapsed.WidthDip.Should().Be(
                 TesseraFluentLayoutSpec.VolumeWidthDip + TesseraFluentLayoutSpec.DividerColumnWidthDip);
-            _ = collapsed.HideChrome.Should().BeFalse();
 
             TesseraFlyoutHwndRegionSpec.RevealRegionDip mediaCollapsed = TesseraFlyoutHwndRegionSpec.ResolveRevealRegionDip(
                 "Fluent",
@@ -110,7 +86,6 @@ namespace MosaicShell.Core.Tests
                 musicVisible: true,
                 restWidthDip: 340,
                 restHeightDip: 176);
-            _ = mediaCollapsed.HideChrome.Should().BeFalse();
             _ = mediaCollapsed.WidthDip.Should().Be(TesseraFlyoutHwndRegionSpec.MinRenderableRegionDip);
             _ = mediaCollapsed.HeightDip.Should().Be(176);
             (int WidthPx, int HeightPx, _) = TesseraFlyoutHwndRegionSpec.ResolveRenderableRoundRectPhysical(
@@ -127,7 +102,6 @@ namespace MosaicShell.Core.Tests
                 restWidthDip: 415,
                 restHeightDip: 176);
             _ = open.WidthDip.Should().Be(415);
-            _ = open.HideChrome.Should().BeFalse();
         }
 
         [Fact]
@@ -148,7 +122,6 @@ namespace MosaicShell.Core.Tests
                 + ((restW - TesseraFlyoutAnimatedTargetSpec.ResolveFluentCollapsedShellWidthDip(true)) * 0.5),
                 0.01);
             _ = mediaOpen.WidthDip.Should().Be(360);
-            _ = mediaOpen.HideChrome.Should().BeFalse();
         }
 
         [Fact]
@@ -171,23 +144,18 @@ namespace MosaicShell.Core.Tests
                     "Fluent", TesseraStackedPanelRole.Media, hideP, true, true, restW, restH);
 
                 _ = showRegion.WidthDip.Should().BeApproximately(hideRegion.WidthDip, 0.5);
-                _ = showRegion.HideChrome.Should().Be(hideRegion.HideChrome);
                 _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerHeightDip(148, showP, true)
                     .Should().BeApproximately(
                         TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerHeightDip(148, hideP, true),
                         0.5);
-                _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentMediaContentOpacity(showP, true)
-                    .Should().BeApproximately(
-                        TesseraFlyoutAnimatedTargetSpec.ResolveFluentMediaContentOpacity(hideP, true),
-                        0.02);
             }
 
             double firstShowTick = TesseraFlyoutAnimationPolicy.InterpolateStepped(
                 0, 1, 1, steps, ease, entrance: true);
             TesseraFlyoutHwndRegionSpec.RevealRegionDip firstShowRegion = TesseraFlyoutHwndRegionSpec.ResolveRevealRegionDip(
                 "Fluent", TesseraStackedPanelRole.Media, firstShowTick, true, true, restW, restH);
-            _ = firstShowRegion.HideChrome.Should().BeFalse();
             _ = firstShowTick.Should().BeGreaterThan(0.15);
+            _ = firstShowRegion.WidthDip.Should().BeGreaterThan(TesseraFlyoutHwndRegionSpec.MinRenderableRegionDip);
         }
 
         [Fact]
@@ -195,7 +163,7 @@ namespace MosaicShell.Core.Tests
         {
             _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerHeightDip(148, 0, musicVisible: true)
                 .Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerOpacity(0, musicVisible: true)
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerOpacity(musicVisible: true)
                 .Should().Be(TesseraFlyoutAnimatedTargetSpec.FluentDividerRestOpacity);
             _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentDividerHeightDip(148, 0.5, musicVisible: true)
                 .Should().Be(74);
@@ -281,7 +249,6 @@ namespace MosaicShell.Core.Tests
                 restWidthDip: frozen,
                 restHeightDip: restH);
             _ = open.WidthDip.Should().Be(signedRest);
-            _ = open.HideChrome.Should().BeFalse();
         }
 
         [Fact]
@@ -297,7 +264,6 @@ namespace MosaicShell.Core.Tests
                 musicVisible: true,
                 restWidthDip: 340,
                 restHeightDip: 176);
-            _ = rest.HideChrome.Should().BeFalse();
             _ = rest.WidthDip.Should().Be(340);
         }
 
@@ -332,7 +298,6 @@ namespace MosaicShell.Core.Tests
                     musicVisible: true,
                     restWidthDip: restW,
                     restHeightDip: restH);
-                _ = region.HideChrome.Should().BeFalse($"p={p}");
                 _ = region.WidthDip.Should().Be(restW, $"p={p}");
                 _ = region.HeightDip.Should().Be(restH, $"p={p}");
                 _ = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaClipWidthDip(
@@ -352,7 +317,6 @@ namespace MosaicShell.Core.Tests
                 musicVisible: true,
                 restWidthDip: TesseraCoreUiLayoutSpec.InnerRowWidthDip,
                 restHeightDip: TesseraCoreUiLayoutSpec.MediaHeightDip);
-            _ = collapsed.HideChrome.Should().BeFalse();
             _ = collapsed.WidthDip.Should().Be(TesseraFlyoutHwndRegionSpec.MinRenderableRegionDip);
             _ = collapsed.HeightDip.Should().Be(TesseraCoreUiLayoutSpec.MediaHeightDip);
 
@@ -364,7 +328,6 @@ namespace MosaicShell.Core.Tests
                 musicVisible: true,
                 restWidthDip: TesseraCoreUiLayoutSpec.InnerRowWidthDip,
                 restHeightDip: TesseraCoreUiLayoutSpec.MediaHeightDip);
-            _ = open.HideChrome.Should().BeFalse();
             _ = open.WidthDip.Should().Be(TesseraCoreUiLayoutSpec.InnerRowWidthDip);
         }
 
@@ -372,20 +335,15 @@ namespace MosaicShell.Core.Tests
         public void CoreUi_phase2_clip_and_scale_follow_the_same_progress()
         {
             const int steps = 20;
-            string showEase = TesseraFlyoutAnimationPolicy.ResolvePhase2MotionEase(
-                TesseraFlyoutAnimationPolicy.EaseInOutQuart, entrance: true);
-            string hideEase = TesseraFlyoutAnimationPolicy.ResolvePhase2MotionEase(
-                TesseraFlyoutAnimationPolicy.EaseInOutQuart, entrance: false);
+            const string ease = TesseraFlyoutAnimationPolicy.EaseInOutQuart;
             double row = TesseraCoreUiLayoutSpec.InnerRowWidthDip;
             double showMid = TesseraFlyoutAnimationPolicy.ResolvePhase2RevealProgress(
-                entrance: true, 10, steps, showEase);
+                entrance: true, 10, steps, ease);
             double hideEarly = TesseraFlyoutAnimationPolicy.ResolvePhase2RevealProgress(
-                entrance: false, 5, steps, hideEase);
+                entrance: false, 5, steps, ease);
             double showClip = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaClipWidthDip(row, showMid, true);
             double hideClip = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiMediaClipWidthDip(row, hideEarly, true);
             double showScale = TesseraFlyoutAnimatedTargetSpec.ResolveCoreUiVolumeBarScaleFactor(showMid, true);
-            _ = showEase.Should().Be(TesseraFlyoutAnimationPolicy.EaseInOutQuart);
-            _ = hideEase.Should().Be(TesseraFlyoutAnimationPolicy.EaseInOutQuart);
             _ = showMid.Should().BeApproximately(0.5, 0.05);
             _ = showClip.Should().BeApproximately(row * showMid, 0.5);
             _ = showScale.Should().BeApproximately(showMid, 0.02);

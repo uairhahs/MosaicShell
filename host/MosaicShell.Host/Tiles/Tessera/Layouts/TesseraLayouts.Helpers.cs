@@ -11,16 +11,8 @@ namespace MosaicShell.Host.Tiles.Tessera
 {
     internal static partial class TesseraLayouts
     {
-
-        private static Control StatusChip(TesseraFlyoutViewModel vm, double radius, double? w = null, double? h = null)
+        private static Control StatusChip(TesseraFlyoutViewModel vm, double radius)
         {
-            // Never pin status to volume Width×Height (black square AcrylicBlur HWND around the pill).
-            if (TesseraStatusFlyoutPolicy.ForbidFixedVolumeShellSize)
-            {
-                w = null;
-                h = TesseraStatusFlyoutPolicy.ChipHeightDip;
-            }
-
             TextBlock label = TesseraChrome.Label(vm.KindLabel, 14);
             label.Name = "TesseraStatusLabel";
             TesseraLiveAmbient.RegisterStatus(label);
@@ -39,19 +31,20 @@ namespace MosaicShell.Host.Tiles.Tessera
             };
 
             // Native translucency: HWND is the material; nested Skia Glass left a square black plate on first paint.
-            return TesseraStatusFlyoutPolicy.PreferNativeTranslucencyEdgeOnlyChrome && TesseraGlass.UseNativeTranslucencyChrome
+            return TesseraGlass.UseNativeTranslucencyChrome
                 ? TesseraGlassFinish.Over(
                     new Border
                     {
                         Background = Brushes.Transparent,
                         CornerRadius = new CornerRadius(radius),
                         Padding = new Thickness(12, 10),
-                        Height = h ?? TesseraStatusFlyoutPolicy.ChipHeightDip,
+                        Height = TesseraStatusFlyoutPolicy.ChipHeightDip,
                         ClipToBounds = true,
                         Child = body
                     },
                     radius)
-                : TesseraChrome.Glass(body, radius, new Thickness(12, 10), w, h ?? TesseraStatusFlyoutPolicy.ChipHeightDip);
+                // No width: pinned to the volume card's, the pill sits in a black square acrylic window.
+                : TesseraChrome.Glass(body, radius, new Thickness(12, 10), w: null, TesseraStatusFlyoutPolicy.ChipHeightDip);
         }
 
         private static Control CoreUiIconBtn(MaterialIconKind kind, Action act, double size)
@@ -188,8 +181,9 @@ namespace MosaicShell.Host.Tiles.Tessera
             await vm.ToggleDislikeAsync(icon);
         }
 
-        private static void BindWheel(Control c, TesseraFlyoutViewModel vm, double step = 0.02)
+        private static void BindWheel(Control c, TesseraFlyoutViewModel vm)
         {
+            const double step = 0.02;
             c.PointerWheelChanged += (_, e) =>
             {
                 vm.Nudge(e.Delta.Y > 0 ? step : -step);
@@ -200,18 +194,6 @@ namespace MosaicShell.Host.Tiles.Tessera
         private static bool IsStatus(TesseraFlyoutViewModel vm)
         {
             return MediaFlyoutRouter.IsStatusKind(vm.Kind);
-        }
-
-        private static string FormatTime(double seconds)
-        {
-            if (seconds <= 0 || double.IsNaN(seconds))
-            {
-                return "0:00";
-            }
-
-            TimeSpan t = TimeSpan.FromSeconds(seconds);
-            return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
-
         }
     }
 }

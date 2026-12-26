@@ -38,8 +38,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         public bool PercentOnAdjustOnly { get; set; }
     }
 
-    /// <summary>Root wrapper - live pump updates Bindings directly (volume / scrub / art).</summary>
-    /// <remarks>Root wrapper - live pump updates Bindings directly (volume / scrub / art).</remarks>
+    /// <summary>Root wrapper: the live pump updates its bindings directly (volume, scrub, art).</summary>
     public sealed class TesseraLiveHost(TesseraLiveBindings? sharedBindings = null) : ContentControl
     {
         public TesseraLiveBindings Bindings { get; } = sharedBindings ?? new TesseraLiveBindings();
@@ -47,7 +46,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         /// <summary>Module-config preview, must not sample live desktop backdrop.</summary>
         public bool IsEmbeddedPreview { get; init; }
 
-        /// <summary>Find live host when flyout root is wrapped (scale decorator, shared backdrop parent).</summary>
+        /// <summary>Find live host when flyout root is wrapped (for example by the scale decorator).</summary>
         public static TesseraLiveHost? FindIn(Control? root)
         {
             if (root is TesseraLiveHost host)
@@ -226,23 +225,12 @@ namespace MosaicShell.Host.Tiles.Tessera
                 double progress = dur > 0.5 ? Math.Clamp(pos / dur, 0, 1) : 0;
                 b.MediaScrub?.SetValueSilent(progress);
                 b.MediaPos?.Text = b.PlainTextMedia
-                        ? $"{FormatTime(pos)} {TesseraChrome.SlashFill(progress, 16)} {FormatTime(dur)}"
+                        ? $"{TesseraChrome.FormatTime(pos)} {TesseraChrome.SlashFill(progress, 16)} {TesseraChrome.FormatTime(dur)}"
                         : b.MediaDur is not null
-                            ? FormatTime(pos)
-                            : $"{FormatTime(pos)} / {FormatTime(dur)}";
-                b.MediaDur?.Text = FormatTime(dur);
+                            ? TesseraChrome.FormatTime(pos)
+                            : $"{TesseraChrome.FormatTime(pos)} / {TesseraChrome.FormatTime(dur)}";
+                b.MediaDur?.Text = TesseraChrome.FormatTime(dur);
             }
-        }
-
-        private static string FormatTime(double seconds)
-        {
-            if (seconds <= 0 || double.IsNaN(seconds))
-            {
-                return "0:00";
-            }
-
-            TimeSpan t = TimeSpan.FromSeconds(seconds);
-            return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
         }
 
         public static byte[]? ResolveThumbnail(byte[]? smtcOrMerged)

@@ -20,17 +20,15 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>Ani2 TweenNode1 at Fancy phase-2 start (skin still collapsed).</summary>
         public const double FancyPhase2StartProgress = 0;
 
-        /// <summary>Static Hub / exporter trees never run motion, so they must use rest.</summary>
-        public const bool PreviewMustUseRestReveal = true;
-
         public static double ResolveInitialRevealProgress(
             bool isPreview,
             bool willRunPhase2,
             bool sessionAlreadyShowing)
         {
+            // Static Hub / exporter trees never run motion, so they must use rest.
             return sessionAlreadyShowing
                 ? RestRevealProgress
-                : isPreview && PreviewMustUseRestReveal ? RestRevealProgress : !willRunPhase2 ? RestRevealProgress : FancyPhase2StartProgress;
+                : isPreview ? RestRevealProgress : !willRunPhase2 ? RestRevealProgress : FancyPhase2StartProgress;
         }
 
         /// <summary>Win11 media clip is live only while Fancy phase 2 is engaged or at rest.</summary>

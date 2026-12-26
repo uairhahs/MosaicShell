@@ -6,11 +6,11 @@ using MosaicShell.Core.Capabilities.Platform;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// The recorded "before" of the flyout pipeline rewrite (audit task A5, headless half). Each scenario is
-    /// replayed three times against the unmodified presenter: the runs must agree with each other, which
+    /// The recorded behaviour of the flyout pipeline. Each scenario is
+    /// replayed three times against the presenter: the runs must agree with each other, which
     /// proves the replay is repeatable, and with the golden summary under <c>Baselines/</c>, which pins what
     /// the pipeline does today. Only the single-window path runs headless; the stacked path needs Windows
-    /// composition and is captured on the desktop (A6).
+    /// composition and is captured on the desktop.
     /// <para>
     /// A change to the pipeline that moves a count is not necessarily wrong, but it must be a decision:
     /// re-record with <c>MOSAICSHELL_RECORD_BASELINES=1</c>, read the diff, and explain it.

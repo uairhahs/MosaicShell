@@ -142,7 +142,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             _timer.Tick += (_, _) => Tick();
             AttachedToVisualTree += (_, _) => Restart();
             DetachedFromVisualTree += (_, _) => _timer.Stop();
-            // Under reduced motion a preview holds its resting frame and plays only while pointed at (audit U30).
+            // Under reduced motion a preview holds its resting frame and plays only while pointed at.
             PointerEntered += (_, _) => Restart();
             PointerExited += (_, _) => Tick();
         }

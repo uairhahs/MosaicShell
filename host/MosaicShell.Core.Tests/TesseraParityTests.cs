@@ -1,6 +1,7 @@
 using FluentAssertions;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Capabilities.BuiltIn;
+using MosaicShell.Core.Modules;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
@@ -38,10 +39,11 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void TesseraSettings_defaults_match_jaxcore_placement()
+        public void A_new_install_shows_the_flyout_at_the_right_edge_and_slides_it_in_from_there()
         {
             TesseraSettings s = new();
-            _ = s.Position.Should().Be("TL");
+            _ = s.Position.Should().Be("CR");
+            _ = s.AniDir.Should().Be("Right");
             _ = s.UseLegacyVolumeHooks.Should().BeTrue();
             _ = s.Style.Should().Be("Fluent");
         }
@@ -49,7 +51,9 @@ namespace MosaicShell.Core.Tests
         [Theory]
         [InlineData("{\"UseOsAcrylic\": true}", true)]
         [InlineData("{\"UseNativeTranslucency\": true}", true)]
-        [InlineData("{}", false)]
+        [InlineData("{\"UseOsAcrylic\": false}", false)]
+        [InlineData("{\"UseNativeTranslucency\": false}", false)]
+        [InlineData("{}", true)]
         public void Native_translucency_loads_from_the_old_and_new_setting_keys(string json, bool expected)
         {
             // Tessera.json files saved before the rename carry only UseOsAcrylic.
@@ -74,7 +78,7 @@ namespace MosaicShell.Core.Tests
             _ = s.UseBackdropBlur.Should().BeTrue();
             _ = s.UseBakedFrost.Should().BeTrue();
             _ = s.UseAcrylicBackdrop.Should().BeTrue();
-            _ = s.UseNativeTranslucency.Should().BeFalse();
+            _ = s.UseNativeTranslucency.Should().BeTrue();
             _ = s.UseFocusDim.Should().BeTrue();
             _ = Math.Clamp(s.FlyoutScalePercent, 50, 150).Should().Be(100);
         }
@@ -103,11 +107,35 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void FlyoutAnchor_clamps_inside_work_area_when_oversized()
         {
-            // Window wider than work area → pinned to workX
+            // Window wider than work area: pinned to workX
             (int x, int y) = FlyoutAnchor.Compute(100, 50, 800, 600, 900, 100, "BR", 24, 24);
             _ = x.Should().Be(100);
             _ = y.Should().BeGreaterThanOrEqualTo(50);
             _ = y.Should().BeLessThanOrEqualTo(50 + 600 - 100);
+        }
+
+        [Theory]
+        [InlineData(20, 1.0, 20)]
+        [InlineData(20, 1.25, 25)]
+        [InlineData(20, 2.0, 40)]
+        [InlineData(0, 2.0, 0)]
+        [InlineData(-50, 1.5, 0)]
+        [InlineData(9999, 2.0, 400)]
+        public void FlyoutAnchor_distance_from_the_edge_follows_display_scaling(int pad, double scale, int expected)
+        {
+            _ = FlyoutAnchor.PadPx(pad, scale).Should().Be(expected);
+        }
+
+        [Fact]
+        public void FlyoutAnchor_same_placement_compares_only_where_the_flyout_sits()
+        {
+            FlyoutRequest request = new(ModuleIds.Tessera, "vol", Anchor: "CR");
+
+            _ = FlyoutAnchor.SamePlacement(request, request with { Anchor = "cr", AutoDismissMs = 9000, Ani = 0 }).Should().BeTrue();
+            _ = FlyoutAnchor.SamePlacement(request, request with { Anchor = "BR" }).Should().BeFalse();
+            _ = FlyoutAnchor.SamePlacement(request, request with { MonitorIndex = 2 }).Should().BeFalse();
+            _ = FlyoutAnchor.SamePlacement(request, request with { XPad = 30 }).Should().BeFalse();
+            _ = FlyoutAnchor.SamePlacement(request, request with { YPad = 30 }).Should().BeFalse();
         }
 
         [Fact]

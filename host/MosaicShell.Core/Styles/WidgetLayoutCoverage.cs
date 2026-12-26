@@ -47,7 +47,7 @@ with(StringComparer.OrdinalIgnoreCase),             "16", "Blur", "Fortnite", "M
         private static readonly HashSet<string> Flagship = [with(StringComparer.OrdinalIgnoreCase), "Regular"];
         private static readonly HashSet<string> Variant =
         [
-with(StringComparer.OrdinalIgnoreCase),             "Circ", "Gradient", "Chroma", "Boxes", "DEFAULT", "Layered", "Screen", "Smooth", "Subtle", "Tech"
+with(StringComparer.OrdinalIgnoreCase),             "Circ", "Gradient", "Chroma", "Boxes", "Layered", "Screen", "Smooth", "Subtle", "Tech"
         ];
 
         public static bool IsFlagship(string styleId)
@@ -140,16 +140,12 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Bottom", "
     {
         private static readonly HashSet<string> Implemented =
         [
-with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Ninety", "String"
-        ];
-        private static readonly HashSet<string> Deferred =
-        [
-with(StringComparer.OrdinalIgnoreCase),             "CustomGroup", "CustomPaper", "CustomVideo", "JD", StyleIds.CoreUI
+with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Ninety", "String", StyleIds.CoreUI, "Picture"
         ];
 
         public static bool CoversCatalog()
         {
-            return StyleCatalog.IdsFor("Slate").All(id => Implemented.Contains(id) || Deferred.Contains(id));
+            return StyleCatalog.IdsFor("Slate").All(Implemented.Contains);
         }
     }
 }

@@ -122,7 +122,7 @@ namespace MosaicShell.Host.Views
         /// <summary>
         /// Tab with no usable focus starts somewhere: on the page that just opened, else at the rail. A control that
         /// went away with its page (the list row that opened a module) keeps focus in Avalonia, and Tab cannot move
-        /// on from it, so Tab did nothing (keyboard pass, 2026-11-28). Up and Down move along the rail; Right enters the page.
+        /// on from it, so Tab did nothing. Up and Down move along the rail; Right enters the page.
         /// </summary>
         private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
         {

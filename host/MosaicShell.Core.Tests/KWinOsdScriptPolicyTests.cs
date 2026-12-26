@@ -4,7 +4,7 @@ using MosaicShell.Core.Services.Kde;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// Plasma 6.6 has no osdService <c>hide</c> (checked on NixOS, 2026-11-23), so the pop-ups are hidden by a KWin
+    /// Plasma 6.6 has no osdService <c>hide</c>, so the pop-ups are hidden by a KWin
     /// script that asks the Host about each OSD window. Facts from a probe on KWin 6.6: OSD windows are flagged
     /// <c>onScreenDisplay</c>, setting <c>opacity</c> to 0 hides them, and <c>callDBus</c> never calls back when the
     /// target has no owner, so ownership is asked first.

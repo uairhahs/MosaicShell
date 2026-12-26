@@ -148,20 +148,26 @@ If a change cannot be expressed as a Core contract, stop and redesign; that is u
 
 ## Dead code
 
-Code that nothing in production reaches is deleted, with its tests and its doc mentions. Two checks enforce it,
+Code that nothing in production reaches is deleted, with its tests and its doc mentions. Three checks enforce it,
 locally and in CI:
 
 - **The build.** `.editorconfig` makes unused private members, fields, parameters, locals, assignments, usings and
   unreachable code build errors (IDE0005, IDE0035, IDE0051, IDE0052, IDE0059, IDE0060, CS0168, CS0169, CS0219, CS0414,
   CS0649, CA1812, CA1823).
-- **`tools/DeadCode`** (the `dead code` CI job). The compiler cannot see a public member that only tests call, so this
+- **`tools/DeadCode -- check`** (the `dead code` CI job). The compiler cannot see a public member that only tests call, so this
   tool walks the whole solution, the Windows and the portable build together. Production code is live when an entry
   point reaches it: `Main`, XAML, or the module SDK surface (`docs/module-sdk.md`). A test is live when it touches only
   live code. Everything else fails the check.
+- **`tools/DeadCode -- audit`** (the same CI job). Code can be reached and still do nothing. The audit fails on a member
+  nothing reads, a parameter no caller passes or the body discards, an enum member nothing uses, a flag that never
+  changes, an unused constructor, and a comment or doc that names something no longer in the repo. It reports without
+  failing on repeated bodies, parameters that always get one value, results every caller ignores and members only tests
+  read: look at those when you touch the file.
 
 ```powershell
 dotnet run --project tools/DeadCode -- check    # about half a minute; exit 1 lists file:line of each dead symbol
 dotnet run --project tools/DeadCode -- remove   # deletes what the last check listed, then the usings it leaves
+dotnet run --project tools/DeadCode -- audit    # about half a minute; writes every finding to .local/deadcode/audit.tsv
 ```
 
 `remove` does not touch docs: grep `docs/`, `.github/docs/` and the READMEs for each removed name. Run both modes on
@@ -175,6 +181,10 @@ When the check fails:
   all three.
 - **The code exists only for tests** (a test hook, a fake's factory, the parity ledger): add a regex to
   `tools/DeadCode/keep.txt` with a comment saying why. A kept entry still fails once no live test uses it.
+
+When the audit fails, fix the code or the comment. If the finding is right as it is (a name from another program, a
+field of an outside format, a kill switch), add it to `tools/DeadCode/audit-keep.txt` with a comment saying why. An
+entry that matches nothing any more fails too.
 
 Reflection by member name (`GetMethod("Name")`) hides a call from both checks. Call the member directly, or reach it
 through a delegate, as `StyleCatalogCoverageTests` does. A test with an empty body asserts nothing: delete it.

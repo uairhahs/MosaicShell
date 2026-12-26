@@ -149,7 +149,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
 
             return TesseraChrome.GlassTinted(body, TesseraStackedPlacementSpec.CoreUiShellCornerRadiusDip, TesseraStylePalette.CoreUi.ShellBrush,
-                new Thickness(gap), w, useSharedBackdrop: true);
+                new Thickness(gap), w);
 
         }
     }

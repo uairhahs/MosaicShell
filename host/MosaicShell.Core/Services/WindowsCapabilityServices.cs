@@ -132,7 +132,7 @@ namespace MosaicShell.Core.Services
             }
 
             _burstUntil = DateTimeOffset.UtcNow.AddMilliseconds(Math.Clamp(durationMs, 200, 8000));
-            // Re-resolve often - explorer can recreate the OSD HWND between volume ticks
+            // Re-resolve often: explorer can recreate the OSD HWND between volume ticks
             _resolved = TryResolveNativeFlyout();
             HideNativeFlyout(permanent: false);
             _burst?.Dispose();
@@ -249,7 +249,7 @@ namespace MosaicShell.Core.Services
 
         private static void ResolveClassNames(out string outerClass, out string? outerName, out string innerClass, out string? innerName)
         {
-            // Win11 22H2+ (build >= 22620): XAML island OSD - ModernFlyouts NativeFlyoutHandler
+            // Win11 22H2+ (build >= 22620): XAML island OSD, as in ModernFlyouts'  NativeFlyoutHandler
             int build = GetOsBuild();
             if (build >= 22620)
             {
@@ -426,7 +426,7 @@ namespace MosaicShell.Core.Services
             HideNativeFlyout(permanent: true);
         }
 
-        private static string GetClassName(IntPtr h)
+        internal static string GetClassName(IntPtr h)
         {
             StringBuilder sb = new(256);
             _ = GetClassName(h, sb, sb.Capacity);
@@ -470,7 +470,7 @@ namespace MosaicShell.Core.Services
         private static extern bool GetWindowBand(IntPtr hWnd, out UIntPtr pdwBand);
     }
 
-    /// <summary>Low-level WH_KEYBOARD_LL hook for volume keys when LegacyVol is enabled.</summary>
+    /// <summary>Low-level WH_KEYBOARD_LL hook for volume keys when <c>UseLegacyVolumeHooks</c> is on.</summary>
     public sealed class WindowsLegacyMediaKeyHook : ILegacyMediaKeyHook
     {
         private IntPtr _hook;
@@ -561,6 +561,36 @@ namespace MosaicShell.Core.Services
         private static extern IntPtr GetModuleHandle(string lpModuleName);
     }
 
+    public sealed class WindowsBatteryService : IBatteryService
+    {
+        private const byte Charging = 8;
+        private const byte NoBattery = 128;
+        private const byte Unknown = 255;
+
+        public BatteryStatus? Read()
+        {
+            return GetSystemPowerStatus(out SYSTEM_POWER_STATUS status)
+                && status.BatteryFlag != Unknown && (status.BatteryFlag & NoBattery) == 0 && status.BatteryLifePercent <= 100
+                ? new BatteryStatus(status.BatteryLifePercent, (status.BatteryFlag & Charging) != 0)
+                : null;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SYSTEM_POWER_STATUS
+        {
+            public byte ACLineStatus;
+            public byte BatteryFlag;
+            public byte BatteryLifePercent;
+            public byte SystemStatusFlag;
+            public uint BatteryLifeTime;
+            public uint BatteryFullLifeTime;
+        }
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS status);
+    }
+
     public sealed class WindowsIdleService : IIdleService
     {
         private Timer? _timer;
@@ -639,7 +669,7 @@ namespace MosaicShell.Core.Services
                 try
                 {
                     nint hwnd = GetForegroundWindow();
-                    if (hwnd == IntPtr.Zero)
+                    if (hwnd == IntPtr.Zero || FullscreenPolicy.IsDesktop(WindowsNativeOsdSuppressor.GetClassName(hwnd)))
                     {
                         return false;
                     }

@@ -18,7 +18,7 @@ Archive references: [Jax-Core](https://github.com/Jax-Core) module READMEs and [
 | Inlay     | Windows11             | `InlayTileView`      | ValliStart         | [ ] Two-column pins [ ] Catalog search                                               |
 | Chord     | Square                | `ChordTileView`      | Keylaunch          | [ ] Action list [ ] Animation presets                                                |
 | Substrate | DEFAULT               | `SubstrateTileView`  | MIUI-Shade         | [ ] SMTC mini-tile [ ] Quick settings grid                                           |
-| Slate     | Square                | `SlateTileView`      | IdleStyle          | [ ] Idle date hint [ ] Custom media deferred                                         |
+| Slate     | Square                | `SlateFace`          | IdleStyle          | [ ] Five styles [ ] Clock on the chosen screen [ ] Video deferred                    |
 
 ## How to add proof
 
@@ -26,4 +26,4 @@ Archive references: [Jax-Core](https://github.com/Jax-Core) module READMEs and [
 2. Save as `{Module}-{Style}-archive.png` and `{Module}-{Style}-host.png`.
 3. Link the pair in a PR and only then flip the module's `*_layout_fidelity` flag.
 
-Automated gate: `StyleCatalogCoverageTests` + per-module `*LayoutCoverage.CoversCatalog()` in Core tests.
+Automated gate: `StyleCatalogCoverageTests` + `TesseraLayoutCoverage` in Core tests.

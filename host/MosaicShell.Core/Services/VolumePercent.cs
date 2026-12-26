@@ -1,6 +1,6 @@
 namespace MosaicShell.Core.Services
 {
-    /// <summary>Stable percent-space volume math - avoids float jitter (49.6% → 49/50 flip).</summary>
+    /// <summary>Stable percent-space volume math: avoids float jitter (49.6% flipping between 49 and 50).</summary>
     public static class VolumePercent
     {
         public static int ToPercent(double v)
@@ -18,7 +18,7 @@ namespace MosaicShell.Core.Services
             return FromPercent(ToPercent(v));
         }
 
-        /// <summary>Step by whole percent points (e.g. +2 → Windows-like nudge).</summary>
+        /// <summary>Step by whole percent points (for example +2, as Windows does).</summary>
         public static double Step(double v, int deltaPercent)
         {
             return FromPercent(ToPercent(v) + deltaPercent);

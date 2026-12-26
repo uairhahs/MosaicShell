@@ -5,7 +5,7 @@ using MosaicShell.Core.Modules;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// The tray menu (U24): one switch per installed module, so a module turns on and off without the Hub, then Open and
+    /// The tray menu: one switch per installed module, so a module turns on and off without the Hub, then Open and
     /// Quit. The same list fills GNOME's top bar menu over D-Bus.
     /// </summary>
     public sealed class TrayMenuTests

@@ -7,7 +7,7 @@ using MosaicShell.Core.Modules.Tessera;
 namespace MosaicShell.Host.Tiles.Tessera
 {
     /// <summary>
-    /// The play/pause icon flips on release, before the player answers (audit U31), and stays flipped against stale
+    /// The play/pause icon flips on release, before the player answers, and stays flipped against stale
     /// reports for <see cref="OptimisticToggle.HoldMs"/> (<see cref="OptimisticToggle"/>). If the player never answers,
     /// the icon goes back to what the player last said when the hold ends.
     /// </summary>

@@ -1,7 +1,7 @@
 namespace MosaicShell.Core.Install
 {
     /// <summary>
-    /// First run (U25): the Host shows one screen with the modules that were set up, already on, then Home. It must never
+    /// First run: the Host shows one screen with the modules that were set up, already on, then Home. It must never
     /// show after an update. <see cref="Settings.HubSettings.DefaultModulesOffered"/> is new and reads false on every
     /// existing install, so an install that has saved any settings is not a first run either.
     /// </summary>

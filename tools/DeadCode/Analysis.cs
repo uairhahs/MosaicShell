@@ -119,7 +119,7 @@ namespace MosaicShell.DeadCode
             }
         }
 
-        private static HashSet<string> ReadAxamlWords(string hostDir)
+        internal static HashSet<string> ReadAxamlWords(string hostDir)
         {
             HashSet<string> words = [with(StringComparer.Ordinal)];
             foreach (string f in Directory.EnumerateFiles(hostDir, "*.axaml", SearchOption.AllDirectories))
@@ -444,6 +444,16 @@ namespace MosaicShell.DeadCode
         /// <summary>Marks the SDK root types and every public type their public surface exposes.</summary>
         private void AddSdkClosure(Compilation comp)
         {
+            foreach (ISymbol s in SdkSurface(comp))
+            {
+                MarkRoot(s);
+            }
+        }
+
+        /// <summary>The SDK root types, every public type their public surface exposes, and those types' public members.</summary>
+        internal static List<ISymbol> SdkSurface(Compilation comp)
+        {
+            List<ISymbol> surface = [];
             Queue<INamedTypeSymbol> queue = new();
             HashSet<INamedTypeSymbol> seen = [with(SymbolEqualityComparer.Default)];
             foreach (INamedTypeSymbol t in AllTypes(comp.Assembly.GlobalNamespace))
@@ -482,7 +492,7 @@ namespace MosaicShell.DeadCode
             while (queue.Count > 0)
             {
                 INamedTypeSymbol t = queue.Dequeue();
-                MarkRoot(t);
+                surface.Add(t);
                 Consider(t.BaseType);
                 foreach (INamedTypeSymbol i in t.Interfaces)
                 {
@@ -496,7 +506,7 @@ namespace MosaicShell.DeadCode
                         continue;
                     }
 
-                    MarkRoot(m);
+                    surface.Add(m);
                     switch (m)
                     {
                         case IMethodSymbol ms:
@@ -529,6 +539,8 @@ namespace MosaicShell.DeadCode
                     }
                 }
             }
+
+            return surface;
         }
 
         private void MarkRoot(ISymbol s)

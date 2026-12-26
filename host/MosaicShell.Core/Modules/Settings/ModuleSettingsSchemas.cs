@@ -1,12 +1,15 @@
+using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
+using MosaicShell.Core.Modules.Pulse;
+using MosaicShell.Core.Modules.Slate;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Settings;
 
 namespace MosaicShell.Core.Modules.Settings
 {
     /// <summary>
-    /// The module pages the Hub draws from a schema: every built-in module except Tessera, whose page stays its own
-    /// until it moves onto the same template.
+    /// The module pages the Hub draws from a schema. Tessera has its own property: its page also needs the slots only
+    /// the Hub can fill.
     /// </summary>
     public static class ModuleSettingsSchemas
     {
@@ -29,7 +32,7 @@ namespace MosaicShell.Core.Modules.Settings
 
         /// <summary>
         /// Tessera's page: Look, Motion, Position, What to show, Timing, Advanced. Its richer controls are custom slots
-        /// the Hub fills. Not on <see cref="GenericModuleIds"/> until the Hub draws those slots.
+        /// the Hub fills, so it is not in <see cref="GenericModuleIds"/>.
         /// </summary>
         public static ModuleSettingsSchema Tessera { get; } = BuildTessera();
 
@@ -74,7 +77,7 @@ namespace MosaicShell.Core.Modules.Settings
                     "Inset",
                     "Distance from the edge",
                     min: 0,
-                    max: 200,
+                    max: FlyoutAnchor.MaxPad,
                     step: 1,
                     unit: "px",
                     s => s.XPad,
@@ -159,9 +162,50 @@ namespace MosaicShell.Core.Modules.Settings
 
         private static ModuleSettingsSchema Slate()
         {
+            IReadOnlyList<SettingOption> lines =
+            [
+                new(SlateLines.None, "Nothing"),
+                new(SlateLines.Time, "Time"),
+                new(SlateLines.Date, "Date"),
+                new(SlateLines.Greeting, "Greeting"),
+                new(SlateLines.Idle, "How long you have been away"),
+                new(SlateLines.Battery, "Battery"),
+            ];
+            static string? TimeIsTheClock(SlateSettings s, string line)
+            {
+                return line == SlateLines.Time && SlateStyles.IsClock(s.Style) ? "the clock shows it" : null;
+            }
+
             return ModuleSettingsSchema.For<SlateSettings>(ModuleIds.Slate)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Live)
+                .Style(s => s.Style, (s, v) => SlatePreset.For(v).ApplyTo(s), Live)
+                .Picture("Picture", "Picture", s => s.Picture, (s, v) => s.Picture = v, Live, "Shown by the String, CoreUI and Picture styles.")
+                .UnusedWhen(s => SlateStyles.ShowsPicture(s.Style) ? null : $"Not used by {s.Style}.")
+                .Color("AccentColor", "Accent colour", SlateSettings.DefaultTextColor, s => s.AccentColor, (s, v) => s.AccentColor = v, Live)
+                .Color("TextColor", "Text colour", SlateSettings.DefaultTextColor, s => s.TextColor, (s, v) => s.TextColor = v, Live)
+                .Color("BackgroundColor", "Background colour", "#121212", s => s.BackgroundColor, (s, v) => s.BackgroundColor = v, Live)
+                .WholeNumber("BackgroundStrength", "Background strength", 0, 100, 1, "%", s => s.BackgroundStrength, (s, v) => s.BackgroundStrength = v, Live)
+                .Toggle("BlurDesktop", "Blur the desktop behind it", s => s.BlurDesktop, (s, v) => s.BlurDesktop = v, Live)
+                .Section("Text")
+                .Choice("FirstLine", "First line", lines, s => s.FirstLine, (s, v) => s.FirstLine = v, Live)
+                .OptionUnusableWhen(TimeIsTheClock)
+                .Choice("SecondLine", "Second line", lines, s => s.SecondLine, (s, v) => s.SecondLine = v, Live)
+                .OptionUnusableWhen(TimeIsTheClock)
+                .Toggle("TwentyFourHour", "24-hour clock", s => s.TwentyFourHour, (s, v) => s.TwentyFourHour = v, Live)
+                .UnusedWhen(s => s.Style == SlateStyles.String ? "String writes the time in words." : null)
+                .Choice(
+                    "ClockOn",
+                    "Show the clock on",
+                    [
+                        new(SlateScreens.Main, "Main screen"),
+                        new(SlateScreens.Second, "Second screen"),
+                        new(SlateScreens.Third, "Third screen"),
+                        new(SlateScreens.Every, "Every screen"),
+                    ],
+                    s => s.ClockOn,
+                    (s, v) => s.ClockOn = v,
+                    Live,
+                    "The background always covers every screen.")
                 .Section("When it shows")
                 .WholeNumber(
                     "IdleSeconds",
@@ -181,6 +225,17 @@ namespace MosaicShell.Core.Modules.Settings
                     ReArm,
                     "Stays hidden while a video or game fills the screen.",
                     DesktopFeature.FullscreenProbe)
+                .Toggle(
+                    "NotWhileMediaPlays",
+                    "Not while media plays",
+                    s => s.NotWhileMediaPlays,
+                    (s, v) => s.NotWhileMediaPlays = v,
+                    Live,
+                    "Stays hidden while any player is playing, music included.")
+                .Toggle("Paused", "Paused", s => s.Paused, (s, v) => s.Paused = v, Live, "Does not show by itself. The shortcut below still shows it.")
+                .Section("Shortcuts")
+                .OptionalHotkey("ShowNowGesture", "Show it now", s => s.ShowNowGesture, (s, v) => s.ShowNowGesture = v)
+                .OptionalHotkey("PauseGesture", "Pause or resume", s => s.PauseGesture, (s, v) => s.PauseGesture = v)
                 .Build();
         }
 
@@ -241,15 +296,85 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<PulseSettings>(ModuleIds.Pulse)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Relaunch)
+                .Style(s => s.Style, (s, v) => PulsePreset.For(v).ApplyTo(s), Live)
                 .Choice(
                     "VisualizerType",
                     "Shape",
-                    [new("Bar", "Bars"), new("Round", "Round")],
+                    [new(PulseShapes.Bar, "Bars"), new(PulseShapes.Round, "Circle"), new(PulseShapes.Wave, "Waves")],
                     s => s.VisualizerType,
                     (s, v) => s.VisualizerType = v,
-                    Relaunch)
+                    Live)
+                .OptionUnusableWhen((s, shape) => PulsePreset.For(s.Style).CanBe(shape) ? null : "not with " + s.Style)
+                .Choice(
+                    "Palette",
+                    "Colours",
+                    [
+                        new(PulsePalettes.Accent, "System accent"),
+                        new(PulsePalettes.White, "White"),
+                        new(PulsePalettes.Ice, "White to blue"),
+                        new(PulsePalettes.Ember, "Orange to purple"),
+                        new(PulsePalettes.Flame, "Red and orange"),
+                        new(PulsePalettes.Red, "Red"),
+                        new(PulsePalettes.Rainbow, "Rainbow"),
+                        new(PulsePalettes.Custom, "Custom"),
+                    ],
+                    s => s.Palette,
+                    (s, v) => s.Palette = v,
+                    Live)
+                .Color("FirstColor", "First colour", PulseSettings.DefaultFirstColor, s => s.FirstColor, (s, v) => s.FirstColor = v, Live)
+                .UnusedWhen(OnlyForCustomColours)
+                .Color("LastColor", "Last colour", PulseSettings.DefaultLastColor, s => s.LastColor, (s, v) => s.LastColor = v, Live)
+                .UnusedWhen(OnlyForCustomColours)
+                .Toggle("FadeWithLoudness", "Fade quiet bars", s => s.FadeWithLoudness, (s, v) => s.FadeWithLoudness = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars and circles", PulseShapes.Bar, PulseShapes.Round))
+                .Choice(
+                    "Mirror",
+                    "Mirror",
+                    [
+                        new(PulseMirrors.None, "Off"),
+                        new(PulseMirrors.Horizontal, "Left and right"),
+                        new(PulseMirrors.Vertical, "Top and bottom"),
+                        new(PulseMirrors.Both, "All four ways"),
+                        new(PulseMirrors.Reflection, "Reflection"),
+                    ],
+                    s => s.Mirror,
+                    (s, v) => s.Mirror = v,
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
+                .Section("Size")
+                .WholeNumber("Scale", "Overall size", PulseSettings.MinScale, PulseSettings.MaxScale, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
+                .WholeNumber("Bands", "Detail", PulseSettings.MinBands, PulseSettings.MaxBands, 1, "bars", s => s.Bands, (s, v) => s.Bands = v, Live)
+                .WholeNumber("Height", "Height", 0, PulseSettings.MaxHeight, 10, "px", s => s.Height, (s, v) => s.Height = v, Live)
+                .WholeNumber(
+                    "BarWidth", "Bar width", PulseSettings.MinBarWidth, PulseSettings.MaxBarWidth, 1, "px", s => s.BarWidth, (s, v) => s.BarWidth = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars and circles", PulseShapes.Bar, PulseShapes.Round))
+                .WholeNumber("Gap", "Gap between bars", 0, PulseSettings.MaxGap, 1, "px", s => s.Gap, (s, v) => s.Gap = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
+                .WholeNumber("Rounding", "Rounded corners", 0, PulseSettings.MaxRounding, 1, "px", s => s.Rounding, (s, v) => s.Rounding = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
+                .WholeNumber(
+                    "Radius", "Circle radius", PulseSettings.MinRadius, PulseSettings.MaxRadius, 5, "px", s => s.Radius, (s, v) => s.Radius = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "circles", PulseShapes.Round))
+                .WholeNumber(
+                    "WaveWidth", "Width", PulseSettings.MinWaveWidth, PulseSettings.MaxWaveWidth, 20, "px", s => s.WaveWidth, (s, v) => s.WaveWidth = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "waves", PulseShapes.Wave))
+                .Section("Sound")
+                .WholeNumber("Sensitivity", "Sensitivity", 0, 100, 1, "%", s => s.Sensitivity, (s, v) => s.Sensitivity = v, Live)
+                .WholeNumber("FallMs", "Falls over", 0, PulseSettings.MaxFallMs, 10, "ms", s => s.FallMs, (s, v) => s.FallMs = v, Live)
+                .WholeNumber("Smoothing", "Blend with neighbours", 0, PulseSettings.MaxSmoothing, 1, "bars", s => s.Smoothing, (s, v) => s.Smoothing = v, Live)
+                .Section("Behaviour")
+                .Toggle("OnlyWhilePlaying", "Show only while media plays", s => s.OnlyWhilePlaying, (s, v) => s.OnlyWhilePlaying = v, Live)
                 .Build();
+        }
+
+        private static string? OnlyFor(PulseSettings settings, string what, params IReadOnlyList<string> shapes)
+        {
+            return shapes.Contains(settings.VisualizerType) ? null : $"Only for {what}.";
+        }
+
+        private static string? OnlyForCustomColours(PulseSettings settings)
+        {
+            return settings.Palette == PulsePalettes.Custom ? null : "Choose Custom under Colours to use it.";
         }
 
         private static ModuleSettingsSchema Canvas()

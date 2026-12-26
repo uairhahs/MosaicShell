@@ -65,11 +65,12 @@ use: an on switch at the top, then your sections, then Remove. Every change is s
 | `Style`      | Drop-down of your `Styles`    | The style id, under the key `Style`         | `Styles` in the manifest                  |
 | `TextList`   | Search box and list           | An array of strings                         |                                           |
 | `ActionList` | Name, search box and list     | An array of `{ "Name": ..., "Value": ... }` |                                           |
+| `Color`      | Swatch with colour sliders    | A colour such as `#3FA9F5`                  |                                           |
 
 - **Where the values go.** `Config/modules/{Id}.json` under the data folder, as plain JSON keys: read them with any
   JSON reader, or `ModuleSettingsStore.Load<Dictionary<string, JsonElement>>("{Id}", ...)`. Keys the page does not
   show are kept, so the module can store its own there too.
-- **Defaults.** `Default` is the value before anything is saved. Without one: off, the first option, `Min`, empty.
+- **Defaults.** `Default` is the value before anything is saved. Without one: off, the first option, `Min`, white, empty.
 - **When a change takes effect.** `Apply` is `Live` (read the next time it opens), `ReArm`, `RelaunchWidget` or
   `RestartHost`. Without one, a widget is relaunched and a capability is armed again; a `Hotkey` always re-arms.
 - **`ShownWhen`** names a `Toggle` on the same page: the row shows only while that toggle is on.
@@ -144,4 +145,4 @@ Do **not** multiply OS DPI into layout. Avalonia uses per-monitor DIPs ([docs](h
 
 ## Flyout transparency
 
-Prefer Avalonia `TransparencyLevelHint` + `Background=Transparent` + `TransparencyBackgroundFallback`. GDI BitBlt glass is Tessera-only and opt-in (`TesseraGlass.AllowGdiScreenCapture`).
+Prefer Avalonia `TransparencyLevelHint` + `Background=Transparent` + `TransparencyBackgroundFallback`. Do not capture the screen behind a flyout to blur it: the capture includes the flyout itself and paints opaque black.

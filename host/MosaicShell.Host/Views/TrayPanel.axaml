@@ -19,7 +19,7 @@
     <x:Double x:Key="ToggleSwitchThemeMinWidth">0</x:Double>
   </Window.Resources>
   <!--
-      The tray's quick panel (U24): a switch per installed module, then Open and Quit. Unlike the native tray menu it
+      The tray's quick panel: a switch per installed module, then Open and Quit. Unlike the native tray menu it
       stays open while switches are flipped, until a click elsewhere or Esc. The rows are the Hub's own.
   -->
   <Border CornerRadius="8" Padding="12" BorderThickness="1"

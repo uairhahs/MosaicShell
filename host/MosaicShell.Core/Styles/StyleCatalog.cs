@@ -2,7 +2,7 @@ using MosaicShell.Core.Runtime;
 
 namespace MosaicShell.Core.Styles
 {
-    public sealed record StyleDescriptor(string ModuleId, string StyleId, string DisplayName)
+    public sealed record StyleDescriptor(string StyleId, string DisplayName)
     {
         public override string ToString()
         {
@@ -31,13 +31,12 @@ namespace MosaicShell.Core.Styles
             ],
             ["Pulse"] =
             [
-                "Boxes", "Chroma", "Circ", "DEFAULT", "Gradient", "Layered",
-                "Regular", "Screen", "Smooth", "Subtle", "Tech"
+                "Regular", "Subtle", "Layered", "Gradient", "Boxes", "Tech", "Circ", "Chroma", "Smooth", "Screen"
             ],
             ["Mixdeck"] = ["Square", "Fluent", "Fluent10", "Fluent11", "Rounded", "Solid"],
             ["Inlay"] = ["ClassicWavy", "Flat", "SideBar", "Windows11"],
             ["Chord"] = ["Bottom", "Square", "Expand", "Spin", "VectorSlide"],
-            ["Slate"] = ["Square", "CoreUI", "CustomGroup", "CustomPaper", "CustomVideo", "JD", "Ninety", "String"],
+            ["Slate"] = ["Square", "Ninety", "String", "CoreUI", "Picture"],
             ["Substrate"] = ["DEFAULT"],
             ["Canvas"] = ["DEFAULT", "Compact"],
         };
@@ -55,7 +54,7 @@ namespace MosaicShell.Core.Styles
 
         public static IReadOnlyList<StyleDescriptor> For(string moduleId)
         {
-            return [.. IdsFor(moduleId).Select(id => new StyleDescriptor(moduleId, id, StyleIds.DisplayName(id)))];
+            return [.. IdsFor(moduleId).Select(id => new StyleDescriptor(id, StyleIds.DisplayName(id)))];
         }
 
         public static bool IsValid(string moduleId, string styleId)

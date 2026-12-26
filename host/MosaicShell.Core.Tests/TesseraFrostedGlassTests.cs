@@ -22,6 +22,8 @@ namespace MosaicShell.Core.Tests
         [InlineData(false, true, NativeTranslucencyBackend.WindowsAcrylic, true)]
         [InlineData(true, true, NativeTranslucencyBackend.WindowsAcrylic, true)]
         [InlineData(false, false, NativeTranslucencyBackend.WindowsAcrylic, false)]
+        [InlineData(true, false, NativeTranslucencyBackend.KWinBlur, false)]
+        [InlineData(true, false, NativeTranslucencyBackend.WindowsAcrylic, false)]
         [InlineData(false, true, NativeTranslucencyBackend.None, false)]
         public void Frosted_asks_for_the_OS_blur_wherever_there_is_one(
             bool useNative, bool useAcrylic, NativeTranslucencyBackend backend, bool wantsBlur)

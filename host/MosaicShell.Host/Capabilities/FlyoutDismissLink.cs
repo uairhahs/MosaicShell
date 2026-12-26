@@ -121,11 +121,6 @@ namespace MosaicShell.Host.Capabilities
             }
 
             e.Handled = true;
-            if (!TesseraFlyoutDismissSpec.ActsOnRelease)
-            {
-                DismissClicked?.Invoke();
-                return;
-            }
 
             _pressed = true;
             e.Pointer.Capture(_pill);

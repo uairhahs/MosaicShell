@@ -6,7 +6,7 @@ namespace MosaicShell.Core.Modules.Tessera
     /// <summary>
     /// What a built flyout was made from: the inputs that decide its layout, size and material. A request whose key
     /// equals the key the content was built with may be patched in place; any other must rebuild, because a patch
-    /// would leave the window describing a structure its content does not have (audit F02, ADR-0002).
+    /// would leave the window describing a structure its content does not have (ADR-0002).
     /// <para>
     /// Only structure is here. Values that change on every tick (volume, titles, lock state), motion (<c>Ani</c>),
     /// dismissal time and monitor are not: they are carried by the request and never require a rebuild.

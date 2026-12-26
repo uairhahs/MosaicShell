@@ -24,7 +24,12 @@ namespace MosaicShell.Core.Services.Kde
         /// <summary>componentUnique, actionUnique, componentFriendly, actionFriendly.</summary>
         public static string[] ActionId(string id)
         {
-            string friendly = id.StartsWith("cap:", StringComparison.Ordinal) ? "Open " + id[4..] : id;
+            string friendly = id.Split(':') switch
+            {
+                ["cap", string module] => "Open " + module,
+                ["cap", string module, string action] => $"{char.ToUpperInvariant(action[0])}{action[1..]} {module}",
+                _ => id,
+            };
             return [ComponentUnique, id, ComponentFriendly, friendly];
         }
 

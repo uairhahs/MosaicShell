@@ -4,8 +4,8 @@ namespace MosaicShell.Core.Modules.Tessera
 {
     /// <summary>
     /// Flyout material policy. Soft frost = translucent crust + chrome edge blend.
-    /// Native Translucency (the OS blurs the desktop behind the card) is opt-in via
-    /// <see cref="TesseraNativeTranslucencyPolicy"/> (default Skia frost).
+    /// Native Translucency (the OS blurs the desktop behind the card) is the default, governed by
+    /// <see cref="TesseraNativeTranslucencyPolicy"/> (Skia frost where there is no OS blur).
     /// </summary>
     /// <remarks>
     /// <c>UseNativeTranslucency</c>: the OS draws the material behind the window. Windows does it through the AcrylicBlur
@@ -42,7 +42,7 @@ namespace MosaicShell.Core.Modules.Tessera
         public const byte SoftFrostShellAlpha = 188;
         public const byte SolidShellAlpha = 232;
 
-        /// <param name="useAcrylic">Legacy setting name - means soft frost tint, not native translucency.</param>
+        /// <param name="useAcrylic">The soft frost tint (the setting's old name), not native translucency.</param>
         /// <param name="nativeTranslucencyEligible">When true, ask the backend for the OS material.</param>
         /// <param name="frostedChoice">
         /// The Hub's choice is Frosted, not Native Translucency. Over the OS blur the app paints the frosted glass; Native
@@ -94,14 +94,14 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>
         /// Alpha of the crust slab under an app-drawn shell (not Native Translucency). The shell tint over it blends
         /// SoftLight and adds no opacity, so this alone decides how much of the desktop shows: dense for Solid, see-through
-        /// for the frost (lighter when the simulated backdrop blur is on, the 4fcc41a recipe).
+        /// for the frost (lighter when the simulated backdrop blur is on).
         /// </summary>
         public static byte GlassBaseAlpha(TesseraFlyoutMaterial material, bool lighterFrost)
         {
             return !material.UseSoftFrost ? SolidShellAlpha : lighterFrost ? (byte)68 : (byte)96;
         }
 
-        /// <summary>Payload key <c>acrylic</c>: "0" off, anything else / missing → soft frost on.</summary>
+        /// <summary>Payload key <c>acrylic</c>: "0" off, anything else or missing turns the soft frost on.</summary>
         public static bool UseAcrylicFromPayload(IReadOnlyDictionary<string, string>? payload)
         {
             return payload is null || !payload.TryGetValue("acrylic", out string? raw) || string.IsNullOrWhiteSpace(raw) || raw is not ("0" or "false" or "False" or "off" or "Off");
@@ -114,7 +114,7 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             // A style whose spec calls for matte chrome only (MaterialYou's pills, PlainText's
             // slant-clipped card) must never touch Native Translucency or the Skia soft-frost glass,
-            // regardless of settings - the unpainted window area around its shape has no local
+            // regardless of settings: the unpainted window area around its shape has no local
             // background to fall back on if a glass material fails to render, unlike every other
             // style. The window itself still uses plain Transparent (true per-pixel alpha, not an
             // OS material) so the desktop shows through those gaps exactly as before; only the two

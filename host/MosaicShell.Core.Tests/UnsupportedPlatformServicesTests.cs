@@ -46,12 +46,13 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Audio_levels_are_silent_with_the_meter_band_count()
+        public void Audio_levels_are_silent()
         {
             using HostServices hub = HostServices.CreateUnsupportedPlatformDefaults();
 
-            _ = hub.AudioLevels.Peak.Should().Be(0);
-            _ = hub.AudioLevels.Bands.Should().HaveCount(AudioLevelMeter.BandCount).And.OnlyContain(b => b == 0);
+            float[] latest = [1f, 1f];
+            hub.AudioLevels.CopyLatest(latest);
+            _ = latest.Should().Equal(0f, 0f);
         }
 
         [Fact]

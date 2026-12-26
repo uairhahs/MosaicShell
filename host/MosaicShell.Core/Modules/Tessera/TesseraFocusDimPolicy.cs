@@ -29,7 +29,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
     /// <summary>
     /// Subtle desktop dim behind Tessera (Focus-plugin analogue). Extremely light, not a modal scrim, and never in the
-    /// way: clicks always pass through it to the window underneath (<see cref="LayerPassesClicksThrough"/>). It shows only
+    /// way: clicks always pass through it to the window underneath. It shows only
     /// when the user has the dim on.
     /// </summary>
     public static class TesseraFocusDimPolicy
@@ -40,24 +40,6 @@ namespace MosaicShell.Core.Modules.Tessera
         public const byte CrustR = 0x11;
         public const byte CrustG = 0x11;
         public const byte CrustB = 0x1b;
-
-        /// <summary>
-        /// Opacity is applied via constant WS_EX_LAYERED LWA_ALPHA only.
-        /// High-alpha Transparent composition FallbackBrush paints a near-black fill under RedirectionSurface.
-        /// </summary>
-        public const bool UseConstantLayeredAlpha = true;
-
-        /// <summary>
-        /// Auto-dismiss / TransientDismiss must close FocusDim in the same turn as the flyout Hide.
-        /// Outside-click already does; timer dismiss must not leave the dim orphaned.
-        /// </summary>
-        public const bool InstantDismissMustCloseFocusDim = true;
-
-        /// <summary>Host gate, method so callers are not const-folded into unreachable code.</summary>
-        public static bool ShouldCloseFocusDimOnTransientDismiss()
-        {
-            return InstantDismissMustCloseFocusDim;
-        }
 
         /// <summary>
         /// Whether an ingress must open or update the dim. Transient dismiss closes it, so every ingress that presents
@@ -78,18 +60,6 @@ namespace MosaicShell.Core.Modules.Tessera
         {
             return dimOpen && !anyTesseraFlyoutShowing;
         }
-
-
-        /// <summary>
-        /// The layer never takes a click, on any platform. It used to be the outside-click hitbox, swallowing a click
-        /// outside the flyout to dismiss it; on Linux that was the only way to see such a click at all, since Wayland
-        /// gives no app a global click feed. Swallowing a click with nothing on screen to say so cost more than it gave
-        /// (UX audit U26), so the flyout instead leaves on its timer, soon after the pointer leaves it
-        /// (<see cref="TesseraFlyoutDismissPolicy.ResolvePointerLeaveDismissMs"/>), or from its Dismiss link
-        /// (<see cref="TesseraFlyoutDismissSpec"/>). Host applies it as WS_EX_TRANSPARENT on Windows and an empty input
-        /// shape on X11.
-        /// </summary>
-        public const bool LayerPassesClicksThrough = true;
 
         /// <summary>
         /// How this system draws the layer: a translucent, click-through wash. Windows uses an
@@ -149,7 +119,7 @@ namespace MosaicShell.Core.Modules.Tessera
             };
         }
 
-        /// <summary>Payload <c>focusDim</c>: "0" off; missing / other → on (default).</summary>
+        /// <summary>Payload <c>focusDim</c>: "0" off; missing or anything else is on.</summary>
         public static bool EnabledFromPayload(IReadOnlyDictionary<string, string>? payload)
         {
             return payload is null || !payload.TryGetValue("focusDim", out string? raw) || string.IsNullOrWhiteSpace(raw) || raw is not ("0" or "false" or "False" or "off" or "Off");

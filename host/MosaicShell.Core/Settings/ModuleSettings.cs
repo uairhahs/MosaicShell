@@ -1,3 +1,5 @@
+using MosaicShell.Core.Modules.Pulse;
+using MosaicShell.Core.Modules.Slate;
 using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Core.Settings
@@ -24,32 +26,130 @@ namespace MosaicShell.Core.Settings
         public bool ShowArtist { get; set; } = true;
     }
 
-    public sealed class PulseSettings
+    /// <summary>
+    /// Pulse's look and sound response. Choosing a style fills most of these in (<see cref="PulsePreset"/>); each can be
+    /// changed after that.
+    /// </summary>
+    public sealed class PulseSettings : IUpgradableSettings
     {
+        private const int CurrentVersion = 1;
+
+        public const int MinBands = 8;
+        public const int MaxBands = 240;
+        public const int MaxHeight = 600;
+        public const int MinBarWidth = 2;
+        public const int MaxBarWidth = 60;
+        public const int MaxGap = 30;
+        public const int MaxRounding = 30;
+        public const int MinRadius = 20;
+        public const int MaxRadius = 300;
+        public const int MinWaveWidth = 300;
+        public const int MaxWaveWidth = 1920;
+        public const int MaxFallMs = 1000;
+        public const int MaxSmoothing = 10;
+        public const int MinScale = 5;
+        public const int MaxScale = 400;
+        public const string DefaultFirstColor = "#3FA9F5";
+        public const string DefaultLastColor = "#B04CFF";
+
+        /// <summary>0 for a file from before styles filled in the other settings.</summary>
+        public int Version { get; set; }
+
         public string Style { get; set; } = "Regular";
-        public string VisualizerType { get; set; } = "Bar";
+
+        /// <summary>One of <see cref="PulseShapes"/>.</summary>
+        public string VisualizerType { get; set; } = PulseShapes.Bar;
+
+        /// <summary>One of <see cref="PulsePalettes"/>.</summary>
+        public string Palette { get; set; } = PulsePalettes.White;
+
+        /// <summary>The colours of the first and last bar with <see cref="PulsePalettes.Custom"/>, as <c>#RRGGBB</c>.</summary>
+        public string FirstColor { get; set; } = DefaultFirstColor;
+
+        public string LastColor { get; set; } = DefaultLastColor;
+
+        public bool FadeWithLoudness { get; set; }
+        public int Bands { get; set; }
+        public int Height { get; set; }
+        public int BarWidth { get; set; }
+        public int Gap { get; set; }
+        public int Rounding { get; set; }
+
+        /// <summary>One of <see cref="PulseMirrors"/>.</summary>
+        public string Mirror { get; set; } = PulseMirrors.None;
+
+        public int Radius { get; set; }
+        public int WaveWidth { get; set; } = 1200;
+
+        /// <summary>The size of the whole drawing in percent; dragging the widget's edge sets it. No style changes it.</summary>
+        public int Scale { get; set; } = 100;
+
+        /// <summary>From 0 to 100; 50 leaves the sound as it is.</summary>
+        public int Sensitivity { get; set; } = 50;
+
+        public int FallMs { get; set; }
+        public int Smoothing { get; set; }
+        public bool OnlyWhilePlaying { get; set; }
+
+        /// <summary>
+        /// Gives a file from before version 1 the whole look of its style, and keeps numbers edited by hand within
+        /// what the settings page offers.
+        /// </summary>
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old)
+            {
+                bool wasRound = VisualizerType.Equals(PulseShapes.Round, StringComparison.OrdinalIgnoreCase);
+                PulsePreset.For(Style).ApplyTo(this);
+                VisualizerType = wasRound ? PulseShapes.Round : VisualizerType;
+                Version = CurrentVersion;
+            }
+
+            PulsePreset preset = PulsePreset.For(Style);
+            VisualizerType = preset.CanBe(VisualizerType) ? VisualizerType : preset.Shape;
+            Bands = Math.Clamp(Bands, MinBands, MaxBands);
+            Height = Math.Clamp(Height, 0, MaxHeight);
+            BarWidth = Math.Clamp(BarWidth, MinBarWidth, MaxBarWidth);
+            Gap = Math.Clamp(Gap, 0, MaxGap);
+            Rounding = Math.Clamp(Rounding, 0, MaxRounding);
+            Radius = Math.Clamp(Radius, MinRadius, MaxRadius);
+            WaveWidth = Math.Clamp(WaveWidth, MinWaveWidth, MaxWaveWidth);
+            Scale = Math.Clamp(Scale, MinScale, MaxScale);
+            Sensitivity = Math.Clamp(Sensitivity, 0, 100);
+            FallMs = Math.Clamp(FallMs, 0, MaxFallMs);
+            Smoothing = Math.Clamp(Smoothing, 0, MaxSmoothing);
+            return old;
+        }
+    }
+
+    /// <summary>Settings that bring themselves up to date when they are loaded.</summary>
+    public interface IUpgradableSettings
+    {
+        /// <summary>True when the file should be saved again.</summary>
+        bool Upgrade();
     }
 
     public sealed class TesseraSettings
     {
         public string Style { get; set; } = "Fluent";
-        /// <summary>Nine-point anchor: TL/TC/TR/CL/CC/CR/BL/BC/BR (JaxCore default TL)</summary>
-        public string Position { get; set; } = "TL";
+        /// <summary>Nine-point anchor: TL/TC/TR/CL/CC/CR/BL/BC/BR.</summary>
+        public string Position { get; set; } = "CR";
         public int MonitorIndex { get; set; } = 1;
         public int XPad { get; set; } = 20;
         public int YPad { get; set; } = 20;
         public int AutoDismissMs { get; set; } = 2000;
         /// <summary>0 = fade, 1 = fast slide+fade, 2 = fancy slide+fade</summary>
         public int Ani { get; set; } = TesseraFlyoutAnimationPolicy.DefaultAni;
-        /// <summary>Left/Right/Top/Bottom</summary>
-        public string AniDir { get; set; } = "Left";
+        /// <summary>The side the flyout slides in from: Left/Right/Top/Bottom. By default the edge <see cref="Position"/> is at.</summary>
+        public string AniDir { get; set; } = "Right";
         /// <summary>Linear, InCubic, OutCubic, InOutCubic, InQuart, OutQuart, InOutQuart (YourFlyouts Easetype).</summary>
         public string AniEase { get; set; } = TesseraFlyoutAnimationPolicy.DefaultEase;
         /// <summary>YourFlyouts AniSteps (10..40).</summary>
         public int AniSteps { get; set; } = TesseraFlyoutAnimationPolicy.DefaultAniSteps;
         /// <summary>YourFlyouts AnimationDisplacement in physical pixels (10..200).</summary>
         public int AnimationDisplacement { get; set; } = TesseraFlyoutAnimationPolicy.DefaultDisplacementPx;
-        /// <summary>Default on - Win11 volume notifications are often unreliable (JaxCore guidance).</summary>
+        /// <summary>Default on: Win11 volume notifications are often unreliable (JaxCore guidance).</summary>
         public bool UseLegacyVolumeHooks { get; set; } = true;
         public double LegacyVolumeStep { get; set; } = 0.02;
         public bool EnableMediaFlyouts { get; set; } = true;
@@ -59,10 +159,10 @@ namespace MosaicShell.Core.Settings
         /// <summary>Soft frost tint on flyout shell (not native translucency).</summary>
         public bool UseAcrylicBackdrop { get; set; } = true;
         /// <summary>
-        /// The OS blur behind eligible Tessera flyouts (Windows AcrylicBlur). Honored only after the platform's eval
-        /// sign-off; default off.
+        /// The OS blur behind eligible Tessera flyouts (Windows AcrylicBlur, KWin's blur). Honored only after the
+        /// platform's eval sign-off; default on, and drawn as Frosted where the system has no blur.
         /// </summary>
-        public bool UseNativeTranslucency { get; set; }
+        public bool UseNativeTranslucency { get; set; } = true;
 
         /// <summary>
         /// Legacy JSON key from before the Native Translucency rename: read into <see cref="UseNativeTranslucency"/>,
@@ -141,17 +241,64 @@ namespace MosaicShell.Core.Settings
         public bool CloseOnEscape { get; set; } = true;
     }
 
-    public sealed class SlateSettings
+    public sealed class SlateSettings : IUpgradableSettings
     {
-        public string Style { get; set; } = "Square";
-        public bool HideOnFullscreen { get; set; } = true;
+        public const string DefaultTextColor = "#FFFFFF";
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 in a file from before Slate covered the screen, which named a style and no look.</summary>
+        public int Version { get; set; }
+
+        public string Style { get; set; } = SlateStyles.Square;
+
+        /// <summary>What each line of text says (<see cref="SlateLines"/>).</summary>
+        public string FirstLine { get; set; } = SlateLines.Date;
+        public string SecondLine { get; set; } = SlateLines.None;
+        public bool TwentyFourHour { get; set; } = true;
+
+        public string TextColor { get; set; } = DefaultTextColor;
+        public string AccentColor { get; set; } = DefaultTextColor;
+        public string BackgroundColor { get; set; } = "#121212";
+
+        /// <summary>How much of the desktop the background hides, in percent.</summary>
+        public int BackgroundStrength { get; set; } = 78;
+        public bool BlurDesktop { get; set; } = true;
+
+        /// <summary>The path of the user's picture, or empty.</summary>
+        public string Picture { get; set; } = "";
+
+        /// <summary>Which screen shows the clock (<see cref="SlateScreens"/>).</summary>
+        public string ClockOn { get; set; } = SlateScreens.Main;
+
         public int IdleSeconds { get; set; } = 300;
+        public bool HideOnFullscreen { get; set; } = true;
+        public bool NotWhileMediaPlays { get; set; }
+
+        /// <summary>True when Slate should not show by itself; its shortcut still shows it.</summary>
+        public bool Paused { get; set; }
+
+        /// <summary>Shortcuts, empty for none.</summary>
+        public string PauseGesture { get; set; } = "";
+        public string ShowNowGesture { get; set; } = "";
+
+        /// <summary>Gives a file from before version 1 the look of its style, and drops styles Slate does not have.</summary>
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old)
+            {
+                SlatePreset.For(Style == SlateStyles.LegacyPicture ? SlateStyles.Picture : Style).ApplyTo(this);
+                Version = CurrentVersion;
+            }
+
+            Style = SlatePreset.For(Style).Style;
+            BackgroundStrength = Math.Clamp(BackgroundStrength, 0, 100);
+            return old;
+        }
     }
 
     public sealed class HubSettings
     {
-        public bool AutostartHost { get; set; }
-
         /// <summary>When true, a start at sign-in leaves the Hub window closed.</summary>
         public bool StartInTray { get; set; }
 

@@ -4,9 +4,8 @@ using MosaicShell.Core.Services;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// The 2026-09-19 "artist and art are haphazard" report could not be answered from the log: the media
-    /// signal line showed the merged result only, with art as a byte length and null and empty both
-    /// printed as "-". These pin the attribution line that replaces that guesswork.
+    /// A wrong artist or cover must be traceable from the log. The media signal line shows only the
+    /// merged result, so the attribution line pinned here says which source each part came from.
     /// </summary>
     public class MediaSourceAttributionTests
     {

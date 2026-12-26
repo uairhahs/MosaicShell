@@ -24,7 +24,7 @@ namespace MosaicShell.Core.Services
 
         public MediaSessionInfo? Current { get; private set; }
         public event EventHandler? Changed;
-        /// <summary>Timeline / position only - does not open flyouts; consumers refresh visible UI.</summary>
+        /// <summary>Timeline / position only: does not open flyouts; consumers refresh visible UI.</summary>
         public event EventHandler? ProgressChanged;
 
         private async Task InitAsync()
@@ -35,13 +35,12 @@ namespace MosaicShell.Core.Services
                 _manager.CurrentSessionChanged += (_, _) => _ = RefreshAsync();
                 _manager.SessionsChanged += (_, _) => _ = RefreshAsync();
                 await RefreshAsync();
-                if (MediaSessionChangePolicy.MustPollTimelineIndependentlyOfFlyout)
-                {
-                    int ms = MediaSessionChangePolicy.TimelinePollMs;
-                    _timelinePoll = new Timer(
-                        _ => { try { PumpTimeline(); } catch { /* soft-fail */ } },
-                        null, ms, ms);
-                }
+                // SMTC often skips MediaPropertiesChanged on skip (YTM/Chrome). Poll timeline even when no Tessera
+                // flyout is pumping.
+                int ms = MediaSessionChangePolicy.TimelinePollMs;
+                _timelinePoll = new Timer(
+                    _ => { try { PumpTimeline(); } catch { /* soft-fail */ } },
+                    null, ms, ms);
             }
             catch
             {
@@ -202,7 +201,7 @@ namespace MosaicShell.Core.Services
                               GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
                 MediaSessionInfo? prev = Current;
                 double pos = apiPos;
-                if (playing && prev is not null && MediaSessionChangePolicy.MustNotRewindPlayingScrubber)
+                if (playing && prev is not null)
                 {
                     bool apiMoved = !_hasLastApi
                         || Math.Abs(apiPos - _lastApiPos) >= MediaSessionChangePolicy.PlayingPositionJitterSeconds;
@@ -249,7 +248,7 @@ namespace MosaicShell.Core.Services
 
         /// <summary>
         /// Poll timeline + retry thumbnail. YouTube Music / Chrome often never fire TimelinePropertiesChanged
-        /// and freeze Position until the next sparse update - we extrapolate while playing.
+        /// and freeze Position until the next sparse update; we extrapolate while playing.
         /// </summary>
         public void PumpTimeline()
         {
@@ -399,7 +398,7 @@ namespace MosaicShell.Core.Services
 
                 _lastThumb = thumb;
                 Current = Current with { ThumbnailPng = thumb };
-                // Only the thumbnail changed here - patch in place, do not restart the
+                // Only the thumbnail changed here: patch in place, do not restart the
                 // entrance animation for a track already shown (see IsArtOnlyRefresh).
                 ProgressChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -411,7 +410,7 @@ namespace MosaicShell.Core.Services
         }
 
         /// <summary>
-        /// WinRT SMTC thumbs: decode via BitmapDecoder → PNG so Avalonia/Skia always accepts the bytes
+        /// WinRT SMTC thumbs: decode via BitmapDecoder and re-encode as PNG so Avalonia/Skia always accepts the bytes
         /// (browser/YouTube Music streams are often odd JPEG variants).
         /// </summary>
         private static async Task<byte[]?> ReadThumbnailAsync(IRandomAccessStreamReference reference)

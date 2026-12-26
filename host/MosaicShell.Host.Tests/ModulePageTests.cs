@@ -42,6 +42,63 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
+        public async Task Choosing_a_Pulse_style_shows_what_it_filled_in()
+        {
+            FakePageHost host = new();
+            ModulePageViewModel page = Page(ModuleIds.Pulse, host);
+            ChoiceRowViewModel style = (ChoiceRowViewModel)page.Row("Style");
+
+            style.Selected = style.Options.Single(o => o.Value == "Chroma");
+            await page.FlushAsync();
+
+            _ = ((ChoiceRowViewModel)page.Row("VisualizerType")).Selected!.Label.Should().Be("Circle");
+            _ = ((NumberRowViewModel)page.Row("Radius")).Value.Should().Be(60);
+            _ = page.Row("Radius").IsAvailable.Should().BeTrue();
+            _ = page.Row("Mirror").IsAvailable.Should().BeFalse();
+            _ = page.Row("Mirror").UnavailableReason.Should().Be("Only for bars.");
+        }
+
+        [AvaloniaFact]
+        public async Task A_shape_the_Pulse_style_cannot_have_is_greyed_out_in_the_list()
+        {
+            ModulePageViewModel page = Page(ModuleIds.Pulse, new FakePageHost());
+            ChoiceRowViewModel style = (ChoiceRowViewModel)page.Row("Style");
+            ChoiceOptionViewModel waves = ((ChoiceRowViewModel)page.Row("VisualizerType")).Options.Single(o => o.Value == "Wave");
+            _ = waves.IsUsable.Should().BeTrue();
+
+            style.Selected = style.Options.Single(o => o.Value == "Tech");
+            await page.FlushAsync();
+
+            _ = waves.IsUsable.Should().BeFalse();
+            _ = waves.Label.Should().Be("Waves (not with Tech)");
+        }
+
+        [AvaloniaFact]
+        public async Task A_colour_is_set_by_typing_it_or_with_the_sliders()
+        {
+            ModulePageViewModel page = Page(ModuleIds.Pulse, new FakePageHost());
+            ColorRowViewModel color = (ColorRowViewModel)page.Row("FirstColor");
+            static string Saved()
+            {
+                return ModuleSettingsStore.Load(ModuleIds.Pulse, () => new PulseSettings()).FirstColor;
+            }
+
+            color.Hex = "#00FF00";
+            await page.FlushAsync();
+            _ = Saved().Should().Be("#00FF00");
+            _ = color.Hue.Should().BeApproximately(120, 0.5);
+
+            color.Saturation = 0;
+            await page.FlushAsync();
+            _ = Saved().Should().Be("#FFFFFF");
+            _ = color.Hue.Should().BeApproximately(120, 0.5, "a grey keeps the hue the slider had");
+
+            color.Hex = "#12";
+            await page.FlushAsync();
+            _ = Saved().Should().Be("#FFFFFF", "half a colour is not saved");
+        }
+
+        [AvaloniaFact]
         public void Tessera_opens_with_its_look_first()
         {
             MainViewModel vm = new();
@@ -297,6 +354,31 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
+        public async Task A_picture_and_an_optional_shortcut_are_saved_and_can_be_emptied()
+        {
+            ModulePageViewModel page = Page(ModuleIds.Slate, new FakePageHost());
+            PictureRowViewModel picture = (PictureRowViewModel)page.Row("Picture");
+            HotkeyRowViewModel shortcut = (HotkeyRowViewModel)page.Row("ShowNowGesture");
+            _ = (picture.FileName, shortcut.GestureText, shortcut.CanClear).Should().Be(("None", "None", false));
+
+            string path = Path.Combine(Path.GetTempPath(), "beach.png");
+            picture.Choose(path);
+            shortcut.BeginCaptureCommand.Execute(null);
+            _ = shortcut.Capture("Ctrl+Alt+L");
+            await page.FlushAsync();
+            SlateSettings saved = ModuleSettingsStore.Load(ModuleIds.Slate, () => new SlateSettings());
+            _ = saved.Picture.Should().Be(path);
+            _ = saved.ShowNowGesture.Should().Be("Ctrl+Alt+L");
+            _ = picture.FileName.Should().Be("beach.png");
+
+            picture.RemoveCommand.Execute(null);
+            shortcut.ClearCommand.Execute(null);
+            await page.FlushAsync();
+            saved = ModuleSettingsStore.Load(ModuleIds.Slate, () => new SlateSettings());
+            _ = (saved.Picture, saved.ShowNowGesture).Should().Be(("", ""));
+        }
+
+        [AvaloniaFact]
         public void Each_row_kind_renders_with_its_control()
         {
             Window window = new() { Width = 900, Height = 2000 };
@@ -312,7 +394,8 @@ namespace MosaicShell.Host.Tests
 
             window.Content = new ModulePageView { DataContext = Page(ModuleIds.Slate, new FakePageHost()) };
             window.UpdateLayout();
-            _ = window.GetLogicalDescendants().OfType<Slider>().Should().ContainSingle("the idle time");
+            _ = window.GetLogicalDescendants().OfType<Slider>().Should().HaveCount(2, "the idle time and the background strength");
+            _ = window.GetLogicalDescendants().OfType<Button>().Select(b => b.Content as string).Should().Contain("Choose", "the picture");
             window.Close();
         }
 

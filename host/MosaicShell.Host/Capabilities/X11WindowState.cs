@@ -5,7 +5,7 @@ namespace MosaicShell.Host.Capabilities
 {
     /// <summary>
     /// Keeps a window's stacking state across hide and show off Windows. Avalonia's X11 backend sends
-    /// _NET_WM_STATE (ABOVE, SKIP_TASKBAR) only when <see cref="Window.Topmost"/> or
+    /// _NET_WM_STATE (ABOVE, SKIP_TASKBAR) only when <see cref="WindowBase.Topmost"/> or
     /// <see cref="Window.ShowInTaskbar"/> change, and the window manager clears that state when the window is hidden
     /// (unmapped), as EWMH requires. A flyout shown again would come back as an ordinary window: KWin stacks it
     /// under the active window and lists it in the taskbar. On Windows a hidden window keeps WS_EX_TOPMOST, so

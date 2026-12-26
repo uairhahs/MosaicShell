@@ -118,14 +118,13 @@ namespace MosaicShell.Host.ViewModels
         public ObservableCollection<string> LaunchTargetChoices { get; } = [];
 
         [ObservableProperty] private TesseraNamedChoice? _selectedTesseraPosition;
-        [ObservableProperty] private string _tesseraPosition = "TL";
+        [ObservableProperty] private string _tesseraPosition = "CR";
         [ObservableProperty] private decimal _tesseraMonitorIndex = 1;
         [ObservableProperty] private int _tesseraAni = 2;
-        [ObservableProperty] private string _tesseraAniDir = "Left";
+        [ObservableProperty] private string _tesseraAniDir = "Right";
         [ObservableProperty] private string _tesseraAniEase = TesseraFlyoutAnimationPolicy.DefaultEase;
         [ObservableProperty] private string _tesseraEaseFamily = TesseraFlyoutAnimationPolicy.DefaultEaseFamily;
         [ObservableProperty] private string _tesseraEaseVariant = TesseraFlyoutAnimationPolicy.DefaultEaseVariant;
-        [ObservableProperty] private bool _tesseraEaseVariantEnabled = true;
         [ObservableProperty] private int _tesseraAniSteps = TesseraFlyoutAnimationPolicy.DefaultAniSteps;
         [ObservableProperty] private int _tesseraAnimationDisplacement = TesseraFlyoutAnimationPolicy.DefaultDisplacementPx;
         private bool _syncingEaseParts;
@@ -134,6 +133,8 @@ namespace MosaicShell.Host.ViewModels
         [ObservableProperty] private decimal _tesseraLegacyStepPercent = 2;
 
         /// <summary>Who owns the volume key step on this desktop (<see cref="VolumeKeyStepPolicy"/>).</summary>
+        public ISystemAccent SystemAccent => _services.Accent;
+
         public VolumeKeyStepSource VolumeStepSource => _services.VolumeKeyStep.Source;
 
         /// <summary>The key hook switch exists only where Tessera steps the volume itself (Windows).</summary>
@@ -400,7 +401,7 @@ namespace MosaicShell.Host.ViewModels
             }
 
             TesseraSettings settings = TesseraFlyoutRequestBuilder.LoadSettings();
-            // Preview: no FocusDim (Z-order fights Transparent/Topmost), land on Host's monitor.
+            // Preview: no focus dim (its Z-order fights the transparent topmost flyout), land on Host's monitor.
             settings.UseFocusDim = false;
             FlyoutRequest request = new TesseraFlyoutRequestBuilder().Build(_services, settings, FlyoutKinds.Volume);
             request = request with { MonitorIndex = ResolveHostMonitorIndex(settings.MonitorIndex) };
@@ -444,7 +445,6 @@ namespace MosaicShell.Host.ViewModels
         partial void OnTesseraEaseFamilyChanged(string value)
         {
             if (_syncingEaseParts) return;
-            TesseraEaseVariantEnabled = !value.Equals("Linear", StringComparison.OrdinalIgnoreCase);
             SyncAniEaseFromParts();
         }
 
@@ -462,7 +462,6 @@ namespace MosaicShell.Host.ViewModels
             {
                 TesseraEaseFamily = family;
                 TesseraEaseVariant = variant;
-                TesseraEaseVariantEnabled = !family.Equals("Linear", StringComparison.OrdinalIgnoreCase);
             }
             finally
             {
@@ -525,7 +524,7 @@ namespace MosaicShell.Host.ViewModels
             }
 
             StatusMessage = id.Equals("Slate", StringComparison.OrdinalIgnoreCase)
-                ? "Slate overlay opened (preview). Idle timer still applies when armed."
+                ? "Slate is on screen. Move the mouse or press a key to close it."
                 : string.IsNullOrWhiteSpace(err)
                     ? $"{id} overlay opened. Hotkey: {ModuleUsageGuide.CurrentHotkey(id)}"
                     : err;
@@ -551,8 +550,6 @@ namespace MosaicShell.Host.ViewModels
         {
             AutostartEnabled = !AutostartEnabled;
             _services.Autostart.SetEnabled(AutostartEnabled, StartInTray);
-            Hub.AutostartHost = AutostartEnabled;
-            ModuleSettingsStore.Save("Hub", Hub);
             StatusMessage = AutostartEnabled
                 ? "MosaicShell will start when you sign in."
                 : "MosaicShell will not start when you sign in.";
@@ -829,11 +826,11 @@ namespace MosaicShell.Host.ViewModels
             IsArmed = false;
         }
 
-        public void ApplyInstalled(bool armed = false)
+        public void ApplyInstalled()
         {
             IsInstalled = true;
             IsRunning = false;
-            IsArmed = armed;
+            IsArmed = false;
         }
 
         public void ApplyRunning(bool running)

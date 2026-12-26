@@ -66,7 +66,7 @@ namespace MosaicShell.Core.Services.Mpris
                 _bus.PlayerChanged += OnPlayerChanged;
                 _art.Fetched += OnArtFetched;
                 await RefreshAllAsync().ConfigureAwait(false);
-                if (MediaSessionChangePolicy.MustPollTimelineIndependentlyOfFlyout && !_disposed)
+                if (!_disposed)
                 {
                     TimeSpan every = TimeSpan.FromMilliseconds(MediaSessionChangePolicy.TimelinePollMs);
                     _timelinePoll = _clock.CreateTimer(_ => PumpTimeline(), null, every, every);
@@ -224,7 +224,7 @@ namespace MosaicShell.Core.Services.Mpris
             MediaSessionInfo? prev = Current;
 
             double apiPos = next.PositionSeconds;
-            if (next.IsPlaying && prev is not null && MediaSessionChangePolicy.MustNotRewindPlayingScrubber && !raiseProgress && sameClock
+            if (next.IsPlaying && prev is not null && !raiseProgress && sameClock
                 && !(mirrored && _trackClock.Corrected)
                 && string.Equals(prev.Title, next.Title, StringComparison.Ordinal))
             {

@@ -143,7 +143,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         }
 
         /// <summary>
-        /// Single-HWND media card. The reveal wrap is what makes phase 2 animate at all - the
+        /// Single-HWND media card. The reveal wrap is what makes phase 2 animate at all: the
         /// pump drives <see cref="TesseraRevealHost"/> instances collected from the visual tree,
         /// so a card built from bare chrome yields zero hosts and silently skips its reveal while
         /// phase 1 still runs, which reads as a flat card next to the volume flyout.

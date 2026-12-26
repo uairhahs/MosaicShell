@@ -8,7 +8,7 @@ using MosaicShell.Host.ViewModels;
 
 namespace MosaicShell.Host.Tests
 {
-    /// <summary>Found in the Windows check of step 5 (2026-11-28): the page after Remove, and the row button's name.</summary>
+    /// <summary>The page shown after Remove, and the row button's name.</summary>
     public sealed class HubStepFiveFollowUpTests : HeadlessHostTest
     {
         [AvaloniaFact]

@@ -61,9 +61,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         public TesseraFlyoutPhase Phase { get; private set; } = TesseraFlyoutPhase.Hidden;
 
-        public bool HasOpenSession => Mode != TesseraFlyoutSessionMode.None && Phase != TesseraFlyoutPhase.Hidden;
-
-        public int Begin(TesseraFlyoutSessionMode mode, string kind, string? styleId, TesseraFlyoutPhase phase = TesseraFlyoutPhase.Entering)
+        public void Begin(TesseraFlyoutSessionMode mode, string kind, string? styleId)
         {
             if (mode == TesseraFlyoutSessionMode.None)
             {
@@ -74,8 +72,7 @@ namespace MosaicShell.Core.Modules.Tessera
             Mode = mode;
             Kind = kind ?? "";
             StyleId = styleId;
-            Phase = phase;
-            return Generation;
+            Phase = TesseraFlyoutPhase.Entering;
         }
 
         public void SetPhase(TesseraFlyoutPhase phase)
@@ -83,14 +80,13 @@ namespace MosaicShell.Core.Modules.Tessera
             Phase = phase;
         }
 
-        public int Clear()
+        public void Clear()
         {
             Generation++;
             Mode = TesseraFlyoutSessionMode.None;
             Kind = "";
             StyleId = null;
             Phase = TesseraFlyoutPhase.Hidden;
-            return Generation;
         }
 
         public TesseraFlyoutSessionSnapshot Snapshot(bool effectivelyShowing, TesseraFlyoutPhase? phase = null)
@@ -115,15 +111,12 @@ namespace MosaicShell.Core.Modules.Tessera
 
     public static class TesseraFlyoutIngressPolicy
     {
-
-        public const bool SoftRefreshMustHonorSessionGeneration = true;
-
         public static bool IsStale(
             int workGeneration,
             int sessionGeneration,
             TesseraFlyoutIngressKind kind)
         {
-            return kind != TesseraFlyoutIngressKind.Present && SoftRefreshMustHonorSessionGeneration && workGeneration != sessionGeneration;
+            return kind != TesseraFlyoutIngressKind.Present && workGeneration != sessionGeneration;
         }
 
         /// <summary>

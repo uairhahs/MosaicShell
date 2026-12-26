@@ -3,7 +3,7 @@ namespace MosaicShell.Core.Modules
     /// <summary>
     /// Canonical first-party module ids. Host and Core compare against these instead of restating
     /// the string, so a rename is one edit and a typo is a compile error.
-    /// <see cref="ModuleIdsTests"/> pins them to <see cref="ModuleCatalog.BuiltIns"/>.
+    /// A test pins them to <see cref="ModuleCatalog.BuiltIns"/>.
     /// </summary>
     public static class ModuleIds
     {

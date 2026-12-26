@@ -4,7 +4,7 @@ Before 2026-11-28 the default Frosted was **Skia frost** with no OS blur (see th
 
 **Platform honesty:** Windows 11 is the supported target for evaluation and any future ship decision. Windows 10 may still hit the technical acrylic gate on some builds, but Microsoft no longer fully supports Win10; MosaicShell makes **no promises** for Win10 acrylic or glass (best-effort only, frost fallback expected).
 
-## Enable (not alpha default)
+## Enable (the default for new installs)
 
 Hub: Tessera module config, **Native Translucency** (visible only after Win11 eval sign-off). Requires restart for process-wide corner radius.
 
@@ -31,7 +31,7 @@ Compile kill-switch: `TesseraNativeTranslucencyPolicy.Available` in Core (set `f
 - AngleEgl pinned process-wide (`AngleEgl` then `Software`) via [`Win32HostCompositionPolicy`](../../host/MosaicShell.Core/HostPlatform/Win32HostCompositionPolicy.cs).
 - Corner radius `12` only when `--tessera-native-translucency` is on (process-wide).
 - Eligible only when: trial flag, technical WinUIComposition floor (build 17134+), soft frost on, **not** stacked (`showMediaStrip != 1`).
-- `HideUntilCompositionReady` + generation-gated reveal unchanged.
+- The window stays hidden until composition is ready, and the generation-gated reveal is unchanged.
 - Skia frost slab skipped when `TesseraFlyoutGlassMode.NativeTranslucency`; edge chrome only.
 - BitBlt / live backdrop sampling stays forbidden.
 
@@ -93,14 +93,14 @@ These affect frost baseline too. Fix or accept before alpha glass sign-off; they
 
 Per-panel rounded native translucency on Win11. Implementation plan: [tessera-native-translucency-h3-n-windows.md](tessera-native-translucency-h3-n-windows.md).
 
-| Option                        | Pros                                 | Cons                                                           | Status     |
-| ----------------------------- | ------------------------------------ | -------------------------------------------------------------- | ---------- |
-| **(a) N FlyoutWindows**       | Per-card rounded native translucency | Z-order, placement, focus-passthrough, outside-click, FocusDim | **Chosen** |
-| **(b) One HWND, inner seams** | Cheap                                | Square/mismatched inner card corners on volume+media           | Rejected   |
+| Option                        | Pros                                 | Cons                                                            | Status     |
+| ----------------------------- | ------------------------------------ | --------------------------------------------------------------- | ---------- |
+| **(a) N FlyoutWindows**       | Per-card rounded native translucency | Z-order, placement, focus-passthrough, outside-click, focus dim | **Chosen** |
+| **(b) One HWND, inner seams** | Cheap                                | Square/mismatched inner card corners on volume+media            | Rejected   |
 
 CoreUI multi-tile shells follow the same fork (phase 2 after volume+media strip).
 
-**Phase 0 (Core, in tree):** [`TesseraNativeTranslucencyStackedPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraNativeTranslucencyStackedPolicy.cs), [`TesseraFlyoutOutsideClickPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutOutsideClickPolicy.cs).
+**Phase 0 (Core, in tree):** [`TesseraNativeTranslucencyStackedPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraNativeTranslucencyStackedPolicy.cs).
 
 **Phase 1 (Host, signed off 2026-08-23):** split stacked volume+media into `Tessera:vol` + `Tessera:media` HWNDs under `--tessera-native-translucency`. Win11 manual sign-off rows in [tessera-native-translucency-h3-n-windows.md](tessera-native-translucency-h3-n-windows.md) **PASS** (Meter, Gnome, Compact, Modern Flyouts).
 
@@ -108,12 +108,12 @@ Visual evaluation is complete on Win11, and H4 shipped as a persisted hub opt-in
 
 ## H4: Ship or kill
 
-**Outcome: Ship.** The Hub **Native Translucency** toggle persists `UseNativeTranslucency` (default off, so frost stays the default look) and is the only opt-in once Win11 sign-off is recorded; `--tessera-native-translucency` is ignored after that. Both `Available` kill switches remain `true`.
+**Outcome: Ship.** The Hub **Native Translucency** toggle persists `UseNativeTranslucency` (default on since 2026-12-26; frost where the system has no blur) and alone decides once Win11 sign-off is recorded; `--tessera-native-translucency` is ignored after that. Both `Available` kill switches remain `true`.
 
-| Outcome  | Action                                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Kill** | Leave AngleEgl pin; `Available = false` or remove flag; frost remains alpha look                                   |
-| **Ship** | Persisted hub opt-in (`UseNativeTranslucency`, default frost); document Win11 as supported; Win10 best-effort only |
+| Outcome  | Action                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Kill** | Leave AngleEgl pin; `Available = false` or remove flag; frost remains alpha look                                 |
+| **Ship** | Persisted hub setting (`UseNativeTranslucency`, default on); document Win11 as supported; Win10 best-effort only |
 
 Do **not** flip `tessera_layout_fidelity` or any Hub `*_mvp` flag for acrylic. Glass authenticity is separate from layout sign-off.
 
@@ -145,6 +145,5 @@ Solid, as Windows' own flyouts turn opaque (`ITransparencyEffects`, read at each
 
 - [`TesseraNativeTranslucencyPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraNativeTranslucencyPolicy.cs): single-shell acrylic
 - [`TesseraNativeTranslucencyStackedPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraNativeTranslucencyStackedPolicy.cs): H3 N-window stacked acrylic
-- [`TesseraFlyoutOutsideClickPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutOutsideClickPolicy.cs): union bounds
 - [`TesseraFlyoutGlassPolicy`](../../host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutGlassPolicy.cs): `NativeTranslucency` mode
 - Tests: [`TesseraNativeTranslucencyPolicyTests`](../../host/MosaicShell.Core.Tests/TesseraNativeTranslucencyPolicyTests.cs), [`TesseraNativeTranslucencyStackedPolicyTests`](../../host/MosaicShell.Core.Tests/TesseraNativeTranslucencyStackedPolicyTests.cs), [`TesseraNativeTranslucencySignOffPolicyTests`](../../host/MosaicShell.Core.Tests/TesseraNativeTranslucencySignOffPolicyTests.cs)

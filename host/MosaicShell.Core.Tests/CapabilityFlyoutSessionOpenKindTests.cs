@@ -7,8 +7,8 @@ using MosaicShell.Core.Services;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// "Open kind" is what the presenter has open, not what was last asked for (audit F18). Before this the value
-    /// was set from the request before the presenter acted, and kept when a cold present was suppressed.
+    /// "Open kind" is what the presenter has open, not what was last asked for: a suppressed cold
+    /// present must not set it.
     /// </summary>
     public sealed class CapabilityFlyoutSessionOpenKindTests
     {

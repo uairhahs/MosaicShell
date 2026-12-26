@@ -11,4 +11,4 @@ Rainmeter **Pulse** promised a desktop **audio visualizer**.
 
 ## Host today
 
-Native Pulse widget via `IAudioLevelService` bands. See parity `tile_pulse_mvp`. Install stub: [`Tiles/Pulse`](../../Tiles/Pulse).
+Native Pulse widget: a frequency spectrum of `IAudioLevelService`, with ModularVisualizer's styles as presets. See parity `tile_pulse_mvp`. Install stub: [`Tiles/Pulse`](../../Tiles/Pulse).

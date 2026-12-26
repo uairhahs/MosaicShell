@@ -6,18 +6,6 @@ namespace MosaicShell.Core.Modules.Tessera
     /// </summary>
     public static class TesseraFlyoutPresentHandoffPolicy
     {
-        /// <summary>
-        /// Kind, style, or single↔stacked mode change must cancel coalesced Update / deferred Patch
-        /// so a late flush cannot replace the new session.
-        /// </summary>
-        public const bool PresentMustInvalidatePendingQueuesOnSessionChange = true;
-
-        /// <summary>
-        /// SoftRefresh shares the patch coalescer; a rejected flush must schedule last-value retry
-        /// (same as Patch), never drop the request.
-        /// </summary>
-        public const bool SoftRefreshMustScheduleDeferredLastValue = true;
-
         public static bool ShouldPostHideToUiThread(bool alreadyOnUiThread)
         {
             return !alreadyOnUiThread;
@@ -36,7 +24,9 @@ namespace MosaicShell.Core.Modules.Tessera
             string? openStyle,
             string? nextStyle)
         {
-            return PresentMustInvalidatePendingQueuesOnSessionChange && hasOpenSession
+            // Kind, style, or single↔stacked mode change must cancel coalesced Update / deferred Patch so a late
+            // flush cannot replace the new session.
+            return hasOpenSession
                 && (openStacked != nextStacked
                     || !string.Equals(openKind ?? "", nextKind ?? "", StringComparison.OrdinalIgnoreCase)
                     || !string.Equals(openStyle ?? "", nextStyle ?? "", StringComparison.OrdinalIgnoreCase));

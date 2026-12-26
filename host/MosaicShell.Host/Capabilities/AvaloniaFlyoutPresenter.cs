@@ -273,7 +273,7 @@ namespace MosaicShell.Host.Capabilities
                 try { single?.Close(); } catch { /* ignore */ }
                 CloseFocusDim();
                 CancelDeferredPatch();
-                _ = _session.Clear();
+                _session.Clear();
                 return;
             }
 
@@ -304,7 +304,7 @@ namespace MosaicShell.Host.Capabilities
 
             CloseFocusDim();
             CancelDeferredPatch();
-            _ = _session.Clear();
+            _session.Clear();
         }
 
         public bool IsVisible(string moduleId)
@@ -456,7 +456,7 @@ namespace MosaicShell.Host.Capabilities
                     Log($"pipeline shadow disagreement {disagreement.ToTraceText()} kind={request.Kind} style={request.StyleId}");
                 }
 
-                // Until C4 gives the window a revive-during-exit path, the two decisions only the unified resolver
+                // The window has no revive-during-exit path, so the two decisions only the unified resolver
                 // makes run on the closest existing executor: rebuild the content in place and present again.
                 if (decision is FlyoutIngressDecision.RebuildStructure or FlyoutIngressDecision.ReviveDuringExit)
                 {
@@ -560,10 +560,12 @@ namespace MosaicShell.Host.Capabilities
 
         private static FlyoutIngressState BuildIngressState(FlyoutWindow? existing, FlyoutRequest request, bool allowLivePatch)
         {
+            // While a flyout HWND is registered, Host must ApplyRequest/Show on that instance, never Close()+new.
+            // Composition surfaces overlap and stack when recreated.
             return new FlyoutIngressState
             {
                 HasExistingWindow = existing is not null,
-                ReuseRegisteredHwnd = TesseraFlyoutLiveSyncPolicy.MustReuseRegisteredFlyoutHwnd,
+                ReuseRegisteredHwnd = true,
                 OpenKind = existing?.Kind,
                 OpenStyleId = existing?.StyleId,
                 RequestKind = request.Kind,
@@ -602,8 +604,7 @@ namespace MosaicShell.Host.Capabilities
 
             reuse.EnsureLivePump();
             PresentFlyout(reuse, request);
-            if (TesseraFlyoutLiveSyncPolicy.ShouldPlayShowAnimationAfterApplyRequest(
-                    reuseWasVisible, TesseraFlyoutWindowPolicy.HideUntilCompositionReady))
+            if (TesseraFlyoutLiveSyncPolicy.ShouldPlayShowAnimationAfterApplyRequest(reuseWasVisible))
             {
                 reuse.PlayShowAnimation();
             }
@@ -639,7 +640,7 @@ namespace MosaicShell.Host.Capabilities
             {
                 lock (_gate)
                 {
-                    // ClosedMustOnlyUnregisterSameInstance: a superseded HWND must not clear the live session.
+                    // A superseded HWND must not clear the live session.
                     if (_windows.TryGetValue(request.ModuleId, out FlyoutWindow? current)
                         && ReferenceEquals(current, window))
                     {
@@ -660,13 +661,12 @@ namespace MosaicShell.Host.Capabilities
 
             EnsureTesseraSession(request, TesseraFlyoutSessionMode.Single);
 
-            // Two unowned Topmost windows: the one shown LAST usually wins Z-order on Win32.
-            // Show FocusDim first (if enabled), then the flyout, then HWND-stack as belt-and-suspenders.
+            // Two unowned topmost windows: the one shown last usually wins the Z-order on Win32, so show the focus dim
+            // first (if enabled), then the flyout, then restack the flyout above it.
             SyncFocusDim(request);
 
-            // Consolidation (60e883e) used unowned Show(). Show(owner) from 83a9e57 made the
-            // flyout lose Z-order to unowned FocusDim and often paint as an empty Transparent HWND.
-            // SoftFrost: Show at Opacity 0, layout, then reveal, avoids black composition-clear flash.
+            // Unowned Show(): with an owner the flyout loses the Z-order to the unowned focus dim and can paint as an
+            // empty transparent HWND. Shown at opacity 0, laid out, then revealed, so no black composition clear flashes.
             window.Show();
 
             window.EnsureLivePump();
@@ -676,13 +676,18 @@ namespace MosaicShell.Host.Capabilities
 
         private bool TryPatchLive(FlyoutWindow existing, FlyoutRequest request, bool resetDismiss)
         {
+            int priorMonitor = existing.FlyoutRequest.MonitorIndex;
             if (!existing.TryApplyLive(request, _services, resetDismiss))
             {
                 return false;
             }
 
+            if (priorMonitor != request.MonitorIndex)
+            {
+                _focusDim?.PlaceOnMonitor(request.MonitorIndex);
+            }
+
             Log($"patch kind={request.Kind} style={request.StyleId}");
-            // (PatchImpliesPresent|Win32Restack are false, Core tests).
             existing.EnsureLivePump();
 
             return true;
@@ -702,17 +707,11 @@ namespace MosaicShell.Host.Capabilities
                 return;
             }
 
-            _ = _session.Begin(mode, request.Kind, request.StyleId);
+            _session.Begin(mode, request.Kind, request.StyleId);
         }
 
         private void DeferIngress(TesseraFlyoutIngressWork work, TimeSpan delay)
         {
-            if (work.Kind == TesseraFlyoutIngressKind.SoftRefresh
-                && !TesseraFlyoutLiveSyncPolicy.SoftRefreshMustScheduleDeferredLastValue)
-            {
-                return;
-            }
-
             _ingress.Enqueue(work);
             if (delay <= TimeSpan.Zero)
             {
@@ -764,9 +763,6 @@ namespace MosaicShell.Host.Capabilities
             RestackAboveDim(window);
 
             bool focusDimOn = _focusDim is not null;
-            string layered = TesseraFlyoutWindowPolicy.MustApplyPresentableLayeredAlpha
-                ? Win32WindowChrome.ForceOpaqueLayer(window)
-                : "skipped";
             Screen? screen = window.Screens?.ScreenFromWindow(window)
                          ?? window.Screens?.ScreenFromPoint(window.Position);
             Log(
@@ -777,10 +773,10 @@ namespace MosaicShell.Host.Capabilities
                 $"screen=({screen?.WorkingArea.X},{screen?.WorkingArea.Y} {screen?.WorkingArea.Width}x{screen?.WorkingArea.Height}) " +
                 $"scaling={window.RenderScaling:0.##} " +
                 $"hint={string.Join('|', window.TransparencyLevelHint)} " +
-                $"actual={window.ActualTransparencyLevel} layered={layered}");
+                $"actual={window.ActualTransparencyLevel}");
             if (TesseraFlyoutDiagnostics.IsEnabled(DiagnosticLogLevel.Debug))
             {
-                // A2 (audit H3): an outgoing window that outlives its replacement shows up here.
+                // An outgoing window that outlives its replacement shows up here.
                 (int total, int visibleWindows) = Win32WindowChrome.CountProcessTopLevelWindows();
                 int tracked;
                 lock (_gate)
@@ -936,8 +932,7 @@ namespace MosaicShell.Host.Capabilities
 
                 StopStackedAutoDismiss();
             }
-            else if (_stackedSession is not null
-                     && TesseraNativeTranslucencyStackedPolicy.TransientDismissMustHideAllSlots)
+            else if (_stackedSession is not null)
             {
                 // Superseded single-shell CapsLock Tick: ignore; do not touch live volume/media.
                 Log($"ignore superseded transient-dismiss key={moduleId}");
@@ -951,11 +946,7 @@ namespace MosaicShell.Host.Capabilities
             }
             catch { /* ignore */ }
 
-            if (!TesseraFocusDimPolicy.ShouldCloseFocusDimOnTransientDismiss())
-            {
-                return;
-            }
-
+            // In the same turn as the flyout's Hide, or a timer dismiss leaves the dim over the desktop.
             Log("transient-dismiss, closing focusDim");
             CloseFocusDim();
         }
@@ -971,18 +962,16 @@ namespace MosaicShell.Host.Capabilities
                 bool nativeTranslucencyEligible = TesseraFlyoutMaterialFactory.NativeTranslucencyEligibleFromPayload(
                     request.Payload, request.StyleId, request.Kind);
                 bool settingsWantBlur = TesseraFlyoutRequestBuilder.BackdropBlurFromPayload(request.Payload);
-                TesseraFlyoutGlassBinder.Binding glass = TesseraFlyoutGlassBinder.ApplyForLiveFlyout(settingsWantBlur, nativeTranslucencyEligible);
-                Log(
-                    $"glass mode={glass.Mode} backdrop={glass.UseBackdropBlur} " +
-                    $"embeddedPreview={glass.UseEmbeddedPreview} softFrostHwnd={glass.SoftFrostHwndReady} " +
-                    $"nativeTranslucency={glass.NativeTranslucencyEligible}");
+                TesseraFlyoutGlassMode glass = TesseraFlyoutGlassBinder.ApplyForLiveFlyout(settingsWantBlur, nativeTranslucencyEligible);
+                Log($"glass mode={glass} lighterFrost={settingsWantBlur}");
 
                 TesseraFlyoutViewModel vm = TesseraFlyoutViewModel.FromRequest(_services, request, _hostUi);
                 Control root = TesseraStyleFactory.Create(
                     request.StyleId ?? "Fluent",
                     vm,
                     accentColor: TesseraFlyoutRequestBuilder.AccentFromPayload(request.Payload),
-                    embeddedPreview: glass.UseEmbeddedPreview,
+                    _services.Accent,
+                    embeddedPreview: false,
                     sessionAlreadyShowing: sessionAlreadyShowing);
                 double scale = TesseraFlyoutRequestBuilder.FlyoutScaleFromPayload(request.Payload);
                 if (Math.Abs(scale - 1.0) > 0.01)
@@ -994,7 +983,7 @@ namespace MosaicShell.Host.Capabilities
                     };
                 }
 
-                return TesseraChrome.WrapFlyoutContent(root);
+                return root;
             }
 
             return BuildFallbackContent(request, null);

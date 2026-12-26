@@ -6,17 +6,6 @@ namespace MosaicShell.Core.Modules.Tessera
     /// </summary>
     public static class TesseraFlyoutDismissCoordinator
     {
-        /// <summary>
-        /// Stacked (and session-owned) HUDs arm one presenter clock. Per-HWND
-        /// <c>ResetDismissTimer</c> must stay suppressed for those slots.
-        /// </summary>
-        public const bool SessionOwnsAutoDismissClock = true;
-
-        public static bool WindowMustSuppressAutoDismiss(bool sessionOwnsClock)
-        {
-            return sessionOwnsClock;
-        }
-
         public static bool ShouldArmSessionAutoDismiss(int autoDismissMs, bool sessionOpen)
         {
             return sessionOpen && autoDismissMs > 0;

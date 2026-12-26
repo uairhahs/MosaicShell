@@ -98,6 +98,18 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public void A_colour_row_reads_its_default_and_stores_what_is_picked()
+        {
+            Install(Id, "Capability", """[ { "Section": "Look", "Rows": [ { "Key": "Tint", "Kind": "Color", "Default": "#3fa9f5" } ] } ]""");
+            ModuleSettingsDocument page = Schema().Open();
+
+            _ = page.Get<string>("Tint").Should().Be("#3FA9F5");
+            page.Set("Tint", "ff0000");
+            _ = Stored()["Tint"]!.GetValue<string>().Should().Be("#FF0000");
+            _ = page.Invoking(p => p.Set("Tint", "blue-ish")).Should().Throw<ArgumentException>();
+        }
+
+        [Fact]
         public void A_manifest_without_settings_has_no_page()
         {
             string path = ModuleManifest.PathInModule("Bare");
@@ -219,13 +231,13 @@ namespace MosaicShell.Core.Tests
             IReadOnlyList<string> problems = ManifestSettingsSchema.Problems(ModuleManifest.TryLoad(Id)!);
 
             _ = problems.Should().Equal(
-                "Dial: \"Knob\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList or ActionList.",
+                "Dial: \"Knob\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList, ActionList, Color or Picture.",
                 "A Toggle row has no Key.",
                 "Ok: the key is used by an earlier row.",
                 "Pick: a Choice needs Options.",
                 "Count: a Number needs a Min below its Max.",
                 "Style: only the Style row can use the key Style.",
-                "Look: \"Custom\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList or ActionList.",
+                "Look: \"Custom\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList, ActionList, Color or Picture.",
                 "Lost: ShownWhen names \"Missing\", which is not a Toggle on this page; the row is always shown.");
         }
 

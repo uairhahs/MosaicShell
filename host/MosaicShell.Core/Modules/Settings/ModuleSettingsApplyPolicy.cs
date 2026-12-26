@@ -50,7 +50,7 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return kind switch
             {
-                SettingKind.Number => NumberDebounceMs,
+                SettingKind.Number or SettingKind.Color => NumberDebounceMs,
                 SettingKind.TextList or SettingKind.ActionList => ListDebounceMs,
                 _ => 0,
             };

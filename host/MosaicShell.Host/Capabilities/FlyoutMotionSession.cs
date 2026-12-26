@@ -56,8 +56,6 @@ namespace MosaicShell.Host.Capabilities
                 return;
             }
 
-            _ = TesseraFlyoutMotionPlan.HostMustExecuteMotionPlanBothTopologies;
-
             FlyoutWindow sample = windows[0];
             FlyoutRequest request = sample.FlyoutRequest;
             bool showMedia = TesseraFlyoutRequestBuilder.ShowMediaStripFromPayload(request.Payload);
@@ -83,8 +81,9 @@ namespace MosaicShell.Host.Capabilities
                     window.BeginMotion(entrance);
                 }
 
+                // Phase 2 starts early enough to be visibly under way when phase 1 ends; InOut curves sit near 0 for a
+                // long time.
                 if (entrance
-                    && TesseraFlyoutAnimationPolicy.ShowPhase2MustOverlapUntilMidBand
                     && plan.Steps.Any(static s => s.Kind == TesseraFlyoutMotionStepKind.Phase2))
                 {
                     await RunOverlappedShowAsync(windows, plan).ConfigureAwait(true);
@@ -102,27 +101,6 @@ namespace MosaicShell.Host.Capabilities
                                 if (step.WaitMs > 0)
                                 {
                                     await Task.Delay(step.WaitMs).ConfigureAwait(true);
-                                }
-
-                                if (entrance)
-                                {
-                                    foreach (FlyoutWindow window in windows)
-                                    {
-                                        window.PreparePhase2Show();
-                                    }
-
-                                    if (TesseraFlyoutAnimationPolicy.PreparePhase2ShowMustYieldForRender
-                                                                        || TesseraFlyoutAnimationPolicy.PreparePhase2ShowMustPaintRestClientBeforeWipe)
-                                    {
-                                        await Dispatcher.UIThread.InvokeAsync(
-                                            static () => { },
-                                            DispatcherPriority.Render);
-                                    }
-
-                                    foreach (FlyoutWindow window in windows)
-                                    {
-                                        window.PreparePhase2ShowArmWipe();
-                                    }
                                 }
 
                                 break;
@@ -217,16 +195,8 @@ namespace MosaicShell.Host.Capabilities
                 window.PreparePhase2Show();
             }
 
-            if (TesseraFlyoutAnimationPolicy.PreparePhase2ShowMustYieldForRender
-                || TesseraFlyoutAnimationPolicy.PreparePhase2ShowMustPaintRestClientBeforeWipe)
-            {
-                await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Render);
-            }
-
-            foreach (FlyoutWindow window in windows)
-            {
-                window.PreparePhase2ShowArmWipe();
-            }
+            // The unhidden, still collapsed media must reach the compositor before phase 2 ticks, or its first frame pops.
+            await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Render);
 
             Task p2Task = phase2.Count > 0
                 ? FlyoutMotionController.RunPhase2SlotsAsync(phase2, entrance: true)

@@ -111,9 +111,8 @@ namespace MosaicShell.Core.Tests
         }
 
         /// <summary>
-        /// Batch 5. <c>TesseraStackedPlacementPolicy.ResolveLayoutKind</c> used to be the sole
-        /// owner of "which cluster shape does this style use"; the profile now carries the same
-        /// fact so Host reveal code and stacked-placement code cannot disagree about it.
+        /// The profile owns "which cluster shape does this style use", so Host reveal code and
+        /// stacked-placement code cannot disagree about it.
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]
@@ -136,7 +135,7 @@ namespace MosaicShell.Core.Tests
         /// Styles Square, CoreUI, and MaterialYou never participate in H3 stacked placement
         /// (<c>ResolveLayoutKind</c> and <c>EstimatePlacements</c> both fall through to their
         /// shared default arm for these three), so the rest-size invariant below does not apply
-        /// to them - their profile sizes serve reveal binders, not a stacked-cluster estimate.
+        /// to them: their profile sizes serve reveal binders, not a stacked-cluster estimate.
         /// </summary>
         private static readonly HashSet<string> StylesWithoutStackedPlacement =
         [
@@ -178,9 +177,7 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.Co
         }
 
         /// <summary>
-        /// Batch 6. <c>TesseraNativeTranslucencyStackedPolicy.ResolvePanelCornerRadiusDip</c>'s (style,
-        /// role) design-radius switch used to be the sole owner of Meter's spine/pill split and
-        /// Gnome's pill radius; the profile now carries both per-role values.
+        /// The profile owns the corner radius of each role (Meter's spine and pill differ).
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]
@@ -194,8 +191,7 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.Co
         }
 
         /// <summary>
-        /// Batch 6. Only CoreUI is the multi-tile style; the profile now carries that fact
-        /// instead of <c>IsCoreUiMultiTile</c> re-deriving it via a normalize-and-compare.
+        /// Only CoreUI is the multi-tile style.
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]
@@ -206,9 +202,7 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.Co
         }
 
         /// <summary>
-        /// Batch 8. <c>StylePhase2WithoutMediaStrip</c> and <c>StylePhase2UsesInLayoutMedia</c>
-        /// each re-derived their one-style answer via a normalize-and-compare; the profile now
-        /// carries both facts directly.
+        /// The profile owns which styles animate phase 2 without a media strip.
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]
@@ -227,8 +221,7 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.Co
         }
 
         /// <summary>
-        /// Batch 8. <c>TesseraStatusFlyoutPolicy.ResolveChipCornerRadiusDip</c>'s per-style switch
-        /// used to be the sole owner of the status-chip radius; the profile now carries it.
+        /// The profile owns the status chip's corner radius.
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]
@@ -239,9 +232,7 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.Co
         }
 
         /// <summary>
-        /// Batch 3. Only Windows11 needs a dedicated StrokeB HWND region; the profile now
-        /// carries that fact instead of <c>StyleNeedsStrokeBRegion</c> re-deriving it via a
-        /// normalize-and-compare.
+        /// Only Windows11 needs a dedicated StrokeB HWND region.
         /// </summary>
         [Theory]
         [MemberData(nameof(TesseraStyleIds))]

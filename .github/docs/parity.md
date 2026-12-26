@@ -12,7 +12,7 @@ This page covers flag-naming conventions and current status. For the detailed pe
 - `CompanionProof`: every `true` flag that matters for Tessera/tiles should name a proof test.
 - `Oversold_mvp_flags_are_false_until_bars_met`: guardrail test; do not weaken without intent.
 
-Run: `dotnet test host/MosaicShell.Core.Tests --filter HubParity`
+Run: `dotnet test host/MosaicShell.Core.Tests --filter HubParityBacklogTests`
 
 ## Flag naming
 

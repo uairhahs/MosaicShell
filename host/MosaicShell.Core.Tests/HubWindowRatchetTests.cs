@@ -29,7 +29,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void No_list_on_a_scrolled_page_scrolls_its_selection_into_view()
         {
-            // Tessera's position picker did, and the request bubbled up to the page: the page opened 42% down (2026-11-28).
+            // Tessera's position picker did, and the request bubbled up to the page, which opened 42% down.
             foreach (string xaml in new[] { MainWindowXaml, ModulePageXaml })
             {
                 foreach (Match list in Regex.Matches(xaml, "<ListBox\\s[^>]*>"))
@@ -105,8 +105,8 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Settings_is_one_box_in_the_page_scroll_not_a_card_per_option()
         {
-            // A card per option made a short page look long and busy (user, 2026-11-26). One box, grouped by headings
-            // and dividers, scrolled by the page's own scroll viewer. The diagnostic probe sits last (audit U21).
+            // A card per option made a short page look long and busy. One box, grouped by headings
+            // and dividers, scrolled by the page's own scroll viewer. The diagnostic probe sits last.
             int start = MainWindowXaml.IndexOf("IsVisible=\"{Binding IsSettings}\"", StringComparison.Ordinal);
             int end = MainWindowXaml.IndexOf("<!-- Remove confirmation", StringComparison.Ordinal);
             _ = start.Should().BePositive();
@@ -141,7 +141,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void There_is_no_separate_welcome_page()
         {
-            // Welcome repeated what Setup had done and what Home could say itself (user, 2026-11-26; audit U03, U25).
+            // Welcome repeated what Setup had done and what Home could say itself.
             _ = MainWindowXaml.Should().NotContain("IsWelcome");
             _ = MainWindowXaml.Should().NotContain("CompleteWelcomeCommand");
             _ = MainWindowXaml.Should().Contain("Your desktop, composed.");
@@ -162,7 +162,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void The_hub_window_cannot_be_maximized()
         {
-            // User, 2026-11-26: the full-screen toggle in the title bar goes; the Hub is a fixed-shape window. The native
+            // The Hub is a fixed-shape window. The native
             // caption reads CanMaximize; Avalonia's drawn title bar (Linux, 12.2) reads TitleBarDecorations, which also has
             // a separate full-screen button.
             _ = MainWindowXaml.Should().Contain("CanMaximize=\"False\"");

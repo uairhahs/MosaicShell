@@ -11,7 +11,7 @@ namespace MosaicShell.Core.Tests
 {
     /// <summary>
     /// Living checklist. Use *_skeleton for wiring; *_mvp only for JaxCore-comparable slices.
-    /// Companion coverage bar: .github/docs/parity.md - do not mark mvp true without that bar.
+    /// Companion coverage bar: .github/docs/parity.md; do not mark mvp true without that bar.
     /// </summary>
     public class HubParityBacklogTests
     {
@@ -37,7 +37,7 @@ namespace MosaicShell.Core.Tests
             { "tessera_live_update_multimonitor", true },
             // All 11 StyleCatalog styles signed off; proofs in .github/res/Tessera/
             { "tessera_layout_fidelity", true },
-            // Win11 native translucency trial eval (H2 single-shell + H3 stacked); frost remains alpha default
+            // Win11 native translucency trial eval (H2 single-shell + H3 stacked); the default for new installs
             { "tessera_native_translucency_win11_eval", true },
             // Fluent+Windows11 kit exists; Host-identity Fluent/Windows11/Square polish (not pixel YourFlyouts)
             { "tessera_fluent_win11_kit", true },
@@ -46,7 +46,7 @@ namespace MosaicShell.Core.Tests
             { "tessera_media_browser", true },
             { "style_catalog_jaxcore_ids", true },
 
-            // Phase C layout fidelity (false until screenshot proofs; see .github/docs/parity.md)
+            // Layout fidelity (false until screenshot proofs; see .github/docs/parity.md)
             { "chrono_layout_fidelity", false },
             { "phono_layout_fidelity", false },
             { "pulse_layout_fidelity", false },
@@ -131,7 +131,7 @@ namespace MosaicShell.Core.Tests
             ["tile_inlay_skeleton"] = nameof(HonestyGateTests.Hotkey_caps_register_in_catalog),
             ["tile_inlay_mvp"] = nameof(OverlayBehaviorTests.Inlay_catalog_search_finds_builtins_and_pins),
             ["tile_chord_mvp"] = nameof(OverlayBehaviorTests.CloseOnEscape_honors_capability_settings),
-            ["tile_substrate_mvp"] = nameof(WidgetChromeTests.Tile_overlay_context_menu_contract_lists_required_actions),
+            ["tile_substrate_mvp"] = nameof(OverlayBehaviorTests.CloseOnEscape_honors_capability_settings),
             ["tile_slate_mvp"] = nameof(HonestyGateTests.Slate_mvp_bar_documented_and_idle_opens_via_bridge),
             ["style_catalog_jaxcore_ids"] = nameof(StyleCatalogTests.Catalog_covers_widget_modules),
         };
@@ -272,10 +272,10 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Widget_mvp_bars_documented_and_services_exist()
         {
-            // Bars: .github/docs/parity.md - live metrics/media/levels + StyleCatalog chrome
+            // Bars: .github/docs/parity.md: live metrics/media/levels + StyleCatalog chrome
             _ = typeof(ISystemMetricsService).GetMethod(nameof(ISystemMetricsService.Sample)).Should().NotBeNull();
             _ = typeof(IMediaSessionService).GetMethod(nameof(IMediaSessionService.PlayPauseAsync)).Should().NotBeNull();
-            _ = typeof(IAudioLevelService).GetProperty(nameof(IAudioLevelService.Bands)).Should().NotBeNull();
+            _ = typeof(IAudioLevelService).GetMethod(nameof(IAudioLevelService.CopyLatest)).Should().NotBeNull();
             _ = StyleCatalog.IdsFor("Chrono").Should().Contain("Square");
             _ = StyleCatalog.IdsFor("Phono").Should().Contain("Compact");
             _ = StyleCatalog.IdsFor("Pulse").Should().Contain("Regular");

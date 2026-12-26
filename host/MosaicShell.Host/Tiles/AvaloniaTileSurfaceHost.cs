@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
@@ -11,6 +12,7 @@ using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Host.Capabilities;
 using MosaicShell.Host.Theming;
+using MosaicShell.Host.Tiles.Slate;
 using MosaicShell.Host.Tiles.Surfaces;
 
 namespace MosaicShell.Host.Tiles
@@ -24,6 +26,8 @@ namespace MosaicShell.Host.Tiles
         private readonly HostServices _services = services;
         private readonly IHostUiBridge _hostUi = hostUi;
         private readonly Action<string>? _onClosedByUser = onClosedByUser;
+        private bool _leaving;
+        private readonly SlateOverlay _slate = new(services, () => onClosedByUser?.Invoke(ModuleIds.Slate));
 
         public bool Show(string moduleId, out string? error)
         {
@@ -34,6 +38,13 @@ namespace MosaicShell.Host.Tiles
         {
             try
             {
+                if (IsSlate(moduleId))
+                {
+                    _slate.Show();
+                    error = null;
+                    return true;
+                }
+
                 if (_windows.ContainsKey(moduleId))
                 {
                     Focus(moduleId);
@@ -59,6 +70,14 @@ namespace MosaicShell.Host.Tiles
 
                 Control surface = TileSurfaceFactory.Create(info, _services);
                 TileOverlayWindow window = new(info, surface, _hostUi);
+                window.Closing += (_, e) =>
+                {
+                    // Sign-out and shutdown close every window, in any order, before the Host tears down.
+                    if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown)
+                    {
+                        SaveForNextStart();
+                    }
+                };
                 window.Closed += (_, _) =>
                 {
                     PersistAll();
@@ -77,8 +96,12 @@ namespace MosaicShell.Host.Tiles
 
                 if (restore is not null)
                 {
-                    window.Width = Math.Max(window.MinWidth, restore.Width);
-                    window.Height = Math.Max(window.MinHeight, restore.Height);
+                    if (!window.FitsItsContent)
+                    {
+                        window.Width = Math.Max(window.MinWidth, restore.Width);
+                        window.Height = Math.Max(window.MinHeight, restore.Height);
+                    }
+
                     window.Position = new PixelPoint(restore.X, restore.Y);
                 }
                 else
@@ -100,8 +123,20 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
+        /// <summary>Slate covers every screen, so it has windows of its own and no place to remember.</summary>
+        private static bool IsSlate(string moduleId)
+        {
+            return moduleId.Equals(ModuleIds.Slate, StringComparison.OrdinalIgnoreCase);
+        }
+
         public void Focus(string moduleId)
         {
+            if (IsSlate(moduleId))
+            {
+                _slate.Focus();
+                return;
+            }
+
             if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
             {
                 return;
@@ -125,6 +160,12 @@ namespace MosaicShell.Host.Tiles
 
         public void Close(string moduleId)
         {
+            if (IsSlate(moduleId))
+            {
+                _slate.Close(fade: false);
+                return;
+            }
+
             if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
             {
                 return;
@@ -148,14 +189,29 @@ namespace MosaicShell.Host.Tiles
             _ = Show(moduleId, state, out _);
         }
 
+        /// <summary>
+        /// Saves the open widgets as MosaicShell goes away, and saves no more: each widget that closes on the way out
+        /// would otherwise be taken off the list the next start opens.
+        /// </summary>
+        public void SaveForNextStart()
+        {
+            PersistAll();
+            _leaving = true;
+        }
+
         public void PersistAll()
         {
+            if (_leaving)
+            {
+                return;
+            }
+
             List<TileSessionState> states = [.. _windows.Values.Select(w => new TileSessionState(
                 w.ModuleId,
                 w.Position.X,
                 w.Position.Y,
-                w.Width,
-                w.Height))];
+                w.ClientSize.Width,
+                w.ClientSize.Height))];
             SessionStore.Save(states);
         }
     }
@@ -168,18 +224,45 @@ namespace MosaicShell.Host.Tiles
     {
         public string ModuleId { get; }
         public bool IsDesktopWidget { get; }
+
+        /// <summary>True when the window takes the size its content asks for (<see cref="IFramelessTile"/>).</summary>
+        public bool FitsItsContent { get; }
+
         private readonly IHostUiBridge _hostUi;
+        private readonly Control _surface;
         private TileZLayer _layer;
+        private TileEdge _edge;
+        private TileEdge _dragged;
+        private bool _isSavingSize;
+        private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi)
         {
             ModuleId = info.Id;
             _hostUi = hostUi;
+            _surface = surface;
             IsDesktopWidget = info.Kind == ModuleKind.Widget;
             _layer = TileZLayerPolicy.InitialLayer(info.Kind, info.Id);
 
             Title = $"MosaicShell: {info.DisplayName}";
-            ApplyDefaultSize(info);
+            FitsItsContent = surface is IFramelessTile;
+            if (FitsItsContent)
+            {
+                SizeToContent = SizeToContent.WidthAndHeight;
+                ModuleSettingsStore.Saved += OnSettingsSaved;
+                _dragPaused.Tick += (_, _) => SaveDraggedSize();
+                Closing += (_, _) => SaveDraggedSize();
+                Closed += (_, _) =>
+                {
+                    _dragPaused.Stop();
+                    ModuleSettingsStore.Saved -= OnSettingsSaved;
+                };
+            }
+            else
+            {
+                ApplyDefaultSize(info);
+            }
+
             MinWidth = 160;
             MinHeight = 100;
             CanResize = true;
@@ -208,13 +291,26 @@ namespace MosaicShell.Host.Tiles
                 BorderBrush = ThemeTokens.Brush(ThemeTokens.ControlStroke),
                 BorderThickness = new Thickness(1),
                 ClipToBounds = true,
-                // Content is the frame - no title strip.
+                // Content is the frame: no title strip.
                 Child = new Border
                 {
                     Padding = new Thickness(IsDesktopWidget ? 12 : 14),
                     Child = surface
                 }
             };
+            if (FitsItsContent)
+            {
+                // The outline shows only under the pointer, so a quiet widget can still be found and moved.
+                IBrush? outline = shell.BorderBrush;
+                shell.Background = Brushes.Transparent;
+                shell.BorderBrush = Brushes.Transparent;
+                shell.PointerEntered += (_, _) => shell.BorderBrush = outline;
+                shell.PointerExited += (_, _) => shell.BorderBrush = Brushes.Transparent;
+            }
+
+            // Ahead of the content, which would otherwise take the press or leave its own pointer shape.
+            AddHandler(PointerMovedEvent, OnPointerMovedOverEdges, RoutingStrategies.Tunnel);
+            AddHandler(PointerPressedEvent, OnEdgePointerPressed, RoutingStrategies.Tunnel);
             shell.PointerPressed += OnSurfacePointerPressed;
             shell.ContextMenu = BuildContextMenu();
             Content = shell;
@@ -342,6 +438,12 @@ namespace MosaicShell.Host.Tiles
         protected override void OnOpened(EventArgs e)
         {
             base.OnOpened(e);
+            if (FitsItsContent && (Screens.ScreenFromWindow(this) ?? Screens.Primary) is { } screen)
+            {
+                MaxWidth = screen.WorkingArea.Width / screen.Scaling;
+                MaxHeight = screen.WorkingArea.Height / screen.Scaling;
+            }
+
             if (!TileZLayerPolicy.IsBelow(_layer))
             {
                 return;
@@ -409,6 +511,157 @@ namespace MosaicShell.Host.Tiles
             MenuItem item = new() { Header = header };
             item.Click += (_, _) => AlignTo(preset);
             return item;
+        }
+
+        private void OnPointerMovedOverEdges(object? sender, PointerEventArgs e)
+        {
+            PointerPoint point = e.GetCurrentPoint(this);
+            if (point.Properties.IsLeftButtonPressed || point.Properties.IsRightButtonPressed)
+            {
+                return;
+            }
+
+            SettleResize();
+            TileEdge edge = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height);
+            if (edge != _edge)
+            {
+                _edge = edge;
+                Cursor = CursorFor(edge) is { } shape ? new Cursor(shape) : null;
+            }
+        }
+
+        private void OnEdgePointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            PointerPoint point = e.GetCurrentPoint(this);
+            TileEdge grabbed = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height);
+            if (!point.Properties.IsLeftButtonPressed || EdgeOf(grabbed) is not { } edge)
+            {
+                return;
+            }
+
+            e.Handled = true;
+            _dragged = grabbed;
+            BeginResizeDrag(edge, e);
+        }
+
+        /// <summary>
+        /// After a resize, by an edge or by the window manager, a window that fits its content has a fixed size. The
+        /// content takes that size over and the window goes back to fitting it. The pointer moving with no button down
+        /// is the sign that the drag is over: during it the window manager keeps the pointer to itself.
+        /// </summary>
+        /// <remarks>
+        /// A window manager also shrinks a window that is too big for the screen. That is no choice of the user's, so the
+        /// content keeps its size, and the window stays as it is: asking again would only have it shrunk again.
+        /// </remarks>
+        private void SettleResize()
+        {
+            if (_surface is IFramelessTile tile
+                && SizeToContent != SizeToContent.WidthAndHeight
+                && (_dragged != TileEdge.None || FitsTheScreen(tile.FullSize)))
+            {
+                SaveSize(tile);
+                _dragged = TileEdge.None;
+                FitContentAgain();
+            }
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == ClientSizeProperty && _dragged != TileEdge.None)
+            {
+                _dragPaused.Stop();
+                _dragPaused.Start();
+            }
+        }
+
+        /// <summary>
+        /// The pointer may never come back to the widget after a drag, so its size is saved once it stops changing. The
+        /// window is left alone: the button may still be down.
+        /// </summary>
+        private void SaveDraggedSize()
+        {
+            _dragPaused.Stop();
+            if (_dragged != TileEdge.None && SizeToContent != SizeToContent.WidthAndHeight && _surface is IFramelessTile tile)
+            {
+                SaveSize(tile);
+            }
+        }
+
+        /// <summary>Dragging one side sets the size by that side alone; the other follows, as far as the screen allows.</summary>
+        private void SaveSize(IFramelessTile tile)
+        {
+            Size room = _surface.Bounds.Size;
+            Size frame = ClientSize - room;
+            _isSavingSize = true;
+            tile.FitTo(_dragged switch
+            {
+                TileEdge.Left or TileEdge.Right => room.WithHeight(MaxHeight - frame.Height),
+                TileEdge.Top or TileEdge.Bottom => room.WithWidth(MaxWidth - frame.Width),
+                _ => room,
+            });
+            _isSavingSize = false;
+        }
+
+        private bool FitsTheScreen(Size content)
+        {
+            Size frame = ClientSize - _surface.Bounds.Size;
+            return content.Width + frame.Width <= MaxWidth && content.Height + frame.Height <= MaxHeight;
+        }
+
+        private void FitContentAgain()
+        {
+            Width = double.NaN;
+            Height = double.NaN;
+            SizeToContent = SizeToContent.WidthAndHeight;
+        }
+
+        /// <summary>A window the window manager has shrunk has a fixed size, and would not follow the content's new one.</summary>
+        private void OnSettingsSaved(string moduleId)
+        {
+            if (moduleId == ModuleId && !_isSavingSize)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    _dragged = TileEdge.None;
+                    if (SizeToContent != SizeToContent.WidthAndHeight)
+                    {
+                        FitContentAgain();
+                    }
+                });
+            }
+        }
+
+        private static WindowEdge? EdgeOf(TileEdge edge)
+        {
+            return edge switch
+            {
+                TileEdge.Left => WindowEdge.West,
+                TileEdge.Right => WindowEdge.East,
+                TileEdge.Top => WindowEdge.North,
+                TileEdge.Bottom => WindowEdge.South,
+                TileEdge.TopLeft => WindowEdge.NorthWest,
+                TileEdge.TopRight => WindowEdge.NorthEast,
+                TileEdge.BottomLeft => WindowEdge.SouthWest,
+                TileEdge.BottomRight => WindowEdge.SouthEast,
+                _ => null,
+            };
+        }
+
+        private static StandardCursorType? CursorFor(TileEdge edge)
+        {
+            return edge switch
+            {
+                TileEdge.Left => StandardCursorType.LeftSide,
+                TileEdge.Right => StandardCursorType.RightSide,
+                TileEdge.Top => StandardCursorType.TopSide,
+                TileEdge.Bottom => StandardCursorType.BottomSide,
+                TileEdge.TopLeft => StandardCursorType.TopLeftCorner,
+                TileEdge.TopRight => StandardCursorType.TopRightCorner,
+                TileEdge.BottomLeft => StandardCursorType.BottomLeftCorner,
+                TileEdge.BottomRight => StandardCursorType.BottomRightCorner,
+                _ => null,
+            };
         }
 
         private void OnSurfacePointerPressed(object? sender, PointerPressedEventArgs e)

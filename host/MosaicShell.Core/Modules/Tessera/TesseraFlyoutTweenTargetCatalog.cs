@@ -375,8 +375,7 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>
         /// Volume flyout may show media chrome (stacked HWND or in-layout column) exactly when the
         /// style animates a media meter. Square runs Animated fonts on the volume card with no media
-        /// strip; Radial has no phase-2 targets. Derived, not restated (ADR-0001); the previous
-        /// <c>UsesStackedMediaStrip || UsesInLayoutMedia</c> form was a tautology and always true.
+        /// strip; Radial has no phase-2 targets. Derived, not restated (ADR-0001).
         /// </summary>
         public static bool StyleRequestsVolumeMediaChrome(string? styleId)
         {

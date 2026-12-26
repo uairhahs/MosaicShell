@@ -9,7 +9,7 @@ namespace MosaicShell.Core.Capabilities.Platform
     {
         public required bool HasExistingWindow { get; init; }
 
-        /// <summary>Mirrors <see cref="TesseraFlyoutLiveSyncPolicy.MustReuseRegisteredFlyoutHwnd"/>.</summary>
+        /// <summary>A registered HWND takes the request in place; false closes it and builds a new one.</summary>
         public required bool ReuseRegisteredHwnd { get; init; }
 
         /// <summary>
@@ -38,11 +38,11 @@ namespace MosaicShell.Core.Capabilities.Platform
     }
 
     /// <summary>
-    /// The single owner of "what does the presenter do with this request" for single and stacked topologies (audit F06).
-    /// It replaces the parallel deciders in the Host. Differences from <see cref="FlyoutIngressPolicy"/>, on purpose:
-    /// a changed structure is <see cref="FlyoutIngressDecision.RebuildStructure"/>, never a patch (F02), and a
+    /// The single owner of "what does the presenter do with this request" for single and stacked topologies.
+    /// Differences from <see cref="FlyoutIngressPolicy"/>, on purpose:
+    /// a changed structure is <see cref="FlyoutIngressDecision.RebuildStructure"/>, never a patch, and a
     /// request during an exit is <see cref="FlyoutIngressDecision.ReviveDuringExit"/> instead of a patch that lands on
-    /// a flyout that is disappearing (F04).
+    /// a flyout that is disappearing.
     /// </summary>
     public static class FlyoutResolver
     {

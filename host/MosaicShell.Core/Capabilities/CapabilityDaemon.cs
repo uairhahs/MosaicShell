@@ -62,9 +62,13 @@ namespace MosaicShell.Core.Capabilities
         {
             lock (_gate)
             {
-                return _instances.TryGetValue(moduleId, out IModuleCapability? c) &&
-                    c is BuiltIn.HotkeyOverlayCapability hot
-                    ? hot.HotkeyRegistered ? null : hot.HotkeyError
+                return _instances.TryGetValue(moduleId, out IModuleCapability? c)
+                    ? c switch
+                    {
+                        BuiltIn.HotkeyOverlayCapability hot => hot.HotkeyRegistered ? null : hot.HotkeyError,
+                        BuiltIn.SlateCapability slate => slate.HotkeyError,
+                        _ => null,
+                    }
                     : null;
             }
         }

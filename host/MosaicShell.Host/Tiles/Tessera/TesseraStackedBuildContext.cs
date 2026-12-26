@@ -9,13 +9,10 @@ namespace MosaicShell.Host.Tiles.Tessera
         [field: ThreadStatic]
         public static TesseraStackedPanelRole? Role { get; private set; }
         public static bool IsActive => Role is not null;
-        [field: ThreadStatic]
-        public static TesseraLiveBindings? Bindings { get; private set; }
 
-        public static IDisposable Begin(TesseraStackedPanelRole role, TesseraLiveBindings bindings)
+        public static IDisposable Begin(TesseraStackedPanelRole role)
         {
             Role = role;
-            Bindings = bindings;
             return new Scope();
         }
 
@@ -43,7 +40,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             public void Dispose()
             {
                 Role = null;
-                Bindings = null;
             }
         }
     }

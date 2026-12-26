@@ -67,7 +67,7 @@ namespace MosaicShell.Core.Shp
                     }
                 }
 
-                // Manifest CoreModules hint → ensure empty settings exist
+                // Manifest CoreModules hint: ensure empty settings exist
                 string manifestPath = Path.Combine(work, "SHP-data.json");
                 if (File.Exists(manifestPath))
                 {

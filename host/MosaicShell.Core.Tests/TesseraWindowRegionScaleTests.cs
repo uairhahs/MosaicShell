@@ -5,7 +5,7 @@ using MosaicShell.Core.Styles;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// Desktop report 2026-10-04 (flyout scale 125%, native translucency on): Windows 11 and Modern Flyouts lost
+    /// Desktop report (flyout scale 125%, native translucency on): Windows 11 and Modern Flyouts lost
     /// the transport row at the bottom, Square showed translucent acrylic outside its rounded corners,
     /// and CoreUI's corners showed a faint outline. The region trace explained all of it: the HWND
     /// region mixed measured widths (already scaled by the flyout scale) with unscaled style heights
@@ -66,7 +66,7 @@ namespace MosaicShell.Core.Tests
         public void A_fully_collapsed_media_reveal_is_an_empty_region_not_a_sliver(
             string styleId, TesseraStackedPanelRole role)
         {
-            // Modern Flyouts exit, 2026-10-04 (run frames: rgn 400x3 for the whole phase 1 fade):
+            // Modern Flyouts exit (run frames: rgn 400x3 for the whole phase 1 fade):
             // the collapsed media region was floored at a 2 px renderable strip, so a thin acrylic bar
             // stayed under the volume card until the flyout hid (and before phase 2 on entrance).
             _ = TesseraFlyoutHwndRegionSpec.IsCollapsedWindowRegion(
@@ -140,10 +140,10 @@ namespace MosaicShell.Core.Tests
 
     /// <summary>
     /// Two writers set one HWND region: the layout clip (card at rest) and the reveal (collapsed
-    /// card growing in phase 2). Modern Flyouts cold summon, 2026-10-04: the layout clip was posted,
+    /// card growing in phase 2). Modern Flyouts cold summon: the layout clip was posted,
     /// so on the media panel it landed between reveal writes (the "jiggle"), and on the volume panel
     /// it landed after the first rendered frame, which showed a square acrylic pane (motion frame
-    /// trace, run ff725208: <c>rgn=none</c> at t=47). One owner per window: where the reveal owns
+    /// trace: <c>rgn=none</c> at t=47). One owner per window: where the reveal owns
     /// the region the layout clip writes nothing, and elsewhere it writes synchronously.
     /// </summary>
     public class TesseraBackdropClipWriteTests

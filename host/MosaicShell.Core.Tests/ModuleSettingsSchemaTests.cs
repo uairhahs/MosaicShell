@@ -119,6 +119,25 @@ namespace MosaicShell.Core.Tests
             _ = saved.CloseOnEscape.Should().BeFalse();
         }
 
+        [Fact]
+        public void Slate_offers_only_the_styles_it_draws()
+        {
+            _ = Schema("Slate").Row("Style").Options.Select(o => o.Value).Should().Equal("Square", "Ninety", "String", "CoreUI", "Picture");
+        }
+
+        [Theory]
+        [InlineData("CustomGroup")]
+        [InlineData("CustomVideo")]
+        [InlineData("JD")]
+        public void Slate_shows_a_saved_style_it_no_longer_offers_as_Square(string saved)
+        {
+            ModuleSettingsStore.Save("Slate", new SlateSettings { Style = saved });
+
+            ModuleSettingsDocument doc = Schema("Slate").Open();
+
+            _ = doc.Get("Style").Should().Be("Square");
+        }
+
         [Theory]
         [InlineData(5.0, 30)]
         [InlineData(90.0, 90)]
@@ -164,11 +183,11 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Pulse_visualiser_is_a_choice_of_bars_or_round()
+        public void Pulse_visualiser_is_a_choice_of_bars_circle_or_waves()
         {
             ModuleSettingsDocument doc = Schema("Pulse").Open();
 
-            _ = doc.Schema.Row("VisualizerType").Options.Select(o => o.Value).Should().Equal("Bar", "Round");
+            _ = doc.Schema.Row("VisualizerType").Options.Select(o => o.Value).Should().Equal("Bar", "Round", "Wave");
             doc.Set("VisualizerType", "Round");
             _ = ModuleSettingsStore.Load("Pulse", () => new PulseSettings()).VisualizerType.Should().Be("Round");
         }

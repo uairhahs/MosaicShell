@@ -124,7 +124,7 @@ Runtime: `TesseraCapability` (thin) plus `Capabilities/Platform/*` (Core platfor
 | Flyout kinds            | `vol`, `bright`, `media`, `locks`, `flight`                                                                             |
 | Media backend           | SMTC, plus the Grout extension for browser tabs and web apps (title, artist, cover, like); UI Automation like fallback  |
 | Layouts                 | All 11 catalog styles visually signed off (`tessera_layout_fidelity`); Radial and PlainText remain lighter Host layouts |
-| Placement               | Default top-left; 9-point `Position`; re-anchors after measure                                                          |
+| Placement               | Default centre right; 9-point `Position`; re-anchors after measure                                                      |
 | Settings                | Host Tessera panel: flyout scale %, soft frost / baked frost / focus dim                                                |
 | OSD suppression         | WinEvent Z-band hide + ShellHook + burst re-resolve; vendor OEM HUDs unsupported                                        |
 | Material You to Mixdeck | Opens the native Mixdeck overlay (MVP)                                                                                  |
@@ -149,17 +149,17 @@ External references: [Jax-Core/YourFlyouts](https://github.com/Jax-Core/YourFlyo
 
 The remaining nine catalog modules follow the same shape (thin `Tiles/{Id}` stub + real code in `host/`), at varying maturity. Their MVP bars and honesty flags (`*_skeleton` / `*_mvp`, verified by companion tests in `HubParityBacklogTests`) are the living source of truth; see `docs/parity/README.md`. This page only summarizes:
 
-| Module    | Kind                | Current shape                                                     |
-| --------- | ------------------- | ----------------------------------------------------------------- |
-| Mixdeck   | Capability          | Per-app audio session overlay (mute + volume slider), MVP         |
-| Chrono    | Widget              | Live clock/date overlay via `TileRuntime`, MVP                    |
-| Phono     | Widget              | Now-playing overlay (SMTC and Grout) with transport controls, MVP |
-| Pulse     | Widget              | Audio-level visualizer (bar/round) from `IAudioLevelService`, MVP |
-| Canvas    | Widget              | CPU/RAM/disk/host system metrics overlay, MVP                     |
-| Inlay     | Capability (hotkey) | Hotkey-triggered launcher overlay, MVP                            |
-| Chord     | Capability (hotkey) | Hotkey-triggered action list, MVP                                 |
-| Substrate | Capability (hotkey) | Hotkey-triggered mute/volume/brightness tile, MVP                 |
-| Slate     | Capability          | Idle-triggered overlay with live clock, MVP                       |
+| Module    | Kind                | Current shape                                                            |
+| --------- | ------------------- | ------------------------------------------------------------------------ |
+| Mixdeck   | Capability          | Per-app audio session overlay (mute + volume slider), MVP                |
+| Chrono    | Widget              | Live clock/date overlay via `TileRuntime`, MVP                           |
+| Phono     | Widget              | Now-playing overlay (SMTC and Grout) with transport controls, MVP        |
+| Pulse     | Widget              | Spectrum visualizer (bars, circle, waves) from `IAudioLevelService`, MVP |
+| Canvas    | Widget              | CPU/RAM/disk/host system metrics overlay, MVP                            |
+| Inlay     | Capability (hotkey) | Hotkey-triggered launcher overlay, MVP                                   |
+| Chord     | Capability (hotkey) | Hotkey-triggered action list, MVP                                        |
+| Substrate | Capability (hotkey) | Hotkey-triggered mute/volume/brightness tile, MVP                        |
+| Slate     | Capability          | Idle-triggered overlay with live clock, MVP                              |
 
 Legacy Rainmeter-era promised behavior for each module (what the original skins did, not how) lives in `docs/legacy/{module}.md`.
 
@@ -203,7 +203,7 @@ Phase C is post-B5 optional polish, gated by `*_layout_fidelity` flags; never fl
 ## Further reading
 
 - `docs/development.md`: TDD workflow, dependency hierarchy, and the style-capability rule (ADR-0001) that governs Tessera's per-style code.
-- `docs/tessera-style-profile.md`: the per-style dispatch inventory ADR-0001 governs, check it before writing another `switch (styleId)`.
+- `docs/tessera-style-profile.md`: the per-style profile ADR-0001 governs, check it before writing another `switch (styleId)`.
 - `docs/module-sdk.md`: third-party module contract (manifest, install, factory signatures).
 - `docs/capability-platform.md`: the `ICapabilityContext`/`CapabilityFlyoutSession`/`MediaSessionPlatform` API surface.
 - `docs/parity/README.md`: living per-module MVP/skeleton bars and honesty-flag conventions.

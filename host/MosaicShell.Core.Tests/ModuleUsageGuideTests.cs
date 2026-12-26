@@ -7,7 +7,7 @@ using MosaicShell.Core.Settings;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// The how-to text a module's page and its turn-on toast show, against a private settings root. U07: none of it says
+    /// The how-to text a module's page and its turn-on toast show, against a private settings root. None of it says
     /// "arm", "Tiles", "capability" or "OSD", which name the old Hub, not anything the user can see.
     /// </summary>
     public class ModuleUsageGuideTests : IDisposable

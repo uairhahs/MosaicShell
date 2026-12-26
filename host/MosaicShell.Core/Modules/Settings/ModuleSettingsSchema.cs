@@ -1,3 +1,5 @@
+using MosaicShell.Core.Modules.Tessera;
+
 namespace MosaicShell.Core.Modules.Settings
 {
     /// <summary>A titled group of rows on a module page.</summary>
@@ -86,14 +88,54 @@ namespace MosaicShell.Core.Modules.Settings
             return (T)Get(key);
         }
 
+        /// <summary>Whether the page shows <paramref name="row"/> with the settings as they are.</summary>
+        public bool IsShown(SettingRow row)
+        {
+            return row.VisibleWhen is not string key || Get<bool>(key);
+        }
+
+        /// <summary>Why <paramref name="row"/> would change nothing with the settings as they are, or null when it does.</summary>
+        public string? WhyUnused(SettingRow row)
+        {
+            return row.WhyUnused?.Invoke(Schema.Load());
+        }
+
+        /// <summary>
+        /// The options of <paramref name="row"/> that do not go with the other settings, each with the reason. They cannot
+        /// be chosen until those settings change.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> WhyNot(SettingRow row)
+        {
+            Dictionary<string, string> reasons = [];
+            if (row.WhyNot is not null)
+            {
+                object settings = Schema.Load();
+                foreach (SettingOption option in row.Options)
+                {
+                    if (row.WhyNot(settings, option.Value) is string why)
+                    {
+                        reasons[option.Value] = why;
+                    }
+                }
+            }
+
+            return reasons;
+        }
+
         /// <summary>Writes one row and saves the file.</summary>
-        /// <exception cref="ArgumentException">The value is the wrong type for the row, or not one of a choice's options.</exception>
+        /// <exception cref="ArgumentException">The value is the wrong type for the row, not one of a choice's options, or an option that does not go with the other settings.</exception>
         /// <exception cref="InvalidOperationException">The row is a custom slot.</exception>
         public void Set(string key, object value)
         {
             SettingRow row = Schema.Row(key);
             object settings = Schema.Load();
-            row.Write(settings, Checked(row, value));
+            object fits = Checked(row, value);
+            if (fits is string option && row.WhyNot?.Invoke(settings, option) is string why)
+            {
+                throw new ArgumentException($"{row.Label}: {option} cannot be used ({why}).", nameof(value));
+            }
+
+            row.Write(settings, fits);
             Schema.Save(settings);
         }
 
@@ -117,7 +159,7 @@ namespace MosaicShell.Core.Modules.Settings
             switch (row.Kind)
             {
                 case SettingKind.Toggle when value is bool:
-                case SettingKind.Hotkey or SettingKind.Style when value is string:
+                case SettingKind.Hotkey or SettingKind.Style or SettingKind.Picture when value is string:
                 case SettingKind.TextList when value is IReadOnlyList<string>:
                 case SettingKind.ActionList when value is IReadOnlyList<SettingPair>:
                     return value;
@@ -127,6 +169,11 @@ namespace MosaicShell.Core.Modules.Settings
                 case SettingKind.Number when value is double or float or int or long or decimal:
                     double number = Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
                     return Math.Clamp(number, row.Min ?? double.MinValue, row.Max ?? double.MaxValue);
+                case SettingKind.Color when value is string text:
+                    string color = TesseraAccentColor.NormalizeOrEmpty(text);
+                    return color.Length > 0
+                        ? color
+                        : throw new ArgumentException($"'{text}' is not a colour such as #3FA9F5.", nameof(value));
                 case SettingKind.Custom:
                     throw new InvalidOperationException($"{row.Key} is a custom slot; change it with Update.");
                 default:

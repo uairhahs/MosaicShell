@@ -10,8 +10,6 @@ namespace MosaicShell.Core.HostPlatform
     public sealed class DesktopFeatures
     {
         private static readonly DesktopFeature[] Every = Enum.GetValues<DesktopFeature>();
-        private static readonly Lazy<DesktopFeatures> CurrentLazy = new(() =>
-            Resolve(OperatingSystem.IsWindows(), XdgCurrentDesktop.Current));
 
         private readonly HashSet<DesktopFeature> _available;
 
@@ -30,9 +28,6 @@ namespace MosaicShell.Core.HostPlatform
 
         /// <summary>No feature: a desktop MosaicShell has no routes for yet.</summary>
         public static DesktopFeatures None { get; } = new("this desktop", []);
-
-        /// <summary>This process's desktop, read once.</summary>
-        public static DesktopFeatures Current => CurrentLazy.Value;
 
         /// <summary>The desktop as people know it, for texts such as "not available on GNOME yet".</summary>
         public string DesktopName { get; }

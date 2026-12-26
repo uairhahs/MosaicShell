@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MosaicShell.Core.Capabilities.BuiltIn;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules.Settings;
+using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Host.Input;
 
 namespace MosaicShell.Host.ViewModels.ModulePage
@@ -33,9 +36,14 @@ namespace MosaicShell.Host.ViewModels.ModulePage
 
         public bool HasNote => Note.Length > 0;
 
-        public bool IsAvailable { get; } = availability.IsAvailable;
+        /// <summary>False when the desktop cannot do it, or when the other settings make no use of it: greyed out.</summary>
+        public bool IsAvailable => availability.IsAvailable && WhyUnused is null;
 
-        public string UnavailableReason { get; } = availability.Reason ?? "";
+        public string UnavailableReason => availability.Reason ?? WhyUnused ?? "";
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsAvailable), nameof(UnavailableReason))]
+        private string? _whyUnused;
 
         [ObservableProperty] private bool _isVisible = true;
 
@@ -82,13 +90,27 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         }
     }
 
+    /// <summary>One entry of a choice's list. One that does not go with the other settings is greyed out and says why.</summary>
+    public sealed partial class ChoiceOptionViewModel(SettingOption option) : ObservableObject
+    {
+        public string Value => option.Value;
+
+        public string Label => WhyNot is null ? option.Label : $"{option.Label} ({WhyNot})";
+
+        public bool IsUsable => WhyNot is null;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(Label), nameof(IsUsable))]
+        private string? _whyNot;
+    }
+
     /// <summary>A choice or a style: one of the row's options.</summary>
     public sealed partial class ChoiceRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
         : SettingRowViewModel(page, row, availability)
     {
-        public IReadOnlyList<SettingOption> Options => Row.Options;
+        public IReadOnlyList<ChoiceOptionViewModel> Options { get; } = [.. row.Options.Select(o => new ChoiceOptionViewModel(o))];
 
-        [ObservableProperty] private SettingOption? _selected;
+        [ObservableProperty] private ChoiceOptionViewModel? _selected;
 
         protected override void Apply(object value)
         {
@@ -96,7 +118,7 @@ namespace MosaicShell.Host.ViewModels.ModulePage
             Selected = Options.FirstOrDefault(o => o.Value.Equals(id, StringComparison.OrdinalIgnoreCase)) ?? Options.FirstOrDefault();
         }
 
-        partial void OnSelectedChanged(SettingOption? value)
+        partial void OnSelectedChanged(ChoiceOptionViewModel? value)
         {
             if (value is not null)
             {
@@ -133,12 +155,115 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         }
     }
 
+    /// <summary>A colour, set with hue, saturation and brightness sliders or typed as <c>#RRGGBB</c>.</summary>
+    public sealed partial class ColorRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
+        : SettingRowViewModel(page, row, availability)
+    {
+        private bool _syncing;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(Swatch))]
+        private Color _color;
+
+        [ObservableProperty] private string _hex = "";
+        [ObservableProperty] private double _hue;
+        [ObservableProperty] private double _saturation;
+        [ObservableProperty] private double _brightness;
+
+        public IBrush Swatch => new ImmutableSolidColorBrush(Color);
+
+        protected override void Apply(object value)
+        {
+            // The colour as saved is the one shown: the sliders keep a hue that a grey cannot hold.
+            string saved = (string)value;
+            if (saved != HexOf(Color) || Hex.Length == 0)
+            {
+                Show(Color.Parse(saved), moveSliders: true);
+            }
+
+            Hex = saved;
+        }
+
+        partial void OnHexChanged(string value)
+        {
+            string typed = TesseraAccentColor.NormalizeOrEmpty(value);
+            if (!_syncing && typed.Length > 0 && typed != HexOf(Color))
+            {
+                Show(Color.Parse(typed), moveSliders: true);
+                Changed(typed);
+            }
+        }
+
+        partial void OnHueChanged(double value)
+        {
+            TakeSliders();
+        }
+
+        partial void OnSaturationChanged(double value)
+        {
+            TakeSliders();
+        }
+
+        partial void OnBrightnessChanged(double value)
+        {
+            TakeSliders();
+        }
+
+        private void TakeSliders()
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            Show(new HsvColor(1, Hue, Saturation / 100, Brightness / 100).ToRgb(), moveSliders: false);
+            _syncing = true;
+            Hex = HexOf(Color);
+            _syncing = false;
+            Changed(Hex);
+        }
+
+        private void Show(Color color, bool moveSliders)
+        {
+            Color = color;
+            if (moveSliders)
+            {
+                HsvColor hsv = color.ToHsv();
+                _syncing = true;
+                Hue = hsv.H;
+                Saturation = hsv.S * 100;
+                Brightness = hsv.V * 100;
+                _syncing = false;
+            }
+        }
+
+        private static string HexOf(Color color)
+        {
+            return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        }
+    }
+
     public sealed partial class HotkeyRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
         : SettingRowViewModel(page, row, availability)
     {
         private const string IdleHint = "Choose Change, then press the new shortcut.";
 
-        [ObservableProperty] private string _gesture = "";
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(GestureText), nameof(CanClear))]
+        private string _gesture = "";
+
+        public string GestureText => Gesture.Length > 0 ? Gesture : "None";
+
+        public bool CanClear => Row.CanBeEmpty && Gesture.Length > 0;
+
+        [RelayCommand]
+        private void Clear()
+        {
+            CancelCapture();
+            Gesture = "";
+            Changed("");
+        }
+
         [ObservableProperty] private bool _isCapturing;
         [ObservableProperty] private string _hint = IdleHint;
 
@@ -204,6 +329,35 @@ namespace MosaicShell.Host.ViewModels.ModulePage
     }
 
     /// <summary>A list of texts picked from the launch targets (Inlay's pins).</summary>
+    public sealed partial class PictureRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
+        : SettingRowViewModel(page, row, availability)
+    {
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(FileName), nameof(HasPicture))]
+        private string _path = "";
+
+        public string FileName => HasPicture ? System.IO.Path.GetFileName(Path) : "None";
+
+        public bool HasPicture => Path.Length > 0;
+
+        protected override void Apply(object value)
+        {
+            Path = (string)value;
+        }
+
+        public void Choose(string path)
+        {
+            Path = path;
+            Changed(path);
+        }
+
+        [RelayCommand]
+        private void Remove()
+        {
+            Choose("");
+        }
+    }
+
     public sealed partial class TextListRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
         : SettingRowViewModel(page, row, availability)
     {

@@ -27,4 +27,3 @@ Modules\.Tessera\.TesseraLayoutCoverage\.
 Styles\.\w+LayoutCoverage
 TesseraNativeTranslucencySignOffPolicy\.
 Styles\.StyleCatalog\.IsValid
-Modules\.TileOverlayChromeSpec

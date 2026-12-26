@@ -169,7 +169,7 @@ namespace MosaicShell.Host.Capabilities
             if (volumeWin.IsEntranceMotionInFlight)
             {
                 // Kind/style already matched above; a request landing mid-entrance must only
-                // patch content, not replay PlayStackedShowAnimation - that restarts BeginMotion
+                // patch content, not replay PlayStackedShowAnimation: that restarts BeginMotion
                 // on every stacked window (resets Position/Opacity) before the previous run
                 // finishes, so a fast run of requests can perpetually restart and never complete.
                 if (!volumeWin.TryApplyLive(request, _services, resetDismiss))
@@ -204,9 +204,7 @@ namespace MosaicShell.Host.Capabilities
             }
 
             PresentStackedFlyout(request, windows);
-            PlayStackedShowAnimation(request, windows, play: true);
-
-            ScheduleStackedPlacementRefresh();
+            PlayStackedShowAnimation(windows, play: true);
             WireStackedDismissCoordinator(request, windows);
             return true;
         }
@@ -242,8 +240,8 @@ namespace MosaicShell.Host.Capabilities
                 FlyoutWindow window;
                 lock (_gate)
                 {
-                    if (_windows.TryGetValue(slotKey, out FlyoutWindow? existing)
-                        && TesseraNativeTranslucencyStackedPolicy.MustReuseRegisteredFlyoutHwndPerSlot)
+                    // Each slot reuses its own registered HWND (recreated surfaces overlap).
+                    if (_windows.TryGetValue(slotKey, out FlyoutWindow? existing))
                     {
                         window = existing;
                         window.StackedRole = role;
@@ -289,8 +287,7 @@ namespace MosaicShell.Host.Capabilities
 
             ApplyStackedPlacement(request);
             SyncFocusDim(request);
-            bool play = TesseraFlyoutLiveSyncPolicy.ShouldPlayShowAnimationAfterApplyRequest(
-                reuseWasVisible, TesseraFlyoutWindowPolicy.HideUntilCompositionReady);
+            bool play = TesseraFlyoutLiveSyncPolicy.ShouldPlayShowAnimationAfterApplyRequest(reuseWasVisible);
             if (play)
             {
                 FlyoutMotionSession.ArmEntranceStartPose(newWindows);
@@ -307,9 +304,7 @@ namespace MosaicShell.Host.Capabilities
             }
 
             PresentStackedFlyout(request, newWindows);
-            PlayStackedShowAnimation(request, newWindows, play);
-
-            ScheduleStackedPlacementRefresh();
+            PlayStackedShowAnimation(newWindows, play);
         }
 
         private List<FlyoutWindow> GetStackedWindowsFromSession()
@@ -334,28 +329,6 @@ namespace MosaicShell.Host.Capabilities
             return list;
         }
 
-        private void ScheduleStackedPlacementRefresh()
-        {
-            // RebuildStackedSlots / TryReviveStacked already call ApplyStackedPlacement.
-            // A Loaded repass reads inflated HWND Bounds and blew up cluster geometry (see flyout.log).
-        }
-
-        private static Screen? ResolveMonitorScreen(IReadOnlyList<Screen> screens, int monitorIndexOneBased)
-        {
-            if (screens.Count == 0)
-            {
-                return null;
-            }
-
-            if (monitorIndexOneBased <= 1)
-            {
-                return screens.FirstOrDefault(s => s.IsPrimary) ?? screens[0];
-            }
-
-            int idx = Math.Clamp(monitorIndexOneBased - 1, 0, screens.Count - 1);
-            return screens[idx];
-        }
-
         private void WireStackedDismissCoordinator(FlyoutRequest request, IReadOnlyList<FlyoutWindow> windows)
         {
             StopStackedAutoDismiss();
@@ -363,11 +336,8 @@ namespace MosaicShell.Host.Capabilities
 
             foreach (FlyoutWindow window in windows)
             {
-                if (TesseraFlyoutDismissCoordinator.WindowMustSuppressAutoDismiss(
-                        TesseraFlyoutDismissCoordinator.SessionOwnsAutoDismissClock))
-                {
-                    window.SuppressAutoDismiss();
-                }
+                // One presenter clock dismisses the whole stack, so each window's own timer stays off.
+                window.SuppressAutoDismiss();
 
                 window.FlyoutUserActivity -= OnStackedFlyoutUserActivity;
                 window.FlyoutUserActivity += OnStackedFlyoutUserActivity;
@@ -424,7 +394,7 @@ namespace MosaicShell.Host.Capabilities
                 }
 
                 _stackedAutoDismiss?.Stop();
-                DismissStackedTesseraImmediate(notify: true);
+                DismissStackedTesseraImmediate();
             };
             _stackedAutoDismiss.Start();
         }
@@ -445,9 +415,8 @@ namespace MosaicShell.Host.Capabilities
             _stackedAutoDismiss = null;
         }
 
-        private void PlayStackedShowAnimation(FlyoutRequest request, IReadOnlyList<FlyoutWindow> windows, bool play)
+        private void PlayStackedShowAnimation(IReadOnlyList<FlyoutWindow> windows, bool play)
         {
-            _ = request;
             if (windows.Count == 0)
             {
                 return;
@@ -456,18 +425,13 @@ namespace MosaicShell.Host.Capabilities
             foreach (FlyoutWindow window in windows)
             {
                 window.FinishLayout();
-                // Before the play check: ApplyRequest cleared it, and a slot rebuilt while visible does not replay.
-                window.PresenterDrivesMotion = TesseraNativeTranslucencyStackedPolicy.SlotMotionIsPresenterDriven(play);
+                // Before the play check: ApplyRequest cleared it, and a slot rebuilt while visible does not replay. Left
+                // window-driven, that slot would run its own exit after the presenter's, a second fade-out.
+                window.PresenterDrivesMotion = true;
             }
 
             if (!play)
             {
-                return;
-            }
-
-            if (!TesseraFlyoutWindowPolicy.HideUntilCompositionReady)
-            {
-                _ = RunStackedShowAnimationAsync(windows);
                 return;
             }
 
@@ -476,23 +440,12 @@ namespace MosaicShell.Host.Capabilities
             {
                 Dispatcher.UIThread.Post(() =>
                 {
-                    _ = RunStackedShowAnimationAsync(captured);
+                    _ = FlyoutMotionSession.RunShowAsync(captured);
                 }, DispatcherPriority.Render);
             }, DispatcherPriority.Loaded);
         }
 
-        private static async Task RunStackedShowAnimationAsync(IReadOnlyList<FlyoutWindow> windows)
-        {
-            await FlyoutMotionSession.RunShowAsync(windows).ConfigureAwait(true);
-        }
-
-        private async Task RunStackedExitAnimationAsync(FlyoutRequest request, IReadOnlyList<FlyoutWindow> windows)
-        {
-            _ = request;
-            await FlyoutMotionSession.RunHideAsync(windows).ConfigureAwait(true);
-        }
-
-        private void TransientDismissAllStackedSlots(bool notify)
+        private void TransientDismissAllStackedSlots()
         {
             if (_stackedSession is null)
             {
@@ -514,24 +467,20 @@ namespace MosaicShell.Host.Capabilities
             }
 
             if (_stackedDismissRequest is not null
-                && TesseraFlyoutAnimationPolicy.ShouldAnimateOpacity(_stackedDismissRequest.Ani)
-                && TesseraFlyoutAnimationPolicy.ExitMustMirrorEntrance)
+                && TesseraFlyoutAnimationPolicy.ShouldAnimateOpacity(_stackedDismissRequest.Ani))
             {
-                _ = DismissStackedAnimatedAsync(notify, windows, _stackedDismissRequest);
+                _ = DismissStackedAnimatedAsync(windows);
                 return;
             }
 
-            DismissStackedImmediate(notify, windows);
+            DismissStackedImmediate(windows);
         }
 
-        private async Task DismissStackedAnimatedAsync(
-            bool notify,
-            IReadOnlyList<FlyoutWindow> windows,
-            FlyoutRequest request)
+        private async Task DismissStackedAnimatedAsync(IReadOnlyList<FlyoutWindow> windows)
         {
             int gen = _session.Generation;
             _session.SetPhase(TesseraFlyoutPhase.Exiting);
-            Task exit = RunStackedExitAnimationAsync(request, windows);
+            Task exit = FlyoutMotionSession.RunHideAsync(windows);
             // Read after the exit began (BeginMotion runs before its first await): a re-present supersedes these.
             int[] exitGenerations = [.. windows.Select(static window => window.MotionGeneration)];
             _stackedExitGenerations = exitGenerations;
@@ -557,7 +506,7 @@ namespace MosaicShell.Host.Capabilities
                     windows.Any(static window => window.IsVisible)))
             {
                 _session.SetPhase(TesseraFlyoutPhase.Hidden);
-                DismissStackedImmediate(notify, windows);
+                DismissStackedImmediate(windows);
                 return;
             }
 
@@ -567,7 +516,7 @@ namespace MosaicShell.Host.Capabilities
             }
         }
 
-        private void DismissStackedImmediate(bool notify, IReadOnlyList<FlyoutWindow> windows)
+        private void DismissStackedImmediate(IReadOnlyList<FlyoutWindow> windows)
         {
             bool anyVisible = false;
             foreach (FlyoutWindow window in windows)
@@ -583,7 +532,7 @@ namespace MosaicShell.Host.Capabilities
 
             StopStackedAutoDismiss();
 
-            if (notify && anyVisible)
+            if (anyVisible)
             {
                 try { TransientDismissed?.Invoke(ModuleIds.Tessera); }
                 catch { /* ignore */ }
@@ -694,7 +643,7 @@ namespace MosaicShell.Host.Capabilities
             combinedW = Math.Max(combinedW, estimateW);
             combinedH = Math.Max(combinedH, estimateH);
             List<Screen> screens = volumeWin.Screens?.All?.ToList() ?? [];
-            Screen? screen = ResolveMonitorScreen(screens, request.MonitorIndex)
+            Screen? screen = MonitorScreen.Resolve(screens, request.MonitorIndex)
                          ?? volumeWin.Screens?.Primary;
             PixelRect area = screen?.WorkingArea ?? new PixelRect(0, 0, 1920, 1080);
             double scale = screen?.Scaling > 0.1 ? screen.Scaling : 1.0;
@@ -704,8 +653,8 @@ namespace MosaicShell.Host.Capabilities
                 area.X, area.Y, area.Width, area.Height,
                 wPx, hPx,
                 request.Anchor ?? "TL",
-                request.XPad,
-                request.YPad);
+                FlyoutAnchor.PadPx(request.XPad, scale),
+                FlyoutAnchor.PadPx(request.YPad, scale));
 
             TesseraFlyoutDiagnostics.Log(
                 $"stacked cluster style={request.StyleId} combined={combinedW:F0}x{combinedH:F0} " +
@@ -782,9 +731,9 @@ namespace MosaicShell.Host.Capabilities
 
             bool nativeTranslucencyEligible = true;
             bool settingsWantBlur = TesseraFlyoutRequestBuilder.BackdropBlurFromPayload(request.Payload);
-            TesseraFlyoutGlassBinder.Binding glass = TesseraFlyoutGlassBinder.ApplyForLiveFlyout(settingsWantBlur, nativeTranslucencyEligible);
+            TesseraFlyoutGlassMode glass = TesseraFlyoutGlassBinder.ApplyForLiveFlyout(settingsWantBlur, nativeTranslucencyEligible);
             Log(
-                $"stacked glass role={role} mode={glass.Mode} nativeTranslucency={glass.NativeTranslucencyEligible}");
+                $"stacked glass role={role} mode={glass}");
 
             TesseraFlyoutViewModel vm = TesseraFlyoutViewModel.FromRequest(_services, request, _hostUi);
             string? accent = TesseraFlyoutRequestBuilder.AccentFromPayload(request.Payload);
@@ -794,7 +743,8 @@ namespace MosaicShell.Host.Capabilities
                 role,
                 bindings,
                 accent,
-                glass.UseEmbeddedPreview,
+                _services.Accent,
+                embeddedPreview: false,
                 sessionAlreadyShowing);
             double scale = TesseraFlyoutRequestBuilder.FlyoutScaleFromPayload(request.Payload);
             if (Math.Abs(scale - 1.0) > 0.01)
@@ -806,7 +756,7 @@ namespace MosaicShell.Host.Capabilities
                 };
             }
 
-            return TesseraChrome.WrapFlyoutContent(root);
+            return root;
         }
 
         private void PresentStackedFlyout(FlyoutRequest request, IReadOnlyList<FlyoutWindow> windows)
@@ -862,7 +812,7 @@ namespace MosaicShell.Host.Capabilities
                 _stackedSession = null;
                 CloseFocusDim();
                 CancelDeferredPatch();
-                _ = _session.Clear();
+                _session.Clear();
             }
         }
 
@@ -879,7 +829,8 @@ namespace MosaicShell.Host.Capabilities
 
             List<string> keys = [.. _stackedSession.SlotKeys];
             _stackedSession = null;
-            bool hideFirst = TesseraStatusFlyoutPolicy.StackedToStatusMustHideSlotsBeforeStatusReveal;
+            // Hide each slot before closing it: closing alone leaves dying acrylic windows that flash black under the
+            // status chip that replaces them.
             foreach (string key in keys)
             {
                 lock (_gate)
@@ -891,11 +842,8 @@ namespace MosaicShell.Host.Capabilities
 
                     w.TransientDismissed -= OnFlyoutTransientDismissed;
                     w.SuppressAutoDismiss();
-                    if (hideFirst)
-                    {
-                        try { w.TransientDismissWithoutNotify(); }
-                        catch { /* ignore */ }
-                    }
+                    try { w.TransientDismissWithoutNotify(); }
+                    catch { /* ignore */ }
 
                     try { w.Close(); } catch { /* ignore */ }
                 }
@@ -914,11 +862,7 @@ namespace MosaicShell.Host.Capabilities
                 // CapsLock→volume: cancel timer + detach before Close so a late Tick cannot
                 // cascade into the stacked session via OnFlyoutTransientDismissed.
                 single.TransientDismissed -= OnFlyoutTransientDismissed;
-                if (TesseraNativeTranslucencyStackedPolicy.SupersededSingleHwndMustCancelDismissBeforeClose
-                    || TesseraStatusFlyoutPolicy.SupersededStatusMustCancelDismissBeforeClose)
-                {
-                    single.SuppressAutoDismiss();
-                }
+                single.SuppressAutoDismiss();
 
                 try { single.Close(); } catch { /* ignore */ }
             }
@@ -930,7 +874,7 @@ namespace MosaicShell.Host.Capabilities
             ShowOrUpdateCoreSinglePath(request, resetDismiss, allowLivePatch);
         }
 
-        private void DismissStackedTesseraImmediate(bool notify = true)
+        private void DismissStackedTesseraImmediate()
         {
             if (_stackedSession is null)
             {
@@ -942,7 +886,7 @@ namespace MosaicShell.Host.Capabilities
             // As FlyoutWindow.TransientDismissCore does: the clock stops when the dismiss begins, not when the exit ends,
             // or a timer due within the exit fires into it.
             StopStackedAutoDismiss();
-            TransientDismissAllStackedSlots(notify);
+            TransientDismissAllStackedSlots();
             CloseFocusDim();
         }
 

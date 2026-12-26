@@ -75,7 +75,7 @@ namespace MosaicShell.Core.Services.Gnome
                         gicon: new Gio.FileIcon({file: dir.get_child(ICON)}),
                         style_class: 'system-status-icon',
                     }));
-                    // A switch per installed module (U24), read from the Host each time the menu opens.
+                    // A switch per installed module, read from the Host each time the menu opens.
                     this._modules = new PopupMenu.PopupMenuSection();
                     this.menu.addMenuItem(this._modules);
                     this.menu.connect('open-state-changed', (_menu, open) => {

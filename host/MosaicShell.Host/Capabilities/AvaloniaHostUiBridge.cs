@@ -7,33 +7,18 @@ using MosaicShell.Host.Tiles;
 namespace MosaicShell.Host.Capabilities
 {
     /// <summary>Avalonia implementation of overlay / config / flyout preview host actions.</summary>
-    public sealed class AvaloniaHostUiBridge : IHostUiBridge
+    public sealed class AvaloniaHostUiBridge(
+        Func<TileRuntime> getRuntime,
+        Func<AvaloniaTileSurfaceHost> getTileHost,
+        IFlyoutPresenter flyouts,
+        Action<string> openModuleConfig) : IHostUiBridge
     {
-        private readonly Func<TileRuntime> _runtime;
-        private readonly Func<AvaloniaTileSurfaceHost> _tileHost;
-        private readonly IFlyoutPresenter _flyouts;
-        private readonly Action<string> _openModuleConfig;
-
-        public AvaloniaHostUiBridge(
-            Func<TileRuntime> runtime,
-            Func<AvaloniaTileSurfaceHost> tileHost,
-            IFlyoutPresenter flyouts,
-            HostServices services,
-            Action<string> openModuleConfig)
-        {
-            _runtime = runtime;
-            _tileHost = tileHost;
-            _flyouts = flyouts;
-            _ = services;
-            _openModuleConfig = openModuleConfig;
-        }
-
         public Task OpenOverlayAsync(string moduleId)
         {
             return Dispatcher.UIThread.InvokeAsync(() =>
             {
-                TileRuntime runtime = _runtime();
-                AvaloniaTileSurfaceHost tileHost = _tileHost();
+                TileRuntime runtime = getRuntime();
+                AvaloniaTileSurfaceHost tileHost = getTileHost();
                 if (runtime.IsRunning(moduleId))
                 {
                     tileHost.Focus(moduleId);
@@ -51,27 +36,27 @@ namespace MosaicShell.Host.Capabilities
 
         public void CloseOverlay(string moduleId)
         {
-            Dispatcher.UIThread.Post(() => _tileHost().Close(moduleId));
+            Dispatcher.UIThread.Post(() => getTileHost().Close(moduleId));
         }
 
         public void FocusOverlay(string moduleId)
         {
-            Dispatcher.UIThread.Post(() => _tileHost().Focus(moduleId));
+            Dispatcher.UIThread.Post(() => getTileHost().Focus(moduleId));
         }
 
         public void OpenModuleConfig(string moduleId)
         {
-            Dispatcher.UIThread.Post(() => _openModuleConfig(moduleId));
+            Dispatcher.UIThread.Post(() => openModuleConfig(moduleId));
         }
 
         public void RefreshOverlay(string moduleId)
         {
-            Dispatcher.UIThread.Post(() => _tileHost().Refresh(moduleId));
+            Dispatcher.UIThread.Post(() => getTileHost().Refresh(moduleId));
         }
 
         public void PreviewFlyout(FlyoutRequest request)
         {
-            Dispatcher.UIThread.Post(() => _flyouts.Show(request));
+            Dispatcher.UIThread.Post(() => flyouts.Show(request));
         }
     }
 }

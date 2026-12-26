@@ -1,5 +1,6 @@
 using MosaicShell.Core.Capabilities.BuiltIn;
 using MosaicShell.Core.HostPlatform;
+using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Styles;
 
@@ -90,8 +91,7 @@ namespace MosaicShell.Core.Modules.Settings
             string? unit,
             Func<TSettings, int> get,
             Action<TSettings, int> set,
-            SettingApplyEffect apply,
-            string? description = null)
+            SettingApplyEffect apply)
         {
             return Add(
                 new SettingRow(
@@ -102,7 +102,6 @@ namespace MosaicShell.Core.Modules.Settings
                     (s, v) => set((TSettings)s, Math.Clamp((int)Math.Round((double)v), min, max)))
                 {
                     Apply = apply,
-                    Description = description,
                     Min = min,
                     Max = max,
                     Step = step,
@@ -143,6 +142,30 @@ namespace MosaicShell.Core.Modules.Settings
                 });
         }
 
+        /// <summary>A colour, stored as <c>#RRGGBB</c>. One that does not parse reads as <paramref name="fallback"/>.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> Color(
+            string key,
+            string label,
+            string fallback,
+            Func<TSettings, string> get,
+            Action<TSettings, string> set,
+            SettingApplyEffect apply,
+            string? description = null)
+        {
+            string Known(string value)
+            {
+                string color = TesseraAccentColor.NormalizeOrEmpty(value);
+                return color.Length > 0 ? color : fallback;
+            }
+
+            return Add(
+                new SettingRow(key, SettingKind.Color, label, s => Known(get((TSettings)s)), (s, v) => set((TSettings)s, (string)v))
+                {
+                    Apply = apply,
+                    Description = description,
+                });
+        }
+
         /// <summary>A shortcut; one the OS keeps for itself, or one that does not parse, is stored as the module's safe default.</summary>
         public ModuleSettingsSchemaBuilder<TSettings> Hotkey(
             string key,
@@ -162,6 +185,43 @@ namespace MosaicShell.Core.Modules.Settings
                     Apply = SettingApplyEffect.ReArm,
                     Description = description,
                     Requires = DesktopFeature.GlobalHotkeys,
+                });
+        }
+
+        /// <summary>A shortcut the user may leave empty; one the OS keeps, or one that does not parse, is stored as empty.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> OptionalHotkey(
+            string key, string label, Func<TSettings, string> get, Action<TSettings, string> set)
+        {
+            static string Known(string gesture)
+            {
+                return HotkeyGestureParser.TryParse(gesture, out _, out _) && !HotkeyGestureParser.IsLikelyOsReserved(gesture)
+                    ? HotkeyGestureParser.Normalize(gesture)
+                    : "";
+            }
+
+            return Add(
+                new SettingRow(key, SettingKind.Hotkey, label, s => Known(get((TSettings)s)), (s, v) => set((TSettings)s, Known((string)v)))
+                {
+                    Apply = SettingApplyEffect.ReArm,
+                    Requires = DesktopFeature.GlobalHotkeys,
+                    CanBeEmpty = true,
+                });
+        }
+
+        /// <summary>The path of a picture file, empty for none.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> Picture(
+            string key,
+            string label,
+            Func<TSettings, string> get,
+            Action<TSettings, string> set,
+            SettingApplyEffect apply,
+            string? description = null)
+        {
+            return Add(
+                new SettingRow(key, SettingKind.Picture, label, s => get((TSettings)s), (s, v) => set((TSettings)s, ((string)v).Trim()))
+                {
+                    Apply = apply,
+                    Description = description,
                 });
         }
 
@@ -218,7 +278,7 @@ namespace MosaicShell.Core.Modules.Settings
 
         /// <summary>A slot the Hub fills with the control named <paramref name="customId"/>.</summary>
         public ModuleSettingsSchemaBuilder<TSettings> Custom(
-            string key, string customId, string label, SettingApplyEffect apply, string? description = null)
+            string key, string customId, string label, SettingApplyEffect apply)
         {
             return Add(
                 new SettingRow(
@@ -229,7 +289,6 @@ namespace MosaicShell.Core.Modules.Settings
                     (_, _) => throw new InvalidOperationException($"{key} is a custom slot; change it with Update."))
                 {
                     Apply = apply,
-                    Description = description,
                     CustomId = customId,
                 });
         }
@@ -238,6 +297,20 @@ namespace MosaicShell.Core.Modules.Settings
         public ModuleSettingsSchemaBuilder<TSettings> ShownWhen(string toggleKey)
         {
             Current()[^1].VisibleWhen = toggleKey;
+            return this;
+        }
+
+        /// <summary>Greys out the last row added while <paramref name="why"/> gives a reason.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> UnusedWhen(Func<TSettings, string?> why)
+        {
+            Current()[^1].WhyUnused = s => why((TSettings)s);
+            return this;
+        }
+
+        /// <summary>Greys out an option of the last row added while <paramref name="why"/> gives a reason for it.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> OptionUnusableWhen(Func<TSettings, string, string?> why)
+        {
+            Current()[^1].WhyNot = (s, option) => why((TSettings)s, option);
             return this;
         }
 

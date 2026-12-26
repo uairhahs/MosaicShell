@@ -81,10 +81,82 @@ namespace MosaicShell.Core.Tests
             _ = controls.Should().BeNull("a class that merely contains the word, or lacks the renderer, is not a like button");
         }
 
+        [Theory]
+        [InlineData(UiToggleState.Off, UiToggleState.Off, BrowserRating.None)]
+        [InlineData(UiToggleState.On, UiToggleState.Off, BrowserRating.Liked)]
+        [InlineData(UiToggleState.Off, UiToggleState.On, BrowserRating.Disliked)]
+        public void The_mini_player_layouts_buttons_are_found_beside_its_shuffle_and_repeat(UiToggleState like, UiToggleState dislike, BrowserRating expected)
+        {
+            // Measured in Edge, 2026-12-26: the four toggles of the newer player bar, in tree order.
+            YouTubeMusicControls? controls = YouTubeMusicControls.Find(
+            [
+                Toggle("ytmusicPlayerControlsHost", 0, UiToggleState.On),
+                Toggle("ytmusicPlayerControlsHost", 4, UiToggleState.On),
+                Toggle("ytLikeButtonViewModelHost", 0, like),
+                Toggle("ytDislikeButtonViewModelHost", 0, dislike),
+            ]);
+
+            _ = controls.Should().NotBeNull();
+            _ = controls!.Rating.Should().Be(expected);
+        }
+
+        [Fact]
+        public void Several_mini_player_pairs_are_never_guessed_between()
+        {
+            _ = YouTubeMusicControls.Find(
+            [
+                Toggle("ytLikeButtonViewModelHost", 0, UiToggleState.On),
+                Toggle("ytDislikeButtonViewModelHost", 0, UiToggleState.Off),
+                Toggle("ytLikeButtonViewModelHost", 0, UiToggleState.Off),
+                Toggle("ytDislikeButtonViewModelHost", 0, UiToggleState.Off),
+            ]).Should().BeNull();
+        }
+
+        [Theory]
+        [InlineData("ytMusicMiniPlayerHost style-scope ytmusic-app ytMusicMiniPlayerIsCairoVotingAnimationEnabled", true)]
+        [InlineData("ytMusicMiniPlayerHost", true)]
+        [InlineData("ytMusicMiniPlayerRightSection", false)]
+        [InlineData("style-scope ytmusic-app", false)]
+        [InlineData("", false)]
+        public void The_mini_player_is_known_by_its_own_class_whatever_else_it_carries(string classNames, bool expected)
+        {
+            _ = YouTubeMusicControls.IsMiniPlayer(classNames).Should().Be(expected);
+        }
+
         [Fact]
         public void Only_one_wrapped_button_is_not_enough()
         {
             _ = YouTubeMusicControls.Find([Toggle(LikeWrapper, 0, UiToggleState.Off)]).Should().BeNull();
+        }
+
+        [Fact]
+        public void Several_wrapped_pairs_are_never_guessed_between()
+        {
+            YouTubeMusicControls? controls = YouTubeMusicControls.Find(
+            [
+                Toggle(LikeWrapper, 0, UiToggleState.On),
+                Toggle(DislikeWrapper, 0, UiToggleState.Off),
+                Toggle(LikeWrapper, 0, UiToggleState.Off),
+                Toggle(DislikeWrapper, 0, UiToggleState.Off),
+            ]);
+
+            _ = controls.Should().BeNull("the first pair can belong to a song in a list, and pressing it would rate that song");
+        }
+
+        [Fact]
+        public void The_player_bars_own_group_is_used_when_list_rows_have_wrapped_buttons_too()
+        {
+            YouTubeMusicControls? controls = YouTubeMusicControls.Find(
+            [
+                Toggle(LikeWrapper, 0, UiToggleState.Off),
+                Toggle(DislikeWrapper, 0, UiToggleState.On),
+                Toggle(LikeWrapper, 0, UiToggleState.Off),
+                Toggle(DislikeWrapper, 0, UiToggleState.Off),
+                Toggle(Controls, 0, UiToggleState.On),
+                Toggle(Controls, 1, UiToggleState.Off),
+            ]);
+
+            _ = controls!.Rating.Should().Be(BrowserRating.Liked);
         }
 
         [Fact]
