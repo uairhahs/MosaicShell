@@ -231,13 +231,13 @@ namespace MosaicShell.Core.Tests
             IReadOnlyList<string> problems = ManifestSettingsSchema.Problems(ModuleManifest.TryLoad(Id)!);
 
             _ = problems.Should().Equal(
-                "Dial: \"Knob\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList, ActionList or Color.",
+                "Dial: \"Knob\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList, ActionList, Color or Picture.",
                 "A Toggle row has no Key.",
                 "Ok: the key is used by an earlier row.",
                 "Pick: a Choice needs Options.",
                 "Count: a Number needs a Min below its Max.",
                 "Style: only the Style row can use the key Style.",
-                "Look: \"Custom\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList, ActionList or Color.",
+                "Look: \"Custom\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList, ActionList, Color or Picture.",
                 "Lost: ShownWhen names \"Missing\", which is not a Toggle on this page; the row is always shown.");
         }
 

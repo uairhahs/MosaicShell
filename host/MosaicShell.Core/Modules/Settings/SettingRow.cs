@@ -29,6 +29,9 @@ namespace MosaicShell.Core.Modules.Settings
         /// <summary>A colour; the value is a <see cref="string"/> such as <c>#3FA9F5</c>.</summary>
         Color,
 
+        /// <summary>A picture file; the value is its path as a <see cref="string"/>, empty for none.</summary>
+        Picture,
+
         /// <summary>
         /// A slot the Hub fills with its own control (<see cref="SettingRow.CustomId"/>), such as Tessera's style
         /// cards. It has no value of its own: the control changes the settings through
@@ -103,6 +106,9 @@ namespace MosaicShell.Core.Modules.Settings
 
         /// <summary>The unit a number is shown in (for example <c>s</c>), or null.</summary>
         public string? Unit { get; init; }
+
+        /// <summary>True when a <see cref="SettingKind.Hotkey"/> row can be left without a shortcut.</summary>
+        public bool CanBeEmpty { get; init; }
 
         /// <summary>Which Hub control fills a <see cref="SettingKind.Custom"/> row; null for other kinds.</summary>
         public string? CustomId { get; init; }

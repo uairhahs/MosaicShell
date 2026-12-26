@@ -140,7 +140,7 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Bottom", "
     {
         private static readonly HashSet<string> Implemented =
         [
-with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Ninety", "String"
+with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Ninety", "String", StyleIds.CoreUI, "Picture"
         ];
 
         public static bool CoversCatalog()

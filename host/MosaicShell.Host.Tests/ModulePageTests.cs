@@ -354,6 +354,31 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
+        public async Task A_picture_and_an_optional_shortcut_are_saved_and_can_be_emptied()
+        {
+            ModulePageViewModel page = Page(ModuleIds.Slate, new FakePageHost());
+            PictureRowViewModel picture = (PictureRowViewModel)page.Row("Picture");
+            HotkeyRowViewModel shortcut = (HotkeyRowViewModel)page.Row("ShowNowGesture");
+            _ = (picture.FileName, shortcut.GestureText, shortcut.CanClear).Should().Be(("None", "None", false));
+
+            string path = Path.Combine(Path.GetTempPath(), "beach.png");
+            picture.Choose(path);
+            shortcut.BeginCaptureCommand.Execute(null);
+            _ = shortcut.Capture("Ctrl+Alt+L");
+            await page.FlushAsync();
+            SlateSettings saved = ModuleSettingsStore.Load(ModuleIds.Slate, () => new SlateSettings());
+            _ = saved.Picture.Should().Be(path);
+            _ = saved.ShowNowGesture.Should().Be("Ctrl+Alt+L");
+            _ = picture.FileName.Should().Be("beach.png");
+
+            picture.RemoveCommand.Execute(null);
+            shortcut.ClearCommand.Execute(null);
+            await page.FlushAsync();
+            saved = ModuleSettingsStore.Load(ModuleIds.Slate, () => new SlateSettings());
+            _ = (saved.Picture, saved.ShowNowGesture).Should().Be(("", ""));
+        }
+
+        [AvaloniaFact]
         public void Each_row_kind_renders_with_its_control()
         {
             Window window = new() { Width = 900, Height = 2000 };
@@ -369,7 +394,8 @@ namespace MosaicShell.Host.Tests
 
             window.Content = new ModulePageView { DataContext = Page(ModuleIds.Slate, new FakePageHost()) };
             window.UpdateLayout();
-            _ = window.GetLogicalDescendants().OfType<Slider>().Should().ContainSingle("the idle time");
+            _ = window.GetLogicalDescendants().OfType<Slider>().Should().HaveCount(2, "the idle time and the background strength");
+            _ = window.GetLogicalDescendants().OfType<Button>().Select(b => b.Content as string).Should().Contain("Choose", "the picture");
             window.Close();
         }
 

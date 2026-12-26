@@ -307,6 +307,7 @@ namespace MosaicShell.Host.ViewModels.ModulePage
                 SettingKind.Number => new NumberRowViewModel(this, row, availability),
                 SettingKind.Color => new ColorRowViewModel(this, row, availability),
                 SettingKind.Hotkey => new HotkeyRowViewModel(this, row, availability),
+                SettingKind.Picture => new PictureRowViewModel(this, row, availability),
                 SettingKind.TextList => new TextListRowViewModel(this, row, availability),
                 SettingKind.ActionList => new ActionListRowViewModel(this, row, availability),
                 SettingKind.Custom => _host.CreateCustomRow(this, row, availability),

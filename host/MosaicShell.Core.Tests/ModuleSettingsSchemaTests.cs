@@ -122,13 +122,11 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Slate_offers_only_the_styles_it_draws()
         {
-            _ = Schema("Slate").Row("Style").Options.Select(o => o.Value).Should().Equal("Square", "Ninety", "String");
+            _ = Schema("Slate").Row("Style").Options.Select(o => o.Value).Should().Equal("Square", "Ninety", "String", "CoreUI", "Picture");
         }
 
         [Theory]
-        [InlineData("CoreUI")]
         [InlineData("CustomGroup")]
-        [InlineData("CustomPaper")]
         [InlineData("CustomVideo")]
         [InlineData("JD")]
         public void Slate_shows_a_saved_style_it_no_longer_offers_as_Square(string saved)

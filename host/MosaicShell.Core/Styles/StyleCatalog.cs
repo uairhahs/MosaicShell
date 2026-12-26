@@ -36,7 +36,7 @@ namespace MosaicShell.Core.Styles
             ["Mixdeck"] = ["Square", "Fluent", "Fluent10", "Fluent11", "Rounded", "Solid"],
             ["Inlay"] = ["ClassicWavy", "Flat", "SideBar", "Windows11"],
             ["Chord"] = ["Bottom", "Square", "Expand", "Spin", "VectorSlide"],
-            ["Slate"] = ["Square", "Ninety", "String"],
+            ["Slate"] = ["Square", "Ninety", "String", "CoreUI", "Picture"],
             ["Substrate"] = ["DEFAULT"],
             ["Canvas"] = ["DEFAULT", "Compact"],
         };

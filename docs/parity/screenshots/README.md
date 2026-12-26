@@ -18,7 +18,7 @@ Archive references: [Jax-Core](https://github.com/Jax-Core) module READMEs and [
 | Inlay     | Windows11             | `InlayTileView`      | ValliStart         | [ ] Two-column pins [ ] Catalog search                                               |
 | Chord     | Square                | `ChordTileView`      | Keylaunch          | [ ] Action list [ ] Animation presets                                                |
 | Substrate | DEFAULT               | `SubstrateTileView`  | MIUI-Shade         | [ ] SMTC mini-tile [ ] Quick settings grid                                           |
-| Slate     | Square                | `SlateTileView`      | IdleStyle          | [ ] Idle date hint [ ] Custom media deferred                                         |
+| Slate     | Square                | `SlateFace`          | IdleStyle          | [ ] Five styles [ ] Clock on the chosen screen [ ] Video deferred                    |
 
 ## How to add proof
 

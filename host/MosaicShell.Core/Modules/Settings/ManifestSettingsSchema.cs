@@ -199,7 +199,7 @@ namespace MosaicShell.Core.Modules.Settings
             // Custom slots are the Hub's own controls; a manifest cannot ask for one.
             if (!Enum.TryParse(row.Kind, ignoreCase: true, out SettingKind kind) || !Enum.IsDefined(kind) || kind == SettingKind.Custom)
             {
-                return $"{name}: \"{row.Kind}\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList, ActionList or Color.";
+                return $"{name}: \"{row.Kind}\" is not a row kind. Use Toggle, Choice, Number, Hotkey, Style, TextList, ActionList, Color or Picture.";
             }
 
             string? key = kind == SettingKind.Style ? "Style" : row.Key?.Trim();
@@ -260,6 +260,10 @@ namespace MosaicShell.Core.Modules.Settings
                 case SettingKind.Color:
                     string color = Default(row, "#FFFFFF");
                     _ = builder.Color(key, label, "#FFFFFF", s => Read(s, key, color), (s, v) => Write(s, key, v), apply, row.Description);
+                    break;
+                case SettingKind.Picture:
+                    string picture = Default(row, "");
+                    _ = builder.Picture(key, label, s => Read(s, key, picture), (s, v) => Write(s, key, v), apply, row.Description);
                     break;
                 default:
                     break;

@@ -152,12 +152,31 @@
                     IsEnabled="{Binding IsAvailable}">
           <Border Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}" CornerRadius="6" Padding="12,6"
                   MinWidth="120" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-            <TextBlock Text="{Binding Gesture}" FontWeight="SemiBold" HorizontalAlignment="Center"
+            <TextBlock Text="{Binding GestureText}" FontWeight="SemiBold" HorizontalAlignment="Center"
                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
           </Border>
           <Button Content="Change" Command="{Binding BeginCaptureCommand}" IsVisible="{Binding !IsCapturing}"
                   AutomationProperties.Name="{Binding Label}" />
           <Button Content="Cancel" Command="{Binding CancelCaptureCommand}" IsVisible="{Binding IsCapturing}" />
+          <Button Content="Clear" Command="{Binding ClearCommand}" IsVisible="{Binding CanClear}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="mp:PictureRowViewModel">
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsVisible}" Margin="0,4">
+        <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+          <TextBlock Classes="rowLabel" Text="{Binding Label}" />
+          <TextBlock Classes="rowHint" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+          <TextBlock Classes="rowNote" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+          <TextBlock Classes="rowNote" Text="{Binding UnavailableReason}" IsVisible="{Binding !IsAvailable}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                    IsEnabled="{Binding IsAvailable}">
+          <TextBlock Text="{Binding FileName}" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                     ToolTip.Tip="{Binding Path}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <Button Content="Choose" Click="OnChoosePictureClicked" AutomationProperties.Name="{Binding Label}" />
+          <Button Content="Remove" Command="{Binding RemoveCommand}" IsVisible="{Binding HasPicture}" />
         </StackPanel>
       </Grid>
     </DataTemplate>

@@ -248,7 +248,22 @@ namespace MosaicShell.Host.ViewModels.ModulePage
     {
         private const string IdleHint = "Choose Change, then press the new shortcut.";
 
-        [ObservableProperty] private string _gesture = "";
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(GestureText), nameof(CanClear))]
+        private string _gesture = "";
+
+        public string GestureText => Gesture.Length > 0 ? Gesture : "None";
+
+        public bool CanClear => Row.CanBeEmpty && Gesture.Length > 0;
+
+        [RelayCommand]
+        private void Clear()
+        {
+            CancelCapture();
+            Gesture = "";
+            Changed("");
+        }
+
         [ObservableProperty] private bool _isCapturing;
         [ObservableProperty] private string _hint = IdleHint;
 
@@ -314,6 +329,35 @@ namespace MosaicShell.Host.ViewModels.ModulePage
     }
 
     /// <summary>A list of texts picked from the launch targets (Inlay's pins).</summary>
+    public sealed partial class PictureRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
+        : SettingRowViewModel(page, row, availability)
+    {
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(FileName), nameof(HasPicture))]
+        private string _path = "";
+
+        public string FileName => HasPicture ? System.IO.Path.GetFileName(Path) : "None";
+
+        public bool HasPicture => Path.Length > 0;
+
+        protected override void Apply(object value)
+        {
+            Path = (string)value;
+        }
+
+        public void Choose(string path)
+        {
+            Path = path;
+            Changed(path);
+        }
+
+        [RelayCommand]
+        private void Remove()
+        {
+            Choose("");
+        }
+    }
+
     public sealed partial class TextListRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
         : SettingRowViewModel(page, row, availability)
     {

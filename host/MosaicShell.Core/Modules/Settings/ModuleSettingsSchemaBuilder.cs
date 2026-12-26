@@ -188,6 +188,43 @@ namespace MosaicShell.Core.Modules.Settings
                 });
         }
 
+        /// <summary>A shortcut the user may leave empty; one the OS keeps, or one that does not parse, is stored as empty.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> OptionalHotkey(
+            string key, string label, Func<TSettings, string> get, Action<TSettings, string> set)
+        {
+            static string Known(string gesture)
+            {
+                return HotkeyGestureParser.TryParse(gesture, out _, out _) && !HotkeyGestureParser.IsLikelyOsReserved(gesture)
+                    ? HotkeyGestureParser.Normalize(gesture)
+                    : "";
+            }
+
+            return Add(
+                new SettingRow(key, SettingKind.Hotkey, label, s => Known(get((TSettings)s)), (s, v) => set((TSettings)s, Known((string)v)))
+                {
+                    Apply = SettingApplyEffect.ReArm,
+                    Requires = DesktopFeature.GlobalHotkeys,
+                    CanBeEmpty = true,
+                });
+        }
+
+        /// <summary>The path of a picture file, empty for none.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> Picture(
+            string key,
+            string label,
+            Func<TSettings, string> get,
+            Action<TSettings, string> set,
+            SettingApplyEffect apply,
+            string? description = null)
+        {
+            return Add(
+                new SettingRow(key, SettingKind.Picture, label, s => get((TSettings)s), (s, v) => set((TSettings)s, ((string)v).Trim()))
+                {
+                    Apply = apply,
+                    Description = description,
+                });
+        }
+
         /// <summary>
         /// A list of texts, trimmed, without blanks or repeats (ignoring case). An empty list is stored as
         /// <paramref name="whenEmpty"/>.
