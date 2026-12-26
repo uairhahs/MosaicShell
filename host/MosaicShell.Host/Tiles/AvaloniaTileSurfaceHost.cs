@@ -26,6 +26,7 @@ namespace MosaicShell.Host.Tiles
         private readonly HostServices _services = services;
         private readonly IHostUiBridge _hostUi = hostUi;
         private readonly Action<string>? _onClosedByUser = onClosedByUser;
+        private bool _leaving;
         private readonly SlateOverlay _slate = new(services, () => onClosedByUser?.Invoke(ModuleIds.Slate));
 
         public bool Show(string moduleId, out string? error)
@@ -69,6 +70,14 @@ namespace MosaicShell.Host.Tiles
 
                 Control surface = TileSurfaceFactory.Create(info, _services);
                 TileOverlayWindow window = new(info, surface, _hostUi);
+                window.Closing += (_, e) =>
+                {
+                    // Sign-out and shutdown close every window, in any order, before the Host tears down.
+                    if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown)
+                    {
+                        SaveForNextStart();
+                    }
+                };
                 window.Closed += (_, _) =>
                 {
                     PersistAll();
@@ -180,8 +189,23 @@ namespace MosaicShell.Host.Tiles
             _ = Show(moduleId, state, out _);
         }
 
+        /// <summary>
+        /// Saves the open widgets as MosaicShell goes away, and saves no more: each widget that closes on the way out
+        /// would otherwise be taken off the list the next start opens.
+        /// </summary>
+        public void SaveForNextStart()
+        {
+            PersistAll();
+            _leaving = true;
+        }
+
         public void PersistAll()
         {
+            if (_leaving)
+            {
+                return;
+            }
+
             List<TileSessionState> states = [.. _windows.Values.Select(w => new TileSessionState(
                 w.ModuleId,
                 w.Position.X,

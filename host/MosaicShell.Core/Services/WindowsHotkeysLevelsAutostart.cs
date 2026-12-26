@@ -104,6 +104,9 @@ namespace MosaicShell.Core.Services
     public sealed class WindowsAudioLevelService : IAudioLevelService
     {
         private WasapiRecorder? _capture;
+        private MMDevice? _output;
+        private bool _volumeInHardware;
+        private float _gain = 1;
         private readonly AudioSampleWindow _window = new();
         private int _channels = 2;
 
@@ -123,7 +126,14 @@ namespace MosaicShell.Core.Services
 
             try
             {
+                using (MMDeviceEnumerator outputs = new())
+                {
+                    _output = outputs.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                }
+
+                _volumeInHardware = _output.AudioEndpointVolume.HardwareSupport.HasFlag(EEndpointHardwareSupport.Volume);
                 _capture = new WasapiRecorderBuilder()
+                    .WithDevice(_output)
                     .WithLoopbackCapture()
                     .Build();
                 _channels = _capture.WaveFormat.Channels;
@@ -134,6 +144,8 @@ namespace MosaicShell.Core.Services
             catch
             {
                 _capture = null;
+                _output?.Dispose();
+                _output = null;
             }
         }
 
@@ -152,6 +164,25 @@ namespace MosaicShell.Core.Services
             }
             catch { /* ignore */ }
             _capture = null;
+            _output?.Dispose();
+            _output = null;
+        }
+
+        private float Gain()
+        {
+            try
+            {
+                if (_output is { } output)
+                {
+                    _gain = LoopbackGain.For(output.AudioEndpointVolume.MasterVolumeLevel, _volumeInHardware);
+                }
+            }
+            catch
+            {
+                // The output has just gone; the last volume still fits the sound it left behind.
+            }
+
+            return _gain;
         }
 
         private void OnData(ReadOnlySpan<byte> buffer, AudioClientBufferFlags flags, long devicePosition, long qpcPosition)
@@ -162,7 +193,7 @@ namespace MosaicShell.Core.Services
             // A silent buffer's bytes mean nothing; the window falls silent by itself.
             if ((flags & AudioClientBufferFlags.Silent) == 0)
             {
-                _window.Append(buffer, _channels);
+                _window.Append(buffer, _channels, Gain());
             }
         }
 

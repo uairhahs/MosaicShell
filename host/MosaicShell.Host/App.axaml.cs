@@ -166,7 +166,7 @@ namespace MosaicShell.Host
 
         private async Task TeardownCapabilitiesAsync()
         {
-            _tileHost?.PersistAll();
+            _tileHost?.SaveForNextStart();
             _tileRuntime?.StopAll();
 
             if (_localDaemon is not null)
