@@ -126,6 +126,18 @@ namespace MosaicShell.Host.Tiles.Tessera
             return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
         }
 
+        public const double MonoSize = 14;
+
+        public static FontFamily MonoFont { get; } = new("Cascadia Mono, Consolas, Hack, Noto Sans Mono, DejaVu Sans Mono, Liberation Mono, Ubuntu Mono, Adwaita Mono, monospace");
+
+        /// <summary>Fixed-width text in the one size PlainText uses.</summary>
+        public static TextBlock Mono(string text, FontWeight weight = FontWeight.Normal, bool muted = false)
+        {
+            TextBlock block = Label(text, MonoSize, weight, muted);
+            block.FontFamily = MonoFont;
+            return block;
+        }
+
         public static TextBlock Label(string text, double size, FontWeight weight = FontWeight.Normal, bool muted = false)
         {
             return new()

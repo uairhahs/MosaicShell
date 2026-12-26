@@ -375,7 +375,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             return track;
         }
 
-        private static void Seek(TesseraFlyoutViewModel vm, double progress)
+        internal static void Seek(TesseraFlyoutViewModel vm, double progress)
         {
             double length = vm.Services.Media.Current?.DurationSeconds ?? vm.MediaDurationSeconds;
             if (length > 0)

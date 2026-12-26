@@ -35,7 +35,7 @@ Proof PNGs (one per StyleCatalog id): [`.github/res/Tessera/`](../res/Tessera/)
 
 Core registry: [`TesseraLayoutCoverage`](../../host/MosaicShell.Core/Modules/Tessera/TesseraLayoutCoverage.cs) (`LayoutFidelityProofRelativeDirectory`).
 
-Styles: Meter, Square, CoreUI, Fluent, Gnome, ModernFlyouts, MaterialYou, PlainText, Compact, Windows11, Radial.
+Styles: Fluent, MaterialYou, Gnome, Meter, CoreUI, Radial, PlainText.
 
 ## Still false (do not oversell)
 

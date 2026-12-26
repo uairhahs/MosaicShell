@@ -69,7 +69,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             Current.DislikeIcon = dislike;
         }
 
-        public static void RegisterTextMedia(TesseraFlyoutViewModel vm, TextBlock title, TextBlock artist, TextBlock time, TextBlock playWord)
+        public static void RegisterTextMedia(TesseraFlyoutViewModel vm, TextBlock title, TextBlock artist, TesseraTrack scrub, TextBlock position, TextBlock duration, TextBlock playWord)
         {
             if (Current is null)
             {
@@ -79,7 +79,9 @@ namespace MosaicShell.Host.Tiles.Tessera
             TesseraOpenApp.OnClick(vm, art: null, title, artist);
             Current.MediaTitle = title;
             Current.MediaArtist = artist;
-            Current.MediaPos = time;
+            Current.MediaScrub = scrub;
+            Current.MediaPos = position;
+            Current.MediaDur = duration;
             Current.PlayPauseWord = playWord;
         }
 
