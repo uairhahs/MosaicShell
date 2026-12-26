@@ -34,7 +34,10 @@ namespace MosaicShell.Core.Services.BrowserUi
         /// </summary>
         double? PlayerProgress();
 
-        /// <summary>The toggle buttons in the window's page. Costly, so asked for only after <see cref="PlayerTitle"/> matched.</summary>
+        /// <summary>
+        /// The toggle buttons in the page's player bar, never those of the rest of the page: each song in a list has like
+        /// buttons of its own. Empty without a player bar. Costly, so asked for only after <see cref="PlayerTitle"/> matched.
+        /// </summary>
         IReadOnlyList<UiToggle> Toggles();
     }
 
