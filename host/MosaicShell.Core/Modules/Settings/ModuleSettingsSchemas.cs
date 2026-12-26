@@ -425,6 +425,10 @@ namespace MosaicShell.Core.Modules.Settings
                     s => s.VisualizerType,
                     (s, v) => s.VisualizerType = v,
                     Live)
+                .UnusedWhen(s => PulsePreset.For(s.Style).IsItsShape ? $"{s.Style} is a shape of its own. Other styles can be bars or a circle." : null)
+                .OptionUnusableWhen((s, shape) => PulsePreset.All.FirstOrDefault(p => p.IsItsShape && p.Shape == shape) is { } only && only.Id != s.Style
+                    ? $"the {only.Id} style"
+                    : null)
                 .Choice(
                     "Palette",
                     "Colours",
@@ -480,12 +484,41 @@ namespace MosaicShell.Core.Modules.Settings
                 .WholeNumber(
                     "WaveWidth", "Width", PulseSettings.MinWaveWidth, PulseSettings.MaxWaveWidth, 20, "px", s => s.WaveWidth, (s, v) => s.WaveWidth = v, Live)
                 .UnusedWhen(s => OnlyFor(s, "waves and mosaics", PulseShapes.Wave, PulseShapes.Mosaic))
+                .Section("Outer corners")
+                .Choice(
+                    "Corners",
+                    "Adjust",
+                    [new(PulseCorners.Same, "All corners together"), new(PulseCorners.Each, "Corner by corner (advanced)")],
+                    s => s.Corners,
+                    (s, v) =>
+                    {
+                        s.Corners = v;
+                        s.RoundCornersAlike(s.CornerTopLeft);
+                    },
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .WholeNumber("CornerAll", "Roundness", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerTopLeft, (s, v) => s.RoundCornersAlike(v), Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Same)
+                .WholeNumber("CornerTopLeft", "Top left", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerTopLeft, (s, v) => s.CornerTopLeft = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Each)
+                .WholeNumber("CornerTopRight", "Top right", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerTopRight, (s, v) => s.CornerTopRight = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Each)
+                .WholeNumber("CornerBottomLeft", "Bottom left", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerBottomLeft, (s, v) => s.CornerBottomLeft = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Each)
+                .WholeNumber("CornerBottomRight", "Bottom right", 0, PulseSettings.MaxCorner, 5, "%", s => s.CornerBottomRight, (s, v) => s.CornerBottomRight = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "mosaics", PulseShapes.Mosaic))
+                .ShownWhen(s => s.Corners == PulseCorners.Each)
                 .Section("Sound")
                 .WholeNumber("Sensitivity", "Sensitivity", 0, 100, 1, "%", s => s.Sensitivity, (s, v) => s.Sensitivity = v, Live)
                 .WholeNumber("FallMs", "Falls over", 0, PulseSettings.MaxFallMs, 10, "ms", s => s.FallMs, (s, v) => s.FallMs = v, Live)
                 .WholeNumber("Smoothing", "Blend with neighbours", 0, PulseSettings.MaxSmoothing, 1, "bars", s => s.Smoothing, (s, v) => s.Smoothing = v, Live)
                 .Section("Behaviour")
                 .Toggle("OnlyWhilePlaying", "Show only while media plays", s => s.OnlyWhilePlaying, (s, v) => s.OnlyWhilePlaying = v, Live)
+                .Toggle("HideInSilence", "Invisible when there is no sound", s => s.HideInSilence, (s, v) => s.HideInSilence = v, Live)
                 .Build();
         }
 

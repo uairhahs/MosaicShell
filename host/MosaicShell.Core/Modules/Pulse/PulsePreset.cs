@@ -40,6 +40,11 @@ namespace MosaicShell.Core.Modules.Pulse
 
         public bool RoundCaps { get; init; }
 
+        /// <summary>
+        /// Whether the style is one shape and no other. The rest are drawn as bars or as a circle, whichever is chosen.
+        /// </summary>
+        public bool IsItsShape => Shape is not (PulseShapes.Bar or PulseShapes.Round);
+
         public static IReadOnlyList<PulsePreset> All { get; } =
         [
             new() { Id = "Regular" },
@@ -104,6 +109,13 @@ namespace MosaicShell.Core.Modules.Pulse
 
         /// <summary>Packed boxes that push each other aside (<see cref="PulseMosaic"/>).</summary>
         public const string Mosaic = "Mosaic";
+    }
+
+    /// <summary>How the outer corners of a mosaic are set, as saved in <see cref="PulseSettings.Corners"/>.</summary>
+    public static class PulseCorners
+    {
+        public const string Same = "Same";
+        public const string Each = "Each";
     }
 
     /// <summary>How the bars are repeated, as saved in <see cref="PulseSettings.Mirror"/>.</summary>

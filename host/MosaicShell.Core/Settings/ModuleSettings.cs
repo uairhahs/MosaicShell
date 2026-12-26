@@ -123,6 +123,7 @@ namespace MosaicShell.Core.Settings
         public const int MaxBarWidth = 60;
         public const int MaxGap = 30;
         public const int MaxRounding = 30;
+        public const int MaxCorner = 100;
         public const int MinRadius = 20;
         public const int MaxRadius = 300;
         public const int MinWaveWidth = 300;
@@ -158,6 +159,16 @@ namespace MosaicShell.Core.Settings
         public int Gap { get; set; }
         public int Rounding { get; set; }
 
+        /// <summary>One of <see cref="PulseCorners"/>.</summary>
+        public string Corners { get; set; } = PulseCorners.Same;
+
+        /// <summary>How round each corner of the whole mosaic is, in percent; 100 for all four makes a circle or an oval.</summary>
+        public int CornerTopLeft { get; set; }
+
+        public int CornerTopRight { get; set; }
+        public int CornerBottomRight { get; set; }
+        public int CornerBottomLeft { get; set; }
+
         /// <summary>One of <see cref="PulseMirrors"/>.</summary>
         public string Mirror { get; set; } = PulseMirrors.None;
 
@@ -173,6 +184,18 @@ namespace MosaicShell.Core.Settings
         public int FallMs { get; set; }
         public int Smoothing { get; set; }
         public bool OnlyWhilePlaying { get; set; }
+
+        /// <summary>Gives all four corners the same roundness, unless they are set one by one.</summary>
+        public void RoundCornersAlike(int roundness)
+        {
+            if (Corners == PulseCorners.Same)
+            {
+                (CornerTopLeft, CornerTopRight, CornerBottomRight, CornerBottomLeft) = (roundness, roundness, roundness, roundness);
+            }
+        }
+
+        /// <summary>Whether the widget and its background are gone while there is no sound.</summary>
+        public bool HideInSilence { get; set; }
 
         /// <summary>
         /// Gives a file from before version 1 the whole look of its style, and keeps numbers edited by hand within
@@ -196,6 +219,18 @@ namespace MosaicShell.Core.Settings
                 preset.ApplyTo(this);
             }
 
+            // Some styles are one shape and no other, and only they draw it.
+            if (preset.IsItsShape)
+            {
+                old |= VisualizerType != preset.Shape;
+                VisualizerType = preset.Shape;
+            }
+            else if (PulsePreset.All.FirstOrDefault(p => p.IsItsShape && p.Shape == VisualizerType) is { } drawn)
+            {
+                preset = drawn;
+                old = true;
+            }
+
             // What a dropped style looked like is all in the other settings, which Regular draws the same.
             Style = preset.Id;
             Version = CurrentVersion;
@@ -204,6 +239,16 @@ namespace MosaicShell.Core.Settings
             BarWidth = Math.Clamp(BarWidth, MinBarWidth, MaxBarWidth);
             Gap = Math.Clamp(Gap, 0, MaxGap);
             Rounding = Math.Clamp(Rounding, 0, MaxRounding);
+            CornerTopLeft = Math.Clamp(CornerTopLeft, 0, MaxCorner);
+            CornerTopRight = Math.Clamp(CornerTopRight, 0, MaxCorner);
+            CornerBottomRight = Math.Clamp(CornerBottomRight, 0, MaxCorner);
+            CornerBottomLeft = Math.Clamp(CornerBottomLeft, 0, MaxCorner);
+            if (Corners != PulseCorners.Each)
+            {
+                bool alike = CornerTopRight == CornerTopLeft && CornerBottomRight == CornerTopLeft && CornerBottomLeft == CornerTopLeft;
+                Corners = alike ? PulseCorners.Same : PulseCorners.Each;
+            }
+
             Radius = Math.Clamp(Radius, MinRadius, MaxRadius);
             WaveWidth = Math.Clamp(WaveWidth, MinWaveWidth, MaxWaveWidth);
             Scale = Math.Clamp(Scale, MinScale, MaxScale);

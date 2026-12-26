@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using FluentAssertions;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Pulse;
+using MosaicShell.Core.Modules.Widgets;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
@@ -60,7 +61,76 @@ namespace MosaicShell.Host.Tests
             window.Close();
         }
 
+        /// <summary>Sound that can be switched off.</summary>
+        private sealed class SwitchedSound : IAudioLevelService
+        {
+            private readonly FakeAudioLevelService _tone = new();
+
+            public bool IsOn { get; set; }
+            public int SampleRate => _tone.SampleRate;
+
+            public void CopyLatest(Span<float> mono)
+            {
+                mono.Clear();
+                if (IsOn)
+                {
+                    _tone.CopyLatest(mono);
+                }
+            }
+
+            public void Start() { }
+            public void Stop() { }
+            public void Dispose() { }
+        }
+
+        [AvaloniaTheory]
+        [InlineData("Regular")]
+        [InlineData("Circ")]
+        [InlineData("Smooth")]
+        [InlineData("Screen")]
+        [InlineData("Boxes")]
+        public void Without_sound_nothing_is_left_of_it_and_sound_brings_it_back(string style)
+        {
+            Save(style, s => (s.HideInSilence, s.Background) = (true, WidgetBackgrounds.Solid));
+            SwitchedSound sound = new() { IsOn = true };
+            using HostServices services = HostServicesFakes.Create();
+            Tiles.Surfaces.PulseTileView pulse = new(sound, services.Media, new FakeSystemAccent());
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Pulse, pulse);
+            _ = HeadlessPump.Until(() => pulse.Presence == 1 && window.Backdrop == WidgetBackdrop.Solid).Should().BeTrue();
+
+            sound.IsOn = false;
+            _ = HeadlessPump.Until(() => pulse.Presence == 0).Should().BeTrue();
+            _ = window.Backdrop.Should().Be(WidgetBackdrop.None);
+            _ = Drawn(pulse).Should().BeEmpty();
+
+            sound.IsOn = true;
+            _ = HeadlessPump.Until(() => pulse.Presence == 1).Should().BeTrue();
+            _ = window.Backdrop.Should().Be(WidgetBackdrop.Solid);
+            _ = Drawn(pulse).Should().NotBeEmpty();
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void It_stays_without_sound_unless_told_to_go()
+        {
+            Save("Regular");
+            using HostServices services = HostServicesFakes.Create();
+            Tiles.Surfaces.PulseTileView pulse = new(new SwitchedSound(), services.Media, new FakeSystemAccent());
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Pulse, pulse);
+
+            HeadlessPump.For(800);
+
+            _ = pulse.Presence.Should().Be(1);
+            window.Close();
+        }
+
         private static Color FirstBarColour(Tiles.Surfaces.PulseTileView pulse)
+        {
+            return Drawn(pulse).Select(d => d.Brush).OfType<ISolidColorBrush>().First().Color;
+        }
+
+        /// <summary>What it draws, apart from the invisible fill that takes the clicks.</summary>
+        private static List<GeometryDrawing> Drawn(Tiles.Surfaces.PulseTileView pulse)
         {
             DrawingGroup drawn = new();
             using (DrawingContext context = drawn.Open())
@@ -68,7 +138,7 @@ namespace MosaicShell.Host.Tests
                 pulse.Render(context);
             }
 
-            return Flat(drawn).Select(d => d.Brush).OfType<ISolidColorBrush>().First(b => b.Color.A > 0).Color;
+            return [.. Flat(drawn).Where(d => d.Brush is not ISolidColorBrush { Color.A: 0 })];
         }
 
         private static IEnumerable<GeometryDrawing> Flat(Drawing drawing)

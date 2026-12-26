@@ -92,6 +92,9 @@ namespace MosaicShell.Core.Modules.Settings
         /// <summary>The key of a toggle: this row is shown only while that toggle is on.</summary>
         public string? VisibleWhen { get; internal set; }
 
+        /// <summary>Whether this row is shown with the settings as they are, or null when it always is.</summary>
+        internal Func<object, bool>? ShownFor { get; set; }
+
         /// <summary>What the desktop must offer for this row to work, or null when it works everywhere.</summary>
         public DesktopFeature? Requires { get; init; }
 
