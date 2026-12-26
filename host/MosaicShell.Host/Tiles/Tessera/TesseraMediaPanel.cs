@@ -455,25 +455,25 @@ namespace MosaicShell.Host.Tiles.Tessera
             return (sp, likeIcon, dislikeIcon);
         }
 
-        private static MaterialIcon CreateLikeIcon(double size, IBrush? foreground = null)
+        private static MaterialIcon CreateLikeIcon(double size)
         {
             return new()
             {
                 Kind = MaterialIconKind.HeartOutline,
                 Width = size,
                 Height = size,
-                Foreground = foreground ?? TesseraPalette.FontBrush
+                Foreground = TesseraPalette.FontBrush
             };
         }
 
-        private static MaterialIcon CreateDislikeIcon(double size, IBrush? foreground = null)
+        private static MaterialIcon CreateDislikeIcon(double size)
         {
             return new()
             {
                 Kind = MaterialIconKind.ThumbDownOutline,
                 Width = size,
                 Height = size,
-                Foreground = foreground ?? TesseraPalette.FontBrush
+                Foreground = TesseraPalette.FontBrush
             };
         }
 
@@ -481,8 +481,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             TesseraFlyoutViewModel vm,
             ICollection<Control> children,
             MaterialIcon likeIcon,
-            double btnSize,
-            IBrush? dislikeForeground = null)
+            double btnSize)
         {
             children.Add(GlyphBtn(likeIcon, () => _ = vm.ToggleLikeAsync(likeIcon), btnSize));
             if (!vm.SupportsMediaDislike)
@@ -490,7 +489,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 return null;
             }
 
-            MaterialIcon dislikeIcon = CreateDislikeIcon(likeIcon.Width, dislikeForeground ?? likeIcon.Foreground);
+            MaterialIcon dislikeIcon = CreateDislikeIcon(likeIcon.Width);
             children.Add(GlyphBtn(dislikeIcon, () => _ = vm.ToggleDislikeAsync(dislikeIcon), btnSize));
             return dislikeIcon;
         }

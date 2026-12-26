@@ -77,12 +77,11 @@ namespace MosaicShell.Host.Tiles.Tessera
             double? width = null,
             double? height = null,
             double? maxWidth = null,
-            double? maxHeight = null,
             Color? tint = null)
         {
             if (TesseraGlass.EmbeddedPreviewBuild)
             {
-                return WrapEmbeddedSimple(child, cornerRadius, padding, width, height, maxWidth, maxHeight);
+                return WrapEmbeddedSimple(child, cornerRadius, padding, width, height, maxWidth);
             }
 
             Control content = child;
@@ -140,10 +139,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 grid.MinHeight = hh;
                 grid.MaxHeight = hh;
             }
-            else if (maxHeight is { } mxh)
-            {
-                grid.MaxHeight = mxh;
-            }
 
             if (maxWidth is { } mw && width is null)
             {
@@ -159,8 +154,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             Thickness? padding,
             double? width,
             double? height,
-            double? maxWidth,
-            double? maxHeight)
+            double? maxWidth)
         {
             Border shell = new()
             {
@@ -185,10 +179,6 @@ namespace MosaicShell.Host.Tiles.Tessera
                 shell.Height = hh;
                 shell.MinHeight = hh;
                 shell.MaxHeight = hh;
-            }
-            else if (maxHeight is { } mxh)
-            {
-                shell.MaxHeight = mxh;
             }
 
             if (maxWidth is { } mw && width is null)

@@ -253,7 +253,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         }
 
         /// <summary>Transport glyph with hover, circular for icons, rounded rect for play/pause.</summary>
-        public static Border IconButton(Control child, Action act, double size, bool circularHighlight = true, IBrush? hover = null)
+        public static Border IconButton(Control child, Action act, double size, bool circularHighlight = true)
         {
             double corner = circularHighlight ? size / 2 : Math.Min(10, size * 0.36);
             Border b = new()
@@ -265,7 +265,7 @@ namespace MosaicShell.Host.Tiles.Tessera
                 Background = Brushes.Transparent,
                 Child = child
             };
-            WirePress(b, Brushes.Transparent, hover ?? TileFaceHi, act);
+            WirePress(b, Brushes.Transparent, TileFaceHi, act);
             return b;
         }
     }
