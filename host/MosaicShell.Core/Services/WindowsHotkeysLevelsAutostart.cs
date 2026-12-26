@@ -104,31 +104,14 @@ namespace MosaicShell.Core.Services
     public sealed class WindowsAudioLevelService : IAudioLevelService
     {
         private WasapiRecorder? _capture;
-        private readonly float[] _bands = new float[AudioLevelMeter.BandCount];
-        private readonly Lock _gate = new();
+        private readonly AudioSampleWindow _window = new();
+        private int _channels = 2;
 
-        public double Peak
+        public int SampleRate { get; private set; } = 48000;
+
+        public void CopyLatest(Span<float> mono)
         {
-            get
-            {
-                lock (_gate)
-                {
-                    return field;
-                }
-            }
-
-            private set;
-        }
-
-        public IReadOnlyList<double> Bands
-        {
-            get
-            {
-                lock (_gate)
-                {
-                    return [.. _bands.Select(b => (double)b)];
-                }
-            }
+            _window.CopyTo(mono);
         }
 
         public void Start()
@@ -143,6 +126,8 @@ namespace MosaicShell.Core.Services
                 _capture = new WasapiRecorderBuilder()
                     .WithLoopbackCapture()
                     .Build();
+                _channels = _capture.WaveFormat.Channels;
+                SampleRate = _capture.WaveFormat.SampleRate;
                 _capture.DataAvailable += OnData;
                 _capture.StartRecording();
             }
@@ -171,21 +156,13 @@ namespace MosaicShell.Core.Services
 
         private void OnData(ReadOnlySpan<byte> buffer, AudioClientBufferFlags flags, long devicePosition, long qpcPosition)
         {
-            _ = flags;
             _ = devicePosition;
             _ = qpcPosition;
-            if (buffer.Length < 4)
-            {
-                return;
-            }
 
-            Span<float> bands = stackalloc float[AudioLevelMeter.BandCount];
-            AudioLevelMeter.ProcessIeeeFloat(buffer, bands, out double peak);
-
-            lock (_gate)
+            // A silent buffer's bytes mean nothing; the window falls silent by itself.
+            if ((flags & AudioClientBufferFlags.Silent) == 0)
             {
-                Peak = peak;
-                bands.CopyTo(_bands);
+                _window.Append(buffer, _channels);
             }
         }
 

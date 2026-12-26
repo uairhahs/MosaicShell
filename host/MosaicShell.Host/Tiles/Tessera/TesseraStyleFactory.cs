@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using MosaicShell.Core.Services;
 using MosaicShell.Core.Styles;
 
 namespace MosaicShell.Host.Tiles.Tessera
@@ -9,10 +10,11 @@ namespace MosaicShell.Host.Tiles.Tessera
             string styleId,
             TesseraFlyoutViewModel vm,
             string? accentColor,
+            ISystemAccent systemAccent,
             bool embeddedPreview = false,
             bool sessionAlreadyShowing = false)
         {
-            TesseraPalette.ApplyAccentFromSettings(accentColor);
+            TesseraPalette.ApplyAccentFromSettings(accentColor, systemAccent);
             TesseraLiveHost host = new() { IsEmbeddedPreview = embeddedPreview };
             TesseraLiveAmbient.Current = host.Bindings;
             if (embeddedPreview)

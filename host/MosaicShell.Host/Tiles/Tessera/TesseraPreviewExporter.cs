@@ -13,12 +13,12 @@ namespace MosaicShell.Host.Tiles.Tessera
     {
         private static readonly Lazy<byte[]?> LogoPng = new(LoadLogoPng);
 
-        public static Control BuildFlyout(string styleId, bool showMediaStrip = true, string? accentColor = null)
+        public static Control BuildFlyout(string styleId, bool showMediaStrip, string? accentColor, ISystemAccent systemAccent)
         {
             TesseraGlass.PreviewMode = true;
             try
             {
-                return BuildFlyoutCore(styleId, showMediaStrip, accentColor);
+                return BuildFlyoutCore(styleId, showMediaStrip, accentColor, systemAccent);
             }
             finally
             {
@@ -26,7 +26,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
         }
 
-        private static Control BuildFlyoutCore(string styleId, bool showMediaStrip = true, string? accentColor = null)
+        private static Control BuildFlyoutCore(string styleId, bool showMediaStrip, string? accentColor, ISystemAccent systemAccent)
         {
             HostServices services = HostServicesFakes.Create();
             services.Audio.MasterVolume = 0.62;
@@ -56,7 +56,7 @@ namespace MosaicShell.Host.Tiles.Tessera
 
             FlyoutRequest request = new(ModuleIds.Tessera, FlyoutKinds.Volume, style, Payload: payload);
             TesseraFlyoutViewModel vm = TesseraFlyoutViewModel.FromRequest(services, request);
-            Control flyout = TesseraStyleFactory.Create(style, vm, accentColor, embeddedPreview: true);
+            Control flyout = TesseraStyleFactory.Create(style, vm, accentColor, systemAccent, embeddedPreview: true);
             flyout.IsHitTestVisible = false;
             return flyout;
         }

@@ -38,6 +38,7 @@ namespace MosaicShell.Core.Tests
         [InlineData(SettingKind.Style, 0)]
         [InlineData(SettingKind.Hotkey, 0)]
         [InlineData(SettingKind.Number, 300)]
+        [InlineData(SettingKind.Color, 300)]
         [InlineData(SettingKind.TextList, 500)]
         [InlineData(SettingKind.ActionList, 500)]
         public void Clicks_save_at_once_and_dragging_or_typing_waits_until_it_pauses(SettingKind kind, int ms)

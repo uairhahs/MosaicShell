@@ -275,7 +275,7 @@ namespace MosaicShell.Core.Tests
             // Bars: .github/docs/parity.md: live metrics/media/levels + StyleCatalog chrome
             _ = typeof(ISystemMetricsService).GetMethod(nameof(ISystemMetricsService.Sample)).Should().NotBeNull();
             _ = typeof(IMediaSessionService).GetMethod(nameof(IMediaSessionService.PlayPauseAsync)).Should().NotBeNull();
-            _ = typeof(IAudioLevelService).GetProperty(nameof(IAudioLevelService.Bands)).Should().NotBeNull();
+            _ = typeof(IAudioLevelService).GetMethod(nameof(IAudioLevelService.CopyLatest)).Should().NotBeNull();
             _ = StyleCatalog.IdsFor("Chrono").Should().Contain("Square");
             _ = StyleCatalog.IdsFor("Phono").Should().Contain("Compact");
             _ = StyleCatalog.IdsFor("Pulse").Should().Contain("Regular");

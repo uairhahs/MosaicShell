@@ -112,10 +112,13 @@ namespace MosaicShell.Core.Services
 
     public interface IAudioLevelService : IDisposable
     {
-        /// <summary>0..1 peak level.</summary>
-        double Peak { get; }
-        /// <summary>Optional FFT/band levels 0..1.</summary>
-        IReadOnlyList<double> Bands { get; }
+        /// <summary>Samples per second of <see cref="CopyLatest"/>.</summary>
+        int SampleRate { get; }
+
+        /// <summary>The newest sound of the default output, mixed to mono, oldest first; at most <see cref="AudioSpectrum.Size"/> samples, zero in silence.</summary>
+        void CopyLatest(Span<float> mono);
+
+        /// <summary>Records from now until <see cref="Stop"/>; nothing records before.</summary>
         void Start();
         void Stop();
     }
@@ -161,6 +164,9 @@ namespace MosaicShell.Core.Services
         /// <summary>The desktop's switch for see-through surfaces; always on unless a platform factory says otherwise.</summary>
         public ITransparencyEffects TransparencyEffects { get; init; } = new AlwaysTransparencyEffects();
 
+        /// <summary>The desktop's accent colour; the default blue unless a platform factory says otherwise.</summary>
+        public ISystemAccent Accent { get; init; } = new DefaultSystemAccent();
+
         /// <summary>Platform parts that serve no interface of their own but live as long as the services (Linux: the MPRIS export).</summary>
         public IReadOnlyList<IDisposable> Companions { get; init; } = [];
 
@@ -183,6 +189,7 @@ namespace MosaicShell.Core.Services
             LegacyVolumeKeys.Dispose();
             Idle.Dispose();
             (Fullscreen as IDisposable)?.Dispose();
+            (Accent as IDisposable)?.Dispose();
             LockKeys.Dispose();
             Airplane.Dispose();
             AudioDevices.Dispose();
@@ -310,6 +317,8 @@ namespace MosaicShell.Core.Services
                 media = new CompositeMediaSessionService(mpris);
             }
 
+            Linux.PortalAccentWatcher accent = new();
+            accent.Start();
             return CreateInert(
                 media,
                 CreateLinuxShellFlyoutTriggers(desktop),
@@ -329,7 +338,8 @@ namespace MosaicShell.Core.Services
                 CreateLinuxFullscreenProbe(desktop),
                 CreateLinuxAirplane(desktop),
                 HostPlatform.DesktopFeatures.Resolve(isWindows: false, desktop),
-                CreateLinuxVolumeKeyStep(desktop));
+                CreateLinuxVolumeKeyStep(desktop),
+                accent);
         }
 
         /// <summary>Capability shortcuts through KDE's KGlobalAccel on Plasma; elsewhere none (GNOME has no route yet).</summary>
@@ -453,11 +463,13 @@ namespace MosaicShell.Core.Services
             IFullscreenProbe? fullscreen = null,
             IAirplaneModeService? airplane = null,
             HostPlatform.DesktopFeatures? features = null,
-            IVolumeKeyStep? volumeKeyStep = null)
+            IVolumeKeyStep? volumeKeyStep = null,
+            ISystemAccent? accent = null)
         {
             return new HostServices
             {
                 VolumeKeyStep = volumeKeyStep ?? new NullVolumeKeyStep(),
+                Accent = accent ?? new DefaultSystemAccent(),
                 Features = features ?? HostPlatform.DesktopFeatures.None,
                 Audio = audio ?? new NullAudioService(),
                 AppAudio = appAudio ?? new NullAppAudioService(),
@@ -513,6 +525,7 @@ namespace MosaicShell.Core.Services
                 AudioDevices = new WindowsAudioDeviceService(),
                 ShellFlyoutTriggers = new WindowsShellFlyoutHook(),
                 TransparencyEffects = new WindowsTransparencyEffects(),
+                Accent = new WindowsSystemAccent(),
             };
         }
 

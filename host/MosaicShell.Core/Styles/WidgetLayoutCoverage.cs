@@ -47,7 +47,7 @@ with(StringComparer.OrdinalIgnoreCase),             "16", "Blur", "Fortnite", "M
         private static readonly HashSet<string> Flagship = [with(StringComparer.OrdinalIgnoreCase), "Regular"];
         private static readonly HashSet<string> Variant =
         [
-with(StringComparer.OrdinalIgnoreCase),             "Circ", "Gradient", "Chroma", "Boxes", "DEFAULT", "Layered", "Screen", "Smooth", "Subtle", "Tech"
+with(StringComparer.OrdinalIgnoreCase),             "Circ", "Gradient", "Chroma", "Boxes", "Layered", "Screen", "Smooth", "Subtle", "Tech"
         ];
 
         public static bool IsFlagship(string styleId)

@@ -1,5 +1,6 @@
 using MosaicShell.Core.Capabilities.BuiltIn;
 using MosaicShell.Core.HostPlatform;
+using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Styles;
 
@@ -141,6 +142,30 @@ namespace MosaicShell.Core.Modules.Settings
                 });
         }
 
+        /// <summary>A colour, stored as <c>#RRGGBB</c>. One that does not parse reads as <paramref name="fallback"/>.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> Color(
+            string key,
+            string label,
+            string fallback,
+            Func<TSettings, string> get,
+            Action<TSettings, string> set,
+            SettingApplyEffect apply,
+            string? description = null)
+        {
+            string Known(string value)
+            {
+                string color = TesseraAccentColor.NormalizeOrEmpty(value);
+                return color.Length > 0 ? color : fallback;
+            }
+
+            return Add(
+                new SettingRow(key, SettingKind.Color, label, s => Known(get((TSettings)s)), (s, v) => set((TSettings)s, (string)v))
+                {
+                    Apply = apply,
+                    Description = description,
+                });
+        }
+
         /// <summary>A shortcut; one the OS keeps for itself, or one that does not parse, is stored as the module's safe default.</summary>
         public ModuleSettingsSchemaBuilder<TSettings> Hotkey(
             string key,
@@ -235,6 +260,20 @@ namespace MosaicShell.Core.Modules.Settings
         public ModuleSettingsSchemaBuilder<TSettings> ShownWhen(string toggleKey)
         {
             Current()[^1].VisibleWhen = toggleKey;
+            return this;
+        }
+
+        /// <summary>Greys out the last row added while <paramref name="why"/> gives a reason.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> UnusedWhen(Func<TSettings, string?> why)
+        {
+            Current()[^1].WhyUnused = s => why((TSettings)s);
+            return this;
+        }
+
+        /// <summary>Greys out an option of the last row added while <paramref name="why"/> gives a reason for it.</summary>
+        public ModuleSettingsSchemaBuilder<TSettings> OptionUnusableWhen(Func<TSettings, string, string?> why)
+        {
+            Current()[^1].WhyNot = (s, option) => why((TSettings)s, option);
             return this;
         }
 

@@ -4,7 +4,7 @@
 
 # Names that belong to other programs, not to this repo
 # YourFlyouts, YourMixer and the Rainmeter skins they came from
-comment-names-nothing ^(YourFlyouts|YourMixer|JaxCore|CoreWebResources|SkinList|CoreShell|RunMosaicist)$
+comment-names-nothing ^(YourFlyouts|YourMixer|JaxCore|ModularVisualizer|CoreWebResources|SkinList|CoreShell|RunMosaicist)$
 comment-names-nothing ^(TweenNode1?|ActionTimer|FadeDuration|FancyPause|ColumnW|VolumeB|VolumeH)$
 # ModernFlyouts, and the Windows interfaces and settings it documents
 comment-names-nothing ^(NativeFlyoutHandler|ShellMessageHookHandler|HookMessageEnum|AboveLockUX|PolicyConfig)$

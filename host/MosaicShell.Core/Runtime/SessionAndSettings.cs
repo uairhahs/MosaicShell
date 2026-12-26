@@ -1,6 +1,7 @@
 using System.Text.Json;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
+using MosaicShell.Core.Settings;
 using MosaicShell.Core.Styles;
 
 namespace MosaicShell.Core.Runtime
@@ -48,6 +49,9 @@ namespace MosaicShell.Core.Runtime
     {
         private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
+        /// <summary>A module's settings were written; the argument is its id. Raised on the thread that saved them.</summary>
+        public static event Action<string>? Saved;
+
         public static string PathFor(string moduleId)
         {
             return Path.Combine(AppPaths.ConfigDirectory, "modules", moduleId + ".json");
@@ -61,7 +65,7 @@ namespace MosaicShell.Core.Runtime
             if (!File.Exists(path))
             {
                 T created = factory();
-                _ = StyleIds.TryMigratePersistedStyle(created);
+                _ = BringUpToDate(created);
                 Save(moduleId, created);
                 return created;
             }
@@ -69,7 +73,7 @@ namespace MosaicShell.Core.Runtime
             try
             {
                 T loaded = JsonSerializer.Deserialize<T>(File.ReadAllText(path), JsonOptions) ?? factory();
-                if (StyleIds.TryMigratePersistedStyle(loaded))
+                if (BringUpToDate(loaded))
                 {
                     Save(moduleId, loaded);
                 }
@@ -78,7 +82,9 @@ namespace MosaicShell.Core.Runtime
             }
             catch
             {
-                return factory();
+                T fallback = factory();
+                _ = BringUpToDate(fallback);
+                return fallback;
             }
         }
 
@@ -87,6 +93,13 @@ namespace MosaicShell.Core.Runtime
             AppPaths.EnsureLayout();
             _ = Directory.CreateDirectory(Path.Combine(AppPaths.ConfigDirectory, "modules"));
             File.WriteAllText(PathFor(moduleId), JsonSerializer.Serialize(settings, JsonOptions));
+            Saved?.Invoke(moduleId);
+        }
+
+        private static bool BringUpToDate(object settings)
+        {
+            bool styleRenamed = StyleIds.TryMigratePersistedStyle(settings);
+            return (settings is IUpgradableSettings upgradable && upgradable.Upgrade()) || styleRenamed;
         }
     }
 

@@ -27,7 +27,6 @@ namespace MosaicShell.Host
             }
 
             _ = HostServices.DetectNativeTranslucencyAsync();
-            SystemAccent.StartDesktopWatch();
             DiagnosticLog.Start(
                 AppPaths.CacheDirectory,
                 DiagnosticLogLevels.Resolve(Environment.GetEnvironmentVariable(DiagnosticLogLevels.EnvironmentVariable), IsDebugBuild));

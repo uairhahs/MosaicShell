@@ -743,6 +743,7 @@ namespace MosaicShell.Host.Capabilities
                 role,
                 bindings,
                 accent,
+                _services.Accent,
                 embeddedPreview: false,
                 sessionAlreadyShowing);
             double scale = TesseraFlyoutRequestBuilder.FlyoutScaleFromPayload(request.Payload);

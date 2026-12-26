@@ -133,6 +133,8 @@ namespace MosaicShell.Host.ViewModels
         [ObservableProperty] private decimal _tesseraLegacyStepPercent = 2;
 
         /// <summary>Who owns the volume key step on this desktop (<see cref="VolumeKeyStepPolicy"/>).</summary>
+        public ISystemAccent SystemAccent => _services.Accent;
+
         public VolumeKeyStepSource VolumeStepSource => _services.VolumeKeyStep.Source;
 
         /// <summary>The key hook switch exists only where Tessera steps the volume itself (Windows).</summary>

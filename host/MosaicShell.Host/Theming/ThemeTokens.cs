@@ -13,7 +13,6 @@ namespace MosaicShell.Host.Theming
         public const string TextPrimary = "TextFillColorPrimaryBrush";
         public const string TextSecondary = "TextFillColorSecondaryBrush";
         public const string TextTertiary = "TextFillColorTertiaryBrush";
-        public const string AccentFill = "AccentFillColorDefaultBrush";
         public const string SubtleFill = "SubtleFillColorSecondaryBrush";
         public const string ControlStroke = "ControlStrokeColorDefaultBrush";
         public const string CardFill = "CardBackgroundFillColorDefaultBrush";
