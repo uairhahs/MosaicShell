@@ -12,4 +12,7 @@ Rainmeter **Slate** promised stylized **idle / screensaver** overlays.
 
 ## Host today
 
-Native Slate idle overlay MVP (live clock; fullscreen suppress). See parity `tile_slate_mvp`. Install stub: [`Tiles/Slate`](../../Tiles/Slate).
+Slate covers every screen, with the clock on the one you choose. Five styles (Square, Ninety, String, CoreUI and
+Picture), two lines of text, colours, and shortcuts to show or pause it. It can stay hidden over a full-screen app or
+while media plays. Not carried over: video, weather, and opening a group of other widgets. See parity
+`tile_slate_mvp`. Install stub: [`Tiles/Slate`](../../Tiles/Slate).

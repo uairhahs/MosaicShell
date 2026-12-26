@@ -42,7 +42,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             Register(new DelegateTileViewFactory(ModuleIds.Tessera, s => new TesseraTileView(s.Audio, s.Brightness, s.Media)));
             Register(new DelegateTileViewFactory("Mixdeck", s => new MixdeckTileView(s.AppAudio, s.Audio)));
             Register(new DelegateTileViewFactory("Inlay", _ => new InlayTileView()));
-            Register(new DelegateTileViewFactory("Slate", _ => new SlateTileView()));
             Register(new DelegateTileViewFactory("Chord", _ => new ChordTileView()));
             Register(new DelegateTileViewFactory("Substrate", s => new SubstrateTileView(s.Audio, s.Brightness, s.Media)));
         }

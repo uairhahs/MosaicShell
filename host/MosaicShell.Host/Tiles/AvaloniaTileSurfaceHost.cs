@@ -11,6 +11,7 @@ using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Host.Capabilities;
 using MosaicShell.Host.Theming;
+using MosaicShell.Host.Tiles.Slate;
 using MosaicShell.Host.Tiles.Surfaces;
 
 namespace MosaicShell.Host.Tiles
@@ -24,6 +25,7 @@ namespace MosaicShell.Host.Tiles
         private readonly HostServices _services = services;
         private readonly IHostUiBridge _hostUi = hostUi;
         private readonly Action<string>? _onClosedByUser = onClosedByUser;
+        private readonly SlateOverlay _slate = new(services, () => onClosedByUser?.Invoke(ModuleIds.Slate));
 
         public bool Show(string moduleId, out string? error)
         {
@@ -34,6 +36,13 @@ namespace MosaicShell.Host.Tiles
         {
             try
             {
+                if (IsSlate(moduleId))
+                {
+                    _slate.Show();
+                    error = null;
+                    return true;
+                }
+
                 if (_windows.ContainsKey(moduleId))
                 {
                     Focus(moduleId);
@@ -104,8 +113,20 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
+        /// <summary>Slate covers every screen, so it has windows of its own and no place to remember.</summary>
+        private static bool IsSlate(string moduleId)
+        {
+            return moduleId.Equals(ModuleIds.Slate, StringComparison.OrdinalIgnoreCase);
+        }
+
         public void Focus(string moduleId)
         {
+            if (IsSlate(moduleId))
+            {
+                _slate.Focus();
+                return;
+            }
+
             if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
             {
                 return;
@@ -129,6 +150,12 @@ namespace MosaicShell.Host.Tiles
 
         public void Close(string moduleId)
         {
+            if (IsSlate(moduleId))
+            {
+                _slate.Close(fade: false);
+                return;
+            }
+
             if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
             {
                 return;

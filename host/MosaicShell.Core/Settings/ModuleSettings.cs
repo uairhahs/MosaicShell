@@ -1,4 +1,5 @@
 using MosaicShell.Core.Modules.Pulse;
+using MosaicShell.Core.Modules.Slate;
 using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Core.Settings
@@ -234,11 +235,60 @@ namespace MosaicShell.Core.Settings
         public bool CloseOnEscape { get; set; } = true;
     }
 
-    public sealed class SlateSettings
+    public sealed class SlateSettings : IUpgradableSettings
     {
-        public string Style { get; set; } = "Square";
-        public bool HideOnFullscreen { get; set; } = true;
+        public const string DefaultTextColor = "#FFFFFF";
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 in a file from before Slate covered the screen, which named a style and no look.</summary>
+        public int Version { get; set; }
+
+        public string Style { get; set; } = SlateStyles.Square;
+
+        /// <summary>What each line of text says (<see cref="SlateLines"/>).</summary>
+        public string FirstLine { get; set; } = SlateLines.Date;
+        public string SecondLine { get; set; } = SlateLines.None;
+        public bool TwentyFourHour { get; set; } = true;
+
+        public string TextColor { get; set; } = DefaultTextColor;
+        public string AccentColor { get; set; } = DefaultTextColor;
+        public string BackgroundColor { get; set; } = "#121212";
+
+        /// <summary>How much of the desktop the background hides, in percent.</summary>
+        public int BackgroundStrength { get; set; } = 78;
+        public bool BlurDesktop { get; set; } = true;
+
+        /// <summary>The path of the user's picture, or empty.</summary>
+        public string Picture { get; set; } = "";
+
+        /// <summary>Which screen shows the clock (<see cref="SlateScreens"/>).</summary>
+        public string ClockOn { get; set; } = SlateScreens.Main;
+
         public int IdleSeconds { get; set; } = 300;
+        public bool HideOnFullscreen { get; set; } = true;
+        public bool NotWhileMediaPlays { get; set; }
+
+        /// <summary>True when Slate should not show by itself; its shortcut still shows it.</summary>
+        public bool Paused { get; set; }
+
+        /// <summary>Shortcuts, empty for none.</summary>
+        public string PauseGesture { get; set; } = "";
+        public string ShowNowGesture { get; set; } = "";
+
+        /// <summary>Gives a file from before version 1 the look of its style, and drops styles Slate does not have.</summary>
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old)
+            {
+                SlatePreset.For(Style == SlateStyles.LegacyPicture ? SlateStyles.Picture : Style).ApplyTo(this);
+                Version = CurrentVersion;
+            }
+
+            Style = SlatePreset.For(Style).Style;
+            BackgroundStrength = Math.Clamp(BackgroundStrength, 0, 100);
+            return old;
+        }
     }
 
     public sealed class HubSettings

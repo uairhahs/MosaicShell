@@ -1,6 +1,7 @@
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules.Pulse;
+using MosaicShell.Core.Modules.Slate;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Settings;
 
@@ -161,9 +162,50 @@ namespace MosaicShell.Core.Modules.Settings
 
         private static ModuleSettingsSchema Slate()
         {
+            IReadOnlyList<SettingOption> lines =
+            [
+                new(SlateLines.None, "Nothing"),
+                new(SlateLines.Time, "Time"),
+                new(SlateLines.Date, "Date"),
+                new(SlateLines.Greeting, "Greeting"),
+                new(SlateLines.Idle, "How long you have been away"),
+                new(SlateLines.Battery, "Battery"),
+            ];
+            static string? TimeIsTheClock(SlateSettings s, string line)
+            {
+                return line == SlateLines.Time && SlateStyles.IsClock(s.Style) ? "the clock shows it" : null;
+            }
+
             return ModuleSettingsSchema.For<SlateSettings>(ModuleIds.Slate)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Live)
+                .Style(s => s.Style, (s, v) => SlatePreset.For(v).ApplyTo(s), Live)
+                .Picture("Picture", "Picture", s => s.Picture, (s, v) => s.Picture = v, Live, "Shown by the String, CoreUI and Picture styles.")
+                .UnusedWhen(s => SlateStyles.ShowsPicture(s.Style) ? null : $"Not used by {s.Style}.")
+                .Color("AccentColor", "Accent colour", SlateSettings.DefaultTextColor, s => s.AccentColor, (s, v) => s.AccentColor = v, Live)
+                .Color("TextColor", "Text colour", SlateSettings.DefaultTextColor, s => s.TextColor, (s, v) => s.TextColor = v, Live)
+                .Color("BackgroundColor", "Background colour", "#121212", s => s.BackgroundColor, (s, v) => s.BackgroundColor = v, Live)
+                .WholeNumber("BackgroundStrength", "Background strength", 0, 100, 1, "%", s => s.BackgroundStrength, (s, v) => s.BackgroundStrength = v, Live)
+                .Toggle("BlurDesktop", "Blur the desktop behind it", s => s.BlurDesktop, (s, v) => s.BlurDesktop = v, Live)
+                .Section("Text")
+                .Choice("FirstLine", "First line", lines, s => s.FirstLine, (s, v) => s.FirstLine = v, Live)
+                .OptionUnusableWhen(TimeIsTheClock)
+                .Choice("SecondLine", "Second line", lines, s => s.SecondLine, (s, v) => s.SecondLine = v, Live)
+                .OptionUnusableWhen(TimeIsTheClock)
+                .Toggle("TwentyFourHour", "24-hour clock", s => s.TwentyFourHour, (s, v) => s.TwentyFourHour = v, Live)
+                .UnusedWhen(s => s.Style == SlateStyles.String ? "String writes the time in words." : null)
+                .Choice(
+                    "ClockOn",
+                    "Show the clock on",
+                    [
+                        new(SlateScreens.Main, "Main screen"),
+                        new(SlateScreens.Second, "Second screen"),
+                        new(SlateScreens.Third, "Third screen"),
+                        new(SlateScreens.Every, "Every screen"),
+                    ],
+                    s => s.ClockOn,
+                    (s, v) => s.ClockOn = v,
+                    Live,
+                    "The background always covers every screen.")
                 .Section("When it shows")
                 .WholeNumber(
                     "IdleSeconds",
@@ -183,6 +225,17 @@ namespace MosaicShell.Core.Modules.Settings
                     ReArm,
                     "Stays hidden while a video or game fills the screen.",
                     DesktopFeature.FullscreenProbe)
+                .Toggle(
+                    "NotWhileMediaPlays",
+                    "Not while media plays",
+                    s => s.NotWhileMediaPlays,
+                    (s, v) => s.NotWhileMediaPlays = v,
+                    Live,
+                    "Stays hidden while any player is playing, music included.")
+                .Toggle("Paused", "Paused", s => s.Paused, (s, v) => s.Paused = v, Live, "Does not show by itself. The shortcut below still shows it.")
+                .Section("Shortcuts")
+                .OptionalHotkey("ShowNowGesture", "Show it now", s => s.ShowNowGesture, (s, v) => s.ShowNowGesture = v)
+                .OptionalHotkey("PauseGesture", "Pause or resume", s => s.PauseGesture, (s, v) => s.PauseGesture = v)
                 .Build();
         }
 

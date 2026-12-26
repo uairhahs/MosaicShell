@@ -140,16 +140,12 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Bottom", "
     {
         private static readonly HashSet<string> Implemented =
         [
-with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Ninety", "String"
-        ];
-        private static readonly HashSet<string> Deferred =
-        [
-with(StringComparer.OrdinalIgnoreCase),             "CustomGroup", "CustomPaper", "CustomVideo", "JD", StyleIds.CoreUI
+with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Ninety", "String", StyleIds.CoreUI, "Picture"
         ];
 
         public static bool CoversCatalog()
         {
-            return StyleCatalog.IdsFor("Slate").All(id => Implemented.Contains(id) || Deferred.Contains(id));
+            return StyleCatalog.IdsFor("Slate").All(Implemented.Contains);
         }
     }
 }

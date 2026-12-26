@@ -1,6 +1,8 @@
 using MosaicShell.Core.Capabilities.BuiltIn;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules;
+using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Settings;
 
 namespace MosaicShell.Core.HubShell
 {
@@ -39,6 +41,7 @@ namespace MosaicShell.Core.HubShell
                 : info.Id.ToLowerInvariant() switch
                 {
                     "tessera" => new ModuleStatus("Replacing the volume, brightness and media pop-ups", false),
+                    "slate" when ModuleSettingsStore.Load("Slate", () => new SlateSettings()).Paused => new ModuleStatus("Paused", false),
                     "slate" => new ModuleStatus($"Shows after {ModuleUsageGuide.IdleText()} without input", false),
                     _ => new ModuleStatus("On", false),
                 };

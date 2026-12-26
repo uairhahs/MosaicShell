@@ -159,7 +159,7 @@ namespace MosaicShell.Core.Modules.Settings
             switch (row.Kind)
             {
                 case SettingKind.Toggle when value is bool:
-                case SettingKind.Hotkey or SettingKind.Style when value is string:
+                case SettingKind.Hotkey or SettingKind.Style or SettingKind.Picture when value is string:
                 case SettingKind.TextList when value is IReadOnlyList<string>:
                 case SettingKind.ActionList when value is IReadOnlyList<SettingPair>:
                     return value;

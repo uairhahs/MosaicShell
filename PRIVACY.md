@@ -1,6 +1,6 @@
 # MosaicShell privacy policy
 
-_Last updated 22 December 2026._
+_Last updated 26 December 2026._
 
 MosaicShell is a desktop shell that runs on your own computer. It has no account, no server of its own, no analytics
 and no advertising. What it reads to show its flyouts and widgets stays on your computer, apart from the two network
@@ -28,7 +28,8 @@ Only what its modules need, and only while they are switched on:
   system's own. The hook reacts only to those keys and to the shortcuts you set for modules; it records and keeps no
   key presses.
 - **System information:** for the Canvas widget, figures such as processor and memory use; for Slate, how long the
-  computer has been idle.
+  computer has been idle, whether media is playing and the battery level.
+- **Pictures:** for Slate, the picture you choose for it, opened from where it is on your computer.
 - **Apps:** for Inlay's launcher, the shortcuts in your Start menu.
 
 ## What goes over the network

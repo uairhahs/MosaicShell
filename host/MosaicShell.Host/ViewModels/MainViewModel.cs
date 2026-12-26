@@ -524,7 +524,7 @@ namespace MosaicShell.Host.ViewModels
             }
 
             StatusMessage = id.Equals("Slate", StringComparison.OrdinalIgnoreCase)
-                ? "Slate overlay opened (preview). Idle timer still applies when armed."
+                ? "Slate is on screen. Move the mouse or press a key to close it."
                 : string.IsNullOrWhiteSpace(err)
                     ? $"{id} overlay opened. Hotkey: {ModuleUsageGuide.CurrentHotkey(id)}"
                     : err;

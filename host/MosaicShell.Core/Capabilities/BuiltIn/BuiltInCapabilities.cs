@@ -149,8 +149,17 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         private readonly HostServices _services = context.Services;
         private readonly IHostUiBridge _hostUi = context.Ui.HostUi;
 
+        private const string ShowId = "cap:Slate:show";
+        private const string PauseId = "cap:Slate:pause";
+        private static readonly TimeSpan RetryEvery = TimeSpan.FromSeconds(3);
+
+        private Timer? _retry;
+
         public string ModuleId => "Slate";
         public bool IsArmed { get; private set; }
+
+        /// <summary>Why one of its optional shortcuts does not work, or null.</summary>
+        public string? HotkeyError { get; private set; }
 
         public Task ArmAsync(CancellationToken cancellationToken = default)
         {
@@ -159,7 +168,8 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
                 return Task.CompletedTask;
             }
 
-            SlateSettings settings = ModuleSettingsStore.Load("Slate", () => new SlateSettings());
+            SlateSettings settings = LoadSettings();
+            HotkeyError = Register(ShowId, settings.ShowNowGesture, Show) ?? Register(PauseId, settings.PauseGesture, TogglePaused);
             _services.Idle.Threshold = TimeSpan.FromSeconds(Math.Max(30, settings.IdleSeconds));
             _services.Idle.IdleThresholdReached += OnIdle;
             _services.Idle.Start();
@@ -174,7 +184,12 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
                 return Task.CompletedTask;
             }
 
+            _services.Hotkeys.Unregister(ShowId);
+            _services.Hotkeys.Unregister(PauseId);
+            HotkeyError = null;
             _services.Idle.IdleThresholdReached -= OnIdle;
+            _retry?.Dispose();
+            _retry = null;
             _services.Idle.Stop();
             _hostUi.CloseOverlay(ModuleId);
             IsArmed = false;
@@ -183,13 +198,68 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
 
         private void OnIdle(object? s, EventArgs e)
         {
-            SlateSettings settings = ModuleSettingsStore.Load("Slate", () => new SlateSettings());
-            if (settings.HideOnFullscreen && _services.Fullscreen.IsForegroundFullscreen)
+            _retry?.Dispose();
+            _retry = null;
+            if (!ShowUnlessHeldBack())
             {
-                return;
+                // The threshold is reported once. A video that ends later must still be followed by the clock.
+                _retry = new Timer(Retry, null, RetryEvery, RetryEvery);
+            }
+        }
+
+        private void Retry(object? state)
+        {
+            if (_services.Idle.IdleTime < _services.Idle.Threshold || ShowUnlessHeldBack())
+            {
+                _retry?.Dispose();
+                _retry = null;
+            }
+        }
+
+        private bool ShowUnlessHeldBack()
+        {
+            SlateSettings settings = LoadSettings();
+            if (settings.Paused
+                || (settings.HideOnFullscreen && _services.Fullscreen.IsForegroundFullscreen)
+                || (settings.NotWhileMediaPlays && _services.Media.Current is { IsPlaying: true }))
+            {
+                return false;
             }
 
+            Show();
+            return true;
+        }
+
+        private void Show()
+        {
             _ = _hostUi.OpenOverlayAsync(ModuleId);
+        }
+
+        private static void TogglePaused()
+        {
+            SlateSettings settings = LoadSettings();
+            settings.Paused = !settings.Paused;
+            ModuleSettingsStore.Save("Slate", settings);
+        }
+
+        private static SlateSettings LoadSettings()
+        {
+            return ModuleSettingsStore.Load("Slate", () => new SlateSettings());
+        }
+
+        /// <summary>Registers an optional shortcut; an empty one is no problem. Returns what went wrong, or null.</summary>
+        private string? Register(string id, string gesture, Action pressed)
+        {
+            string? error = !HotkeyGestureParser.TryParse(gesture, out ModifierKeys mods, out int vk) ? null
+                : _services.Features.MissingText(HostPlatform.DesktopFeature.GlobalHotkeys) is string noRoute ? noRoute
+                : _services.Hotkeys.Register(id, mods, vk, pressed) ? null
+                : HotkeyGestureParser.TakenError(gesture, OperatingSystem.IsWindows());
+            if (error is not null)
+            {
+                DiagnosticLog.Append("hotkeys.log", $"{ModuleId} {gesture} not registered: {error}");
+            }
+
+            return error;
         }
 
         public void Dispose()

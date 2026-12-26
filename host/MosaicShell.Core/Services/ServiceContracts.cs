@@ -167,6 +167,9 @@ namespace MosaicShell.Core.Services
         /// <summary>The desktop's accent colour; the default blue unless a platform factory says otherwise.</summary>
         public ISystemAccent Accent { get; init; } = new DefaultSystemAccent();
 
+        /// <summary>The computer's battery; none unless a platform factory says otherwise.</summary>
+        public IBatteryService Battery { get; init; } = new NoBatteryService();
+
         /// <summary>Platform parts that serve no interface of their own but live as long as the services (Linux: the MPRIS export).</summary>
         public IReadOnlyList<IDisposable> Companions { get; init; } = [];
 
@@ -339,7 +342,8 @@ namespace MosaicShell.Core.Services
                 CreateLinuxAirplane(desktop),
                 HostPlatform.DesktopFeatures.Resolve(isWindows: false, desktop),
                 CreateLinuxVolumeKeyStep(desktop),
-                accent);
+                accent,
+                new Linux.SysfsBatteryService());
         }
 
         /// <summary>Capability shortcuts through KDE's KGlobalAccel on Plasma; elsewhere none (GNOME has no route yet).</summary>
@@ -464,12 +468,14 @@ namespace MosaicShell.Core.Services
             IAirplaneModeService? airplane = null,
             HostPlatform.DesktopFeatures? features = null,
             IVolumeKeyStep? volumeKeyStep = null,
-            ISystemAccent? accent = null)
+            ISystemAccent? accent = null,
+            IBatteryService? battery = null)
         {
             return new HostServices
             {
                 VolumeKeyStep = volumeKeyStep ?? new NullVolumeKeyStep(),
                 Accent = accent ?? new DefaultSystemAccent(),
+                Battery = battery ?? new NoBatteryService(),
                 Features = features ?? HostPlatform.DesktopFeatures.None,
                 Audio = audio ?? new NullAudioService(),
                 AppAudio = appAudio ?? new NullAppAudioService(),
@@ -526,6 +532,7 @@ namespace MosaicShell.Core.Services
                 ShellFlyoutTriggers = new WindowsShellFlyoutHook(),
                 TransparencyEffects = new WindowsTransparencyEffects(),
                 Accent = new WindowsSystemAccent(),
+                Battery = new WindowsBatteryService(),
             };
         }
 
