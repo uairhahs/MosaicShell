@@ -8,7 +8,7 @@
 
 Under `--tessera-native-translucency`, stacked volume+media (`showMediaStrip=1`) and later CoreUI multi-tile shells render as **N separate acrylic HWNDs** instead of one Skia frost shell.
 
-Alpha default stays frost (flag off). Hub **Native Translucency** toggle persists `UseNativeTranslucency` when Win11 eval is signed off. Do not flip Hub `*_mvp` or `tessera_layout_fidelity` for acrylic.
+New installs start with Native Translucency; frost is the fallback where the system has no blur. Hub **Native Translucency** toggle persists `UseNativeTranslucency` when Win11 eval is signed off. Do not flip Hub `*_mvp` or `tessera_layout_fidelity` for acrylic.
 
 ## Core contracts
 

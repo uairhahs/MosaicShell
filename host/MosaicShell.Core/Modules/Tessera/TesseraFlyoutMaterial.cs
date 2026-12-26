@@ -4,8 +4,8 @@ namespace MosaicShell.Core.Modules.Tessera
 {
     /// <summary>
     /// Flyout material policy. Soft frost = translucent crust + chrome edge blend.
-    /// Native Translucency (the OS blurs the desktop behind the card) is opt-in via
-    /// <see cref="TesseraNativeTranslucencyPolicy"/> (default Skia frost).
+    /// Native Translucency (the OS blurs the desktop behind the card) is the default, governed by
+    /// <see cref="TesseraNativeTranslucencyPolicy"/> (Skia frost where there is no OS blur).
     /// </summary>
     /// <remarks>
     /// <c>UseNativeTranslucency</c>: the OS draws the material behind the window. Windows does it through the AcrylicBlur

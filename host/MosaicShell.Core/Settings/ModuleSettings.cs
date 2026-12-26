@@ -159,10 +159,10 @@ namespace MosaicShell.Core.Settings
         /// <summary>Soft frost tint on flyout shell (not native translucency).</summary>
         public bool UseAcrylicBackdrop { get; set; } = true;
         /// <summary>
-        /// The OS blur behind eligible Tessera flyouts (Windows AcrylicBlur). Honored only after the platform's eval
-        /// sign-off; default off.
+        /// The OS blur behind eligible Tessera flyouts (Windows AcrylicBlur, KWin's blur). Honored only after the
+        /// platform's eval sign-off; default on, and drawn as Frosted where the system has no blur.
         /// </summary>
-        public bool UseNativeTranslucency { get; set; }
+        public bool UseNativeTranslucency { get; set; } = true;
 
         /// <summary>
         /// Legacy JSON key from before the Native Translucency rename: read into <see cref="UseNativeTranslucency"/>,

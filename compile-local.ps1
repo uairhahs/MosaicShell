@@ -37,14 +37,16 @@ $tfm = "net11.0-windows10.0.19041.0"
 $tesseraSettingsPath = Join-Path $env:LOCALAPPDATA "MosaicShell\Config\modules\Tessera.json"
 
 function Get-TesseraNativeTranslucencyEnabled {
+    # On unless saved otherwise, as in TesseraSettings.
     if (-not (Test-Path $tesseraSettingsPath)) {
-        return $false
+        return $true
     }
     try {
         $json = Get-Content -LiteralPath $tesseraSettingsPath -Raw | ConvertFrom-Json
         # Files saved before the rename carry only UseOsAcrylic.
         if ($null -ne $json.UseNativeTranslucency) { return [bool]$json.UseNativeTranslucency }
-        return [bool]$json.UseOsAcrylic
+        if ($null -ne $json.UseOsAcrylic) { return [bool]$json.UseOsAcrylic }
+        return $true
     }
     catch {
         return $false

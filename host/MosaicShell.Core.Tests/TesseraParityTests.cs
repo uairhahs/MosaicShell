@@ -50,7 +50,9 @@ namespace MosaicShell.Core.Tests
         [Theory]
         [InlineData("{\"UseOsAcrylic\": true}", true)]
         [InlineData("{\"UseNativeTranslucency\": true}", true)]
-        [InlineData("{}", false)]
+        [InlineData("{\"UseOsAcrylic\": false}", false)]
+        [InlineData("{\"UseNativeTranslucency\": false}", false)]
+        [InlineData("{}", true)]
         public void Native_translucency_loads_from_the_old_and_new_setting_keys(string json, bool expected)
         {
             // Tessera.json files saved before the rename carry only UseOsAcrylic.
@@ -75,7 +77,7 @@ namespace MosaicShell.Core.Tests
             _ = s.UseBackdropBlur.Should().BeTrue();
             _ = s.UseBakedFrost.Should().BeTrue();
             _ = s.UseAcrylicBackdrop.Should().BeTrue();
-            _ = s.UseNativeTranslucency.Should().BeFalse();
+            _ = s.UseNativeTranslucency.Should().BeTrue();
             _ = s.UseFocusDim.Should().BeTrue();
             _ = Math.Clamp(s.FlyoutScalePercent, 50, 150).Should().Be(100);
         }
