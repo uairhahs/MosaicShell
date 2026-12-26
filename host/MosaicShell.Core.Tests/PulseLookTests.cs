@@ -255,6 +255,31 @@ namespace MosaicShell.Core.Tests
             _ = edge[1].Y.Should().BeApproximately(0, 1e-6);
         }
 
+        [Theory]
+        [InlineData(1, 1, 100)]
+        [InlineData(2, 2, 200)]
+        [InlineData(2, 0.5, 50)]
+        [InlineData(9, 9, PulseSettings.MaxScale)]
+        [InlineData(0.01, 0.01, PulseSettings.MinScale)]
+        public void Resizing_the_widget_scales_the_drawing_to_what_fits(double across, double down, int percent)
+        {
+            PulseSettings settings = Look("Boxes");
+            (double width, double height) = PulseGeometry.TiltedSize(settings);
+
+            _ = PulseGeometry.ScaleToFit(settings, width * across, height * down).Should().Be(percent);
+        }
+
+        [Fact]
+        public void Choosing_a_style_keeps_the_overall_size()
+        {
+            PulseSettings settings = Look("Regular");
+            settings.Scale = 150;
+
+            PulsePreset.For("Circ").ApplyTo(settings);
+
+            _ = settings.Scale.Should().Be(150);
+        }
+
         [Fact]
         public void Colours_blend_from_the_first_bar_to_the_last()
         {

@@ -47,6 +47,8 @@ namespace MosaicShell.Core.Settings
         public const int MaxWaveWidth = 1920;
         public const int MaxFallMs = 1000;
         public const int MaxSmoothing = 10;
+        public const int MinScale = 25;
+        public const int MaxScale = 400;
         public const string DefaultFirstColor = "#3FA9F5";
         public const string DefaultLastColor = "#B04CFF";
 
@@ -79,6 +81,9 @@ namespace MosaicShell.Core.Settings
         public int Radius { get; set; }
         public int WaveWidth { get; set; } = 1200;
 
+        /// <summary>The size of the whole drawing in percent; dragging the widget's edge sets it. No style changes it.</summary>
+        public int Scale { get; set; } = 100;
+
         /// <summary>From 0 to 100; 50 leaves the sound as it is.</summary>
         public int Sensitivity { get; set; } = 50;
 
@@ -110,6 +115,7 @@ namespace MosaicShell.Core.Settings
             Rounding = Math.Clamp(Rounding, 0, MaxRounding);
             Radius = Math.Clamp(Radius, MinRadius, MaxRadius);
             WaveWidth = Math.Clamp(WaveWidth, MinWaveWidth, MaxWaveWidth);
+            Scale = Math.Clamp(Scale, MinScale, MaxScale);
             Sensitivity = Math.Clamp(Sensitivity, 0, 100);
             FallMs = Math.Clamp(FallMs, 0, MaxFallMs);
             Smoothing = Math.Clamp(Smoothing, 0, MaxSmoothing);
