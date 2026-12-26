@@ -118,10 +118,10 @@ namespace MosaicShell.Host.ViewModels
         public ObservableCollection<string> LaunchTargetChoices { get; } = [];
 
         [ObservableProperty] private TesseraNamedChoice? _selectedTesseraPosition;
-        [ObservableProperty] private string _tesseraPosition = "TL";
+        [ObservableProperty] private string _tesseraPosition = "CR";
         [ObservableProperty] private decimal _tesseraMonitorIndex = 1;
         [ObservableProperty] private int _tesseraAni = 2;
-        [ObservableProperty] private string _tesseraAniDir = "Left";
+        [ObservableProperty] private string _tesseraAniDir = "Right";
         [ObservableProperty] private string _tesseraAniEase = TesseraFlyoutAnimationPolicy.DefaultEase;
         [ObservableProperty] private string _tesseraEaseFamily = TesseraFlyoutAnimationPolicy.DefaultEaseFamily;
         [ObservableProperty] private string _tesseraEaseVariant = TesseraFlyoutAnimationPolicy.DefaultEaseVariant;

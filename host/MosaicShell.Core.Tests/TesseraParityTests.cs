@@ -39,10 +39,11 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void TesseraSettings_defaults_match_jaxcore_placement()
+        public void A_new_install_shows_the_flyout_at_the_right_edge_and_slides_it_in_from_there()
         {
             TesseraSettings s = new();
-            _ = s.Position.Should().Be("TL");
+            _ = s.Position.Should().Be("CR");
+            _ = s.AniDir.Should().Be("Right");
             _ = s.UseLegacyVolumeHooks.Should().BeTrue();
             _ = s.Style.Should().Be("Fluent");
         }

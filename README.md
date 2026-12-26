@@ -241,7 +241,8 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 
 ![Tessera in its eleven flyout styles: Fluent, Material You, Windows 11, Compact, CoreUI, Modern Flyouts, Radial, Gnome, Meter, Plain Text and Square.](.github/res/promo/tessera-styles.png)
 
-On a new install the flyouts use **Native Translucency**: Windows 11, or Plasma's Blur effect, blurs the desktop behind
+On a new install the flyouts show at the right edge of the screen, halfway down; Tessera's page moves them to any of
+nine places. They use **Native Translucency**: Windows 11, or Plasma's Blur effect, blurs the desktop behind
 them. Where the system has no blur they show Tessera's own frost instead. If it does not look right on your computer,
 pick **Frosted** or **Solid** under Material on Tessera's page, and please
 [report it](https://github.com/uairhahs/MosaicShell/issues) with your graphics card and `flyout.log` (see

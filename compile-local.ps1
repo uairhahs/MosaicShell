@@ -63,13 +63,13 @@ function Set-TesseraNativeTranslucencyEnabled([bool] $enabled) {
     else {
         $settings = [PSCustomObject]@{
             Style                  = "Fluent"
-            Position               = "TL"
+            Position               = "CR"
             MonitorIndex           = 1
             XPad                   = 20
             YPad                   = 20
             AutoDismissMs          = 2000
             Ani                    = 2
-            AniDir                 = "Left"
+            AniDir                 = "Right"
             UseLegacyVolumeHooks   = $true
             LegacyVolumeStep       = 0.02
             EnableMediaFlyouts     = $true
