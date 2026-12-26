@@ -29,6 +29,9 @@
 - [Troubleshooting and logs](#troubleshooting-and-logs)
 - [Modules](#modules)
   - [Tessera styles](#tessera-styles)
+  - [Slate: a full-screen clock](#slate-a-full-screen-clock)
+  - [Pulse: your music on the desktop](#pulse-your-music-on-the-desktop)
+  - [Moving and resizing widgets](#moving-and-resizing-widgets)
 - [Credits](#credits)
   - [Original project](#original-project)
 - [License](#license)
@@ -226,10 +229,10 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Tessera   | Volume, brightness and media pop-ups in place of the system's own | MPL-2.0 |
 | Mixdeck   | A volume mixer with a slider for each app                         | MPL-2.0 |
 | Inlay     | A start-menu launcher with pinned apps and search                 | MPL-2.0 |
-| Slate     | A clock that covers the screen when you step away                 | MPL-2.0 |
+| Slate     | A full-screen clock with five styles for when you step away       | MPL-2.0 |
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
 | Substrate | Quick settings for mute, volume and brightness                    | MPL-2.0 |
-| Pulse     | Audio visualizer widget                                           | MIT     |
+| Pulse     | Audio visualizer widget with ten styles                           | MIT     |
 | Chrono    | Clock widget with several styles                                  | MIT     |
 | Phono     | Media player widget                                               | MIT     |
 | Canvas    | Plain-text system information widget                              | MIT     |
@@ -237,6 +240,32 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 ### Tessera styles
 
 ![Tessera in its eleven flyout styles: Fluent, Material You, Windows 11, Compact, CoreUI, Modern Flyouts, Radial, Gnome, Meter, Plain Text and Square.](.github/res/promo/tessera-styles.png)
+
+On a new install the flyouts use **Native Translucency**: Windows 11, or Plasma's Blur effect, blurs the desktop behind
+them. Where the system has no blur they show Tessera's own frost instead. If it does not look right on your computer,
+pick **Frosted** or **Solid** under Material on Tessera's page, and please
+[report it](https://github.com/uairhahs/MosaicShell/issues) with your graphics card and `flyout.log` (see
+[Troubleshooting and logs](#troubleshooting-and-logs)). Updating keeps the material you already have.
+
+### Slate: a full-screen clock
+
+![Slate in its five styles: Square, Ninety, String, CoreUI and Picture.](.github/res/promo/slate-styles.png)
+
+Slate covers every display when the computer has been idle for a while, five minutes unless you change it, and closes on
+any key, click or pointer movement. Its page sets the style, the lines of text, the colours, your own picture, which
+display shows the clock, and shortcuts to show or pause it.
+
+### Pulse: your music on the desktop
+
+![Pulse in its ten styles: Regular, Subtle, Layered, Gradient, Boxes, Tech, Circ, Chroma, Smooth and Screen.](.github/res/promo/pulse-styles.png)
+
+Pulse draws the spectrum of the sound that is playing, as bars, a circle or waves. Choosing a style fills in the colours,
+sizes and motion; each can then be changed. The sound is analysed on your computer and never recorded or sent.
+
+### Moving and resizing widgets
+
+Drag a widget to move it, or drag an edge or corner to resize it. Pulse scales its drawing to fit. Widgets come back where
+you left them the next time MosaicShell starts.
 
 ---
 
