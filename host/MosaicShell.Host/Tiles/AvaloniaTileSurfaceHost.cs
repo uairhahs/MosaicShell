@@ -232,6 +232,7 @@ namespace MosaicShell.Host.Tiles
         private readonly Control _surface;
         private TileZLayer _layer;
         private TileEdge _edge;
+        private bool _edgeDragged;
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi)
         {
@@ -246,6 +247,8 @@ namespace MosaicShell.Host.Tiles
             if (FitsItsContent)
             {
                 SizeToContent = SizeToContent.WidthAndHeight;
+                ModuleSettingsStore.Saved += OnSettingsSaved;
+                Closed += (_, _) => ModuleSettingsStore.Saved -= OnSettingsSaved;
             }
             else
             {
@@ -529,6 +532,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             e.Handled = true;
+            _edgeDragged = true;
             BeginResizeDrag(edge, e);
         }
 
@@ -537,14 +541,47 @@ namespace MosaicShell.Host.Tiles
         /// content takes that size over and the window goes back to fitting it. The pointer moving with no button down
         /// is the sign that the drag is over: during it the window manager keeps the pointer to itself.
         /// </summary>
+        /// <remarks>
+        /// A window manager also shrinks a window that is too big for the screen. That is no choice of the user's, so the
+        /// content keeps its size, and the window stays as it is: asking again would only have it shrunk again.
+        /// </remarks>
         private void SettleResize()
         {
-            if (_surface is IFramelessTile tile && SizeToContent != SizeToContent.WidthAndHeight)
+            if (_surface is IFramelessTile tile
+                && SizeToContent != SizeToContent.WidthAndHeight
+                && (_edgeDragged || FitsTheScreen(tile.FullSize)))
             {
+                _edgeDragged = false;
                 tile.FitTo(_surface.Bounds.Size);
-                Width = double.NaN;
-                Height = double.NaN;
-                SizeToContent = SizeToContent.WidthAndHeight;
+                FitContentAgain();
+            }
+        }
+
+        private bool FitsTheScreen(Size content)
+        {
+            Size frame = ClientSize - _surface.Bounds.Size;
+            return content.Width + frame.Width <= MaxWidth && content.Height + frame.Height <= MaxHeight;
+        }
+
+        private void FitContentAgain()
+        {
+            Width = double.NaN;
+            Height = double.NaN;
+            SizeToContent = SizeToContent.WidthAndHeight;
+        }
+
+        /// <summary>A window the window manager has shrunk has a fixed size, and would not follow the content's new one.</summary>
+        private void OnSettingsSaved(string moduleId)
+        {
+            if (moduleId == ModuleId)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (SizeToContent != SizeToContent.WidthAndHeight && !_edgeDragged)
+                    {
+                        FitContentAgain();
+                    }
+                });
             }
         }
 

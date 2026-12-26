@@ -14,6 +14,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
     /// <summary>A widget drawn straight onto the desktop: no card behind it, and the window takes the size it asks for.</summary>
     public interface IFramelessTile
     {
+        /// <summary>The size to draw at when there is room for it.</summary>
+        Size FullSize { get; }
+
         /// <summary>The user resized the window and left this much room: ask for a size that fits it from now on.</summary>
         void FitTo(Size room);
     }
@@ -87,6 +90,15 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 : [new PulseLevels(_settings.Bands)];
             InvalidateMeasure();
             InvalidateVisual();
+        }
+
+        public Size FullSize
+        {
+            get
+            {
+                (double width, double height) = PulseGeometry.TiltedSize(_settings);
+                return new Size(width, height) * (_settings.Scale / 100.0);
+            }
         }
 
         public void FitTo(Size room)
