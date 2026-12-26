@@ -7,18 +7,6 @@ namespace MosaicShell.Core.Tests
     public class TesseraFlyoutTweenTargetCatalogTests
     {
         [Fact]
-        public void Square_tweens_volume_labels_without_media_strip()
-        {
-            _ = TesseraFlyoutTweenTargetCatalog.StylePhase2WithoutMediaStrip(StyleIds.Square).Should().BeTrue();
-            _ = TesseraFlyoutTweenTargetCatalog.HasChannel(StyleIds.Square, TesseraTweenChannel.LabelScale)
-                .Should().BeTrue();
-            _ = TesseraFlyoutTweenTargetCatalog.HasChannel(StyleIds.Square, TesseraTweenChannel.ContentOpacity)
-                .Should().BeFalse();
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveSquareLabelScale(0).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveSquareLabelScale(1).Should().Be(1);
-        }
-
-        [Fact]
         public void Fluent_addresses_media_clip_divider_and_mask_not_volume()
         {
             AssertChannels(StyleIds.Fluent,
@@ -33,17 +21,17 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Windows11_addresses_shell_height_media_clip_and_mask_not_volume()
+        public void FluentTop_addresses_shell_height_media_clip_and_mask_not_volume()
         {
-            AssertChannels(StyleIds.Windows11,
+            AssertChannels(StyleIds.FluentTop,
                 TesseraTweenChannel.ShellHeight,
                 TesseraTweenChannel.ClipHeight,
                 TesseraTweenChannel.ContentOpacity);
-            _ = TweenCatalogTestSupport.VolumeStaysOpaqueDuringPhase2(StyleIds.Windows11).Should().BeTrue();
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11MediaClipHeightDip(175, 0, true).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11MediaClipHeightDip(175, 1, true).Should().Be(175);
+            _ = TweenCatalogTestSupport.VolumeStaysOpaqueDuringPhase2(StyleIds.FluentTop).Should().BeTrue();
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(175, 0, true).Should().Be(0);
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(175, 1, true).Should().Be(175);
             _ = TesseraFlyoutAnimatedTargetSpec.ResolveMediaMaskOpacity(0, true).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveWin11BorderHeightDip(50, 175, 0, true).Should().Be(50);
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopBorderHeightDip(50, 175, 0, true).Should().Be(50);
         }
 
         [Fact]
@@ -72,7 +60,7 @@ namespace MosaicShell.Core.Tests
         }
 
         /// <summary>
-        /// ADR-0001: PlainText/Meter/Compact/MaterialYou/Radial declare a SlideOffset meter (the
+        /// ADR-0001: PlainText/Meter/MaterialYou/Radial declare a SlideOffset meter (the
         /// upstream skin animates it), but Host renders it as fade/clip only, matching every other
         /// style: a second, independently-directioned translate on top of the window's own
         /// phase-1 slide made the entrance appear to reverse direction mid-flight.
@@ -98,24 +86,14 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Compact_addresses_media_mask_without_a_second_slide()
+        public void FluentTopSplit_addresses_media_clip_height_and_mask()
         {
-            AssertChannels(StyleIds.Compact,
-                TesseraTweenChannel.SlideOffset,
-                TesseraTweenChannel.ContentOpacity);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveMediaMaskOpacity(0, true).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveMediaMaskOpacity(1, true).Should().Be(1);
-        }
-
-        [Fact]
-        public void ModernFlyouts_addresses_media_clip_height_and_mask()
-        {
-            AssertChannels(StyleIds.ModernFlyouts,
+            AssertChannels(StyleIds.FluentTopSplit,
                 TesseraTweenChannel.ClipHeight,
                 TesseraTweenChannel.ContentOpacity);
-            double h = TesseraStackedPlacementSpec.ModernFlyoutsMediaHeightDip;
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveModernMediaClipHeightDip(h, 0, true).Should().Be(0);
-            _ = TesseraFlyoutAnimatedTargetSpec.ResolveModernMediaClipHeightDip(h, 1, true).Should().Be(h);
+            double h = TesseraStackedPlacementSpec.FluentTopSplitMediaHeightDip;
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(h, 0, true).Should().Be(0);
+            _ = TesseraFlyoutAnimatedTargetSpec.ResolveFluentTopMediaClipHeightDip(h, 1, true).Should().Be(h);
         }
 
         [Fact]
@@ -169,8 +147,7 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData(StyleIds.Meter, true, 0)]
-        [InlineData(StyleIds.Compact, true, 0)]
-        [InlineData(StyleIds.ModernFlyouts, true, 0)]
+        [InlineData(StyleIds.FluentTopSplit, true, 0)]
         [InlineData(StyleIds.MaterialYou, true, 0)]
         [InlineData(StyleIds.Fluent, false, 1)]
         public void Hide_pose_collapses_new_phase2_styles_when_fancy(
@@ -185,8 +162,8 @@ namespace MosaicShell.Core.Tests
         {
             foreach (string? id in new[]
                      {
-                         StyleIds.Fluent, StyleIds.Windows11, StyleIds.Gnome, StyleIds.PlainText,
-                         StyleIds.CoreUI, StyleIds.Meter, StyleIds.Compact, StyleIds.ModernFlyouts,
+                         StyleIds.Fluent, StyleIds.FluentTop, StyleIds.Gnome, StyleIds.PlainText,
+                         StyleIds.CoreUI, StyleIds.Meter, StyleIds.FluentTopSplit,
                          StyleIds.MaterialYou, StyleIds.Radial
                      })
             {
@@ -195,9 +172,6 @@ namespace MosaicShell.Core.Tests
                 _ = TesseraFlyoutRevealSpec.ResolveMediaOpacity(id, 1, musicVisible: true)
                     .Should().Be(1, id);
             }
-
-            // Square animates volume labels only, so its media opacity is not tween-driven.
-            _ = TesseraFlyoutRevealSpec.ResolveMediaOpacity(StyleIds.Square, 0, true).Should().Be(1);
         }
 
         [Fact]

@@ -11,7 +11,7 @@ using MosaicShell.Host.ViewModels;
 namespace MosaicShell.Host.Tests
 {
     /// <summary>
-    /// The Hub's Material choice is disabled for a style it does not change (MaterialYou, PlainText always draw a
+    /// The Hub's Material choice is disabled for a style it does not change (MaterialYou always draws a
     /// solid panel), with a note saying so, and the saved choice is kept for the other styles.
     /// </summary>
     public sealed class TesseraMaterialSelectableTests : HeadlessHostTest
@@ -29,10 +29,10 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void A_style_the_material_does_not_change_disables_the_choice_with_a_note()
         {
-            MainViewModel vm = OpenTesseraSettings("PlainText");
+            MainViewModel vm = OpenTesseraSettings("MaterialYou");
 
             _ = vm.TesseraMaterialSelectable.Should().BeFalse();
-            _ = vm.TesseraMaterialFixedNote.Should().Contain("Plain Text").And.Contain("solid panel");
+            _ = vm.TesseraMaterialFixedNote.Should().Contain("Material You").And.Contain("solid panel");
         }
 
         [AvaloniaFact]

@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using FluentAssertions;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
+using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Styles;
 using MosaicShell.Host.Tiles.Tessera;
@@ -28,7 +29,7 @@ namespace MosaicShell.Host.Tests
                 new FlyoutRequest(
                     ModuleIds.Tessera,
                     "media",
-                    StyleIds.ModernFlyouts,
+                    StyleIds.FluentTopSplit,
                     Payload: new Dictionary<string, string> { ["showMediaStrip"] = "1", ["mediaTitle"] = "Song" },
                     Ani: 2));
             Border card = new() { Width = 320, Height = CardHeight };
@@ -66,10 +67,10 @@ namespace MosaicShell.Host.Tests
     }
 
     /// <summary>
-    /// Windows 11 grows the same kind of clip host around its media panel and must not
+    /// Fluent as one card grows the same kind of clip host around its media panel and must not
     /// shift either. The real panel, the real metrics, the real wrap.
     /// </summary>
-    public sealed class Win11MediaRevealTests : HeadlessHostTest
+    public sealed class FluentTopMediaRevealTests : HeadlessHostTest
     {
         [AvaloniaTheory]
         [InlineData(0.1)]
@@ -82,19 +83,19 @@ namespace MosaicShell.Host.Tests
                 new FlyoutRequest(
                     ModuleIds.Tessera,
                     "media",
-                    StyleIds.Windows11,
+                    StyleIds.FluentTop,
                     Payload: new Dictionary<string, string> { ["showMediaStrip"] = "1", ["mediaTitle"] = "Song" },
                     Ani: 2));
-            Control media = TesseraMediaPanel.Create(vm, TesseraMediaMode.Windows11Below);
-            TesseraRevealHost host = TesseraRevealHost.WrapWin11Fancy(
+            Control media = TesseraMediaPanel.Create(vm, TesseraMediaMode.Fluent);
+            TesseraRevealHost host = TesseraRevealHost.WrapFluentTop(
                 vm,
-                new Border { Height = TesseraWindows11Metrics.VolumeHeight },
+                new Border { Height = TesseraStackedPlacementSpec.FluentTopVolumeHeightDip },
                 media,
                 new Border { Height = 1 },
-                TesseraWindows11Metrics.VolumeHeight,
-                TesseraWindows11Metrics.MediaHeight,
-                TesseraWindows11Metrics.Width,
-                TesseraWindows11Metrics.CornerRadius,
+                TesseraStackedPlacementSpec.FluentTopVolumeHeightDip,
+                TesseraStackedPlacementSpec.FluentTopMediaHeightDip,
+                TesseraStackedPlacementSpec.FluentTopWidthDip,
+                TesseraStackedPlacementSpec.FluentTopCornerRadiusDip,
                 Avalonia.Media.Brushes.Transparent);
             host.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
             Window window = new() { Width = 400, Height = 400, Content = host };

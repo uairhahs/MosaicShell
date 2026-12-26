@@ -327,7 +327,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
                 Flyouts.Route(
                     request,
                     trigger,
-                    _settings.Style,
+                    TesseraLook.LayoutFor(_settings),
                     Services.Media.Current);
             }
             catch (Exception ex)

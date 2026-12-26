@@ -48,6 +48,11 @@ namespace MosaicShell.Host.ViewModels
 
         [ObservableProperty] private TesseraNamedChoice? _selectedTesseraMonitor;
 
+        /// <summary>The arrangement the header preview draws (<see cref="TesseraLook"/>).</summary>
+        [ObservableProperty] private string _tesseraPreviewLayout = StyleIds.Fluent;
+
+        [ObservableProperty] private int _tesseraPreviewRevision;
+
         partial void OnSelectedTesseraMonitorChanged(TesseraNamedChoice? value)
         {
             if (value is not null && int.TryParse(value.Code, out int index))
@@ -77,9 +82,15 @@ namespace MosaicShell.Host.ViewModels
                 return;
             }
 
-            // The header preview draws the media strip from the Hub's copy; keep it in step with the switch.
-            TesseraSettings saved = ModuleSettingsStore.Load(ModuleIds.Tessera, () => new TesseraSettings());
+            SyncTesseraPreview(ModuleSettingsStore.Load(ModuleIds.Tessera, () => new TesseraSettings()));
+        }
+
+        /// <summary>The header preview draws from the Hub's copy; keeps it in step with what is saved.</summary>
+        private void SyncTesseraPreview(TesseraSettings saved)
+        {
             TesseraMediaStrip = saved.ShowMediaStripOnVolume;
+            TesseraPreviewLayout = TesseraLook.LayoutFor(saved);
+            TesseraPreviewRevision++;
         }
 
         /// <summary>Called once Tessera's fields are loaded into the Hub for its page.</summary>

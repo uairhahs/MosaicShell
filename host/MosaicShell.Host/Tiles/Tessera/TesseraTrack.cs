@@ -89,7 +89,7 @@ namespace MosaicShell.Host.Tiles.Tessera
         [GeneratedStyledProperty(DefaultValue = 8d)]
         public partial double TrackPad { get; set; }
 
-        /// <summary>When set, vertical full-bleed fill follows a rounded-rect shell (Center card) instead of a circle.</summary>
+        /// <summary>When set, a full-bleed fill follows a rounded-rect shell (Center card) instead of a circle.</summary>
         [GeneratedStyledProperty]
         public partial double ShellRadius { get; set; }
 
@@ -374,8 +374,14 @@ namespace MosaicShell.Host.Tiles.Tessera
                 double y = Math.Max(0, (h - thickness) / 2);
                 double trackLen = Math.Max(1, w - (pad * 2));
                 double fillLen = Math.Max(0, trackLen * v);
-                _back.CornerRadius = new CornerRadius(thickness / 2);
-                _fill.CornerRadius = new CornerRadius(thickness / 2);
+                CornerRadius ends = new(ShellRadius > 0.5 ? 0 : thickness / 2);
+                if (ShellRadius > 0.5)
+                {
+                    ApplyShellClip(w, h, ShellRadius, ShellRadius);
+                }
+
+                _back.CornerRadius = ends;
+                _fill.CornerRadius = ends;
                 _back.Arrange(new Rect(pad, y, trackLen, thickness));
                 _fill.Arrange(new Rect(pad, y, Math.Max(fillLen > 0 ? fillLen : 0, v > 0.001 ? 2 : 0), thickness));
                 double thumbX = Math.Clamp(pad + fillLen - (thumb / 2), 0, Math.Max(0, w - thumb));

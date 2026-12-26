@@ -5,7 +5,6 @@ using MosaicShell.Core.Modules;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
-using MosaicShell.Core.Styles;
 
 namespace MosaicShell.Core.Tests
 {
@@ -151,7 +150,7 @@ namespace MosaicShell.Core.Tests
         {
             TesseraSettings s = new()
             {
-                Style = "Windows11",
+                Style = "Radial",
                 Position = "BC",
                 MonitorIndex = 2,
                 XPad = 12,
@@ -166,7 +165,7 @@ namespace MosaicShell.Core.Tests
             };
             ModuleSettingsStore.Save("Tessera", s);
             TesseraSettings loaded = ModuleSettingsStore.Load("Tessera", () => new TesseraSettings());
-            _ = loaded.Style.Should().Be("Windows11");
+            _ = loaded.Style.Should().Be("Radial");
             _ = loaded.AccentColor.Should().Be("#D8E2F8");
             _ = loaded.Position.Should().Be("BC");
             _ = loaded.MonitorIndex.Should().Be(2);
@@ -190,11 +189,11 @@ namespace MosaicShell.Core.Tests
             _ = _shown.Should().ContainSingle();
             _ = _shown[0].StyleId.Should().Be("Fluent");
 
-            ModuleSettingsStore.Save("Tessera", new TesseraSettings { Style = "Windows11", FlyoutScalePercent = 120 });
+            ModuleSettingsStore.Save("Tessera", new TesseraSettings { Style = "Meter", BarShape = "Wide", FlyoutScalePercent = 120 });
             _shown.Clear();
             services.Audio.MasterVolume = 0.6;
             _ = _shown.Should().ContainSingle();
-            _ = _shown[0].StyleId.Should().Be("Windows11");
+            _ = _shown[0].StyleId.Should().Be("MeterWide", "a request names the arrangement the settings give");
             _ = _shown[0].Payload!["flyoutScale"].Should().Be("120");
         }
 
@@ -289,12 +288,6 @@ namespace MosaicShell.Core.Tests
             media.Current = new MediaSessionInfo("Track B", "Artist", "app", true, null, 0, 100);
 
             _ = _shown.Should().Contain(r => r.Kind == "media" && r.ModuleId == "Tessera");
-        }
-
-        [Fact]
-        public void StyleCatalog_still_has_eleven_tessera_layouts()
-        {
-            _ = StyleCatalog.IdsFor("Tessera").Should().HaveCount(11);
         }
 
         private sealed class RaisingLockKeys : ILockKeysService

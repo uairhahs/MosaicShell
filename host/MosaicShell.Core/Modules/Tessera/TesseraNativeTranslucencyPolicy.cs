@@ -16,7 +16,7 @@ namespace MosaicShell.Core.Modules.Tessera
         /// <summary>Compile kill-switch. Hotfix can set false without removing the flag parser.</summary>
         public const bool Available = true;
 
-        /// <summary>Fluent / Windows11 kit corner radius; process-wide when trial is on.</summary>
+        /// <summary>Fluent kit corner radius; process-wide when trial is on.</summary>
         public const float SpikeCornerRadius = 12f;
 
         /// <summary>
@@ -39,7 +39,7 @@ namespace MosaicShell.Core.Modules.Tessera
             bool nativeTranslucencyRenderingAvailable = true,
             string? styleId = null)
         {
-            // A style whose spec calls for matte-only chrome (MaterialYou, PlainText) must never
+            // A style whose spec calls for matte-only chrome (MaterialYou) must never
             // be eligible for any window-level transparency, Native Translucency included: the unpainted
             // window area around its shape has no local background to fall back on if the OS
             // composite silently fails, unlike every other style.

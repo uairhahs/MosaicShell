@@ -17,14 +17,12 @@ namespace MosaicShell.Core.Tests
         private const double Scale = 1.25;
 
         [Theory]
-        [InlineData(StyleIds.Square, TesseraStackedPlacementSpec.SquareCornerRadiusDip)]
         [InlineData(StyleIds.CoreUI, TesseraStackedPlacementSpec.CoreUiShellCornerRadiusDip)]
         [InlineData(StyleIds.Radial, TesseraStackedPlacementSpec.RadialShellCornerRadiusDip)]
         [InlineData(StyleIds.PlainText, TesseraStackedPlacementSpec.PlainTextShellCornerRadiusDip)]
-        [InlineData(StyleIds.Windows11, TesseraStackedPlacementSpec.Win11CornerRadiusDip)]
+        [InlineData(StyleIds.FluentTop, TesseraStackedPlacementSpec.FluentTopCornerRadiusDip)]
         [InlineData(StyleIds.Fluent, 12)]
-        [InlineData(StyleIds.ModernFlyouts, 12)]
-        [InlineData(StyleIds.Compact, 12)]
+        [InlineData(StyleIds.FluentTopSplit, 12)]
         public void Single_shell_region_radius_is_the_cards_own_radius(string styleId, double expected)
         {
             _ = TesseraFlyoutHwndRegionSpec.ResolveSingleShellCornerRadiusDip(styleId).Should().Be(expected);
@@ -33,27 +31,27 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Windows11_region_at_rest_covers_the_scaled_volume_and_media()
         {
-            double layoutH = TesseraStackedPlacementSpec.Win11VolumeHeightDip + TesseraStackedPlacementSpec.Win11MediaHeightDip;
-            double windowW = TesseraStackedPlacementSpec.Win11WidthDip * Scale;
+            double layoutH = TesseraStackedPlacementSpec.FluentTopVolumeHeightDip + TesseraStackedPlacementSpec.FluentTopMediaHeightDip;
+            double windowW = TesseraStackedPlacementSpec.FluentTopWidthDip * Scale;
 
             (int w, int h, int r) = TesseraFlyoutHwndRegionSpec.ResolveWindowRegionPhysical(
-                StyleIds.Windows11, stackedRole: null, progress: 1, phase2Engaged: true, musicVisible: true,
+                StyleIds.FluentTop, stackedRole: null, progress: 1, phase2Engaged: true, musicVisible: true,
                 restWidthWindowDip: windowW, restHeightWindowDip: layoutH * Scale,
-                cornerRadiusDip: TesseraStackedPlacementSpec.Win11CornerRadiusDip, contentScale: Scale, monitorScale: 1);
+                cornerRadiusDip: TesseraStackedPlacementSpec.FluentTopCornerRadiusDip, contentScale: Scale, monitorScale: 1);
 
             _ = h.Should().BeGreaterThanOrEqualTo((int)Math.Floor(layoutH * Scale), "the region must not cut off the transport row");
             _ = w.Should().BeGreaterThanOrEqualTo((int)Math.Floor(windowW));
-            _ = r.Should().Be((int)Math.Round(TesseraStackedPlacementSpec.Win11CornerRadiusDip * Scale));
+            _ = r.Should().Be((int)Math.Round(TesseraStackedPlacementSpec.FluentTopCornerRadiusDip * Scale));
         }
 
         [Fact]
         public void Modern_stacked_media_region_at_rest_covers_the_scaled_card()
         {
-            double windowW = TesseraStackedPlacementSpec.ModernFlyoutsMediaWidthDip * Scale;
-            double windowH = TesseraStackedPlacementSpec.ModernFlyoutsMediaHeightDip * Scale;
+            double windowW = TesseraStackedPlacementSpec.FluentTopSplitMediaWidthDip * Scale;
+            double windowH = TesseraStackedPlacementSpec.FluentTopSplitMediaHeightDip * Scale;
 
             (int _, int h, int _) = TesseraFlyoutHwndRegionSpec.ResolveWindowRegionPhysical(
-                StyleIds.ModernFlyouts, TesseraStackedPanelRole.Media, progress: 1, phase2Engaged: true, musicVisible: true,
+                StyleIds.FluentTopSplit, TesseraStackedPanelRole.Media, progress: 1, phase2Engaged: true, musicVisible: true,
                 restWidthWindowDip: windowW, restHeightWindowDip: windowH,
                 cornerRadiusDip: 12, contentScale: Scale, monitorScale: 1);
 
@@ -61,7 +59,7 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData(StyleIds.ModernFlyouts, TesseraStackedPanelRole.Media)]
+        [InlineData(StyleIds.FluentTopSplit, TesseraStackedPanelRole.Media)]
         [InlineData(StyleIds.Fluent, TesseraStackedPanelRole.Media)]
         public void A_fully_collapsed_media_reveal_is_an_empty_region_not_a_sliver(
             string styleId, TesseraStackedPanelRole role)
@@ -81,7 +79,7 @@ namespace MosaicShell.Core.Tests
         public void A_partly_or_fully_revealed_media_region_is_not_collapsed(double progress)
         {
             _ = TesseraFlyoutHwndRegionSpec.IsCollapsedWindowRegion(
-                    StyleIds.ModernFlyouts, TesseraStackedPanelRole.Media, progress, phase2Engaged: true, musicVisible: true,
+                    StyleIds.FluentTopSplit, TesseraStackedPanelRole.Media, progress, phase2Engaged: true, musicVisible: true,
                     restWidthWindowDip: 400, restHeightWindowDip: 238, contentScale: Scale)
                 .Should().BeFalse();
         }
@@ -90,11 +88,11 @@ namespace MosaicShell.Core.Tests
         public void The_volume_panel_and_a_single_shell_never_collapse()
         {
             _ = TesseraFlyoutHwndRegionSpec.IsCollapsedWindowRegion(
-                    StyleIds.ModernFlyouts, TesseraStackedPanelRole.Volume, progress: 0, phase2Engaged: true, musicVisible: true,
+                    StyleIds.FluentTopSplit, TesseraStackedPanelRole.Volume, progress: 0, phase2Engaged: true, musicVisible: true,
                     restWidthWindowDip: 400, restHeightWindowDip: 65, contentScale: Scale)
                 .Should().BeFalse();
             _ = TesseraFlyoutHwndRegionSpec.IsCollapsedWindowRegion(
-                    StyleIds.Windows11, stackedRole: null, progress: 0, phase2Engaged: true, musicVisible: true,
+                    StyleIds.FluentTop, stackedRole: null, progress: 0, phase2Engaged: true, musicVisible: true,
                     restWidthWindowDip: 400, restHeightWindowDip: 307, contentScale: Scale)
                 .Should().BeFalse();
         }
@@ -114,7 +112,7 @@ namespace MosaicShell.Core.Tests
             (int _, int _, int r) = TesseraFlyoutHwndRegionSpec.ResolveWindowRegionPhysical(
                 StyleIds.PlainText, stackedRole: null, progress: 1, phase2Engaged: true, musicVisible: true,
                 restWidthWindowDip: 450, restHeightWindowDip: 250,
-                cornerRadiusDip: TesseraFlyoutHwndRegionSpec.ResolveSingleShellCornerRadiusDip(StyleIds.PlainText),
+                cornerRadiusDip: 0,
                 contentScale: Scale, monitorScale: 1);
 
             _ = r.Should().BeLessThanOrEqualTo(1);
@@ -122,8 +120,8 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData(StyleIds.Fluent, null)]
-        [InlineData(StyleIds.Windows11, null)]
-        [InlineData(StyleIds.ModernFlyouts, TesseraStackedPanelRole.Media)]
+        [InlineData(StyleIds.FluentTop, null)]
+        [InlineData(StyleIds.FluentTopSplit, TesseraStackedPanelRole.Media)]
         [InlineData(StyleIds.CoreUI, null)]
         public void At_100_percent_the_region_is_unchanged(string styleId, TesseraStackedPanelRole? role)
         {
@@ -152,10 +150,10 @@ namespace MosaicShell.Core.Tests
         public void The_layout_clip_writes_nothing_where_the_reveal_owns_the_region()
         {
             _ = TesseraFlyoutHwndRegionSpec.ResolveBackdropClipWrite(
-                    StyleIds.ModernFlyouts, musicVisible: true, TesseraStackedPanelRole.Media, statusKind: false)
+                    StyleIds.FluentTopSplit, musicVisible: true, TesseraStackedPanelRole.Media, statusKind: false)
                 .Should().Be(TesseraBackdropClipWrite.None);
             _ = TesseraFlyoutHwndRegionSpec.ResolveBackdropClipWrite(
-                    StyleIds.Windows11, musicVisible: true, stackedRole: null, statusKind: false)
+                    StyleIds.FluentTop, musicVisible: true, stackedRole: null, statusKind: false)
                 .Should().Be(TesseraBackdropClipWrite.None);
         }
 
@@ -163,7 +161,7 @@ namespace MosaicShell.Core.Tests
         public void A_panel_without_a_reveal_gets_its_clip_before_the_first_frame()
         {
             _ = TesseraFlyoutHwndRegionSpec.ResolveBackdropClipWrite(
-                    StyleIds.ModernFlyouts, musicVisible: true, TesseraStackedPanelRole.Volume, statusKind: false)
+                    StyleIds.FluentTopSplit, musicVisible: true, TesseraStackedPanelRole.Volume, statusKind: false)
                 .Should().Be(TesseraBackdropClipWrite.Synchronous);
             _ = TesseraFlyoutHwndRegionSpec.ResolveBackdropClipWrite(
                     StyleIds.Fluent, musicVisible: false, stackedRole: null, statusKind: true)
@@ -172,9 +170,9 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData(StyleIds.Fluent)]
-        [InlineData(StyleIds.ModernFlyouts)]
-        [InlineData(StyleIds.Windows11)]
-        [InlineData(StyleIds.Square)]
+        [InlineData(StyleIds.FluentTopSplit)]
+        [InlineData(StyleIds.FluentTop)]
+        [InlineData(StyleIds.MeterSquare)]
         [InlineData(StyleIds.MaterialYou)]
         public void Exactly_one_writer_owns_each_window_region(string styleId)
         {

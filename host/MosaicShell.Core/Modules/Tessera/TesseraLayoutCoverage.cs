@@ -3,7 +3,7 @@ namespace MosaicShell.Core.Modules.Tessera
 {
     /// <summary>
     /// Maps Tessera StyleCatalog ids to Host layout maturity.
-    /// <see cref="IsPolished"/> styles have dedicated Avalonia layouts; <see cref="IsApproximate"/> remain lighter.
+    /// <see cref="IsPolished"/> styles have dedicated Avalonia layouts.
     /// <see cref="IsLayoutFidelitySignedOff"/> is manual visual sign-off vs YourFlyouts refs.
     /// <c>tessera_layout_fidelity</c> is true when <see cref="AllLayoutFidelitySignedOff"/> (no deviated ids).
     /// </summary>
@@ -15,22 +15,16 @@ namespace MosaicShell.Core.Modules.Tessera
         private static readonly HashSet<string> Polished =
         [
             with(StringComparer.OrdinalIgnoreCase),
-            StyleIds.Fluent, StyleIds.Windows11, StyleIds.Square, StyleIds.MaterialYou,
-            StyleIds.Compact, StyleIds.ModernFlyouts, StyleIds.Meter, StyleIds.Gnome, StyleIds.CoreUI
-        ];
-
-        private static readonly HashSet<string> Approximate =
-        [
-with(StringComparer.OrdinalIgnoreCase),             StyleIds.Radial, StyleIds.PlainText
+            StyleIds.Fluent, StyleIds.MaterialYou, StyleIds.Meter, StyleIds.Gnome, StyleIds.CoreUI,
+            StyleIds.Radial, StyleIds.PlainText
         ];
 
         /// <summary>Signed off manually; Host proofs under <see cref="LayoutFidelityProofRelativeDirectory"/>.</summary>
         private static readonly HashSet<string> LayoutFidelitySignedOff =
         [
             with(StringComparer.OrdinalIgnoreCase),
-            StyleIds.Meter, StyleIds.Square, StyleIds.CoreUI, StyleIds.Fluent, StyleIds.Gnome,
-            StyleIds.ModernFlyouts, StyleIds.MaterialYou, StyleIds.PlainText, StyleIds.Compact,
-            StyleIds.Windows11, StyleIds.Radial
+            StyleIds.Meter, StyleIds.CoreUI, StyleIds.Fluent, StyleIds.Gnome,
+            StyleIds.MaterialYou, StyleIds.PlainText, StyleIds.Radial
         ];
 
         /// <summary>Still deviate from refs. Empty when every catalog id is signed off.</summary>
@@ -39,11 +33,6 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Radial, StyleIds.Pl
         public static bool IsPolished(string styleId)
         {
             return Polished.Contains(StyleIds.Normalize(styleId));
-        }
-
-        public static bool IsApproximate(string styleId)
-        {
-            return Approximate.Contains(StyleIds.Normalize(styleId));
         }
 
         public static bool IsLayoutFidelitySignedOff(string styleId)
@@ -65,7 +54,7 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Radial, StyleIds.Pl
         public static bool CoversCatalog()
         {
             IReadOnlyList<string> ids = StyleCatalog.IdsFor("Tessera");
-            return ids.Count != 0 && ids.All(id => Polished.Contains(id) || Approximate.Contains(id));
+            return ids.Count != 0 && ids.All(IsPolished);
         }
 
         public static bool CoversLayoutFidelity()
@@ -90,7 +79,8 @@ with(StringComparer.OrdinalIgnoreCase),             StyleIds.Radial, StyleIds.Pl
         /// </summary>
         public static bool RequiresLiveVolumePercentLabel(string styleId)
         {
-            return StyleIds.Normalize(styleId).Equals(StyleIds.Meter, StringComparison.OrdinalIgnoreCase);
+            return StyleIds.Normalize(styleId)
+                is StyleIds.Meter or StyleIds.MeterWide or StyleIds.MeterSquare or StyleIds.MeterCircle;
         }
     }
 }

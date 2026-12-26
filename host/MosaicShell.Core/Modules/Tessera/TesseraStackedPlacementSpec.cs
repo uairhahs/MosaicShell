@@ -6,7 +6,6 @@ namespace MosaicShell.Core.Modules.Tessera
     /// </summary>
     public static class TesseraStackedPlacementSpec
     {
-        public const double MeterGapDip = 12;
         public const double MeterMediaWidthDip = 220;
         public const double MeterVolumeWidthDip = 28;
         /// <summary>Volume pill height; media card is taller per reference.</summary>
@@ -37,58 +36,53 @@ namespace MosaicShell.Core.Modules.Tessera
         public const double GnomeMediaHeightDip = 64;
         public const double GnomeVolumeHeightDip = 48;
 
-        public const double PlainTextWidthDip = 360;
+        public const double PlainTextWidthDip = 340;
         public const double PlainTextGapDip = 4;
-        public const double PlainTextVolumeHeightDip = 72;
-        public const double PlainTextMediaHeightDip = 96;
+        public const double PlainTextVolumeHeightDip = 116;
+        public const double PlainTextMediaHeightDip = 110;
 
-        public const double CompactGapDip = 10;
-        public const double CompactVolumeWidthDip = 280;
-        public const double CompactMediaWidthDip = 320;
-        public const double CompactVolumeHeightDip = 52;
-        /// <summary>SimpleRow art + title stack + heart exceeds the old 96 DIP lock.</summary>
-        public const double CompactMediaHeightDip = 128;
+        /// <summary>Fluent and Meter as two cards.</summary>
+        public const double SplitGapDip = 12;
 
-        /// <summary>Matches single-HWND ModernFlyouts StackPanel Spacing (12).</summary>
-        public const double ModernFlyoutsGapDip = 12;
-        public const double ModernFlyoutsVolumeWidthDip = 320;
-        public const double ModernFlyoutsMediaWidthDip = 320;
-        public const double ModernFlyoutsVolumeHeightDip = 52;
-        /// <summary>Matches ModernCard glass height; 120 DIP locked HWND clipped transport.</summary>
-        public const double ModernFlyoutsMediaHeightDip = 190;
+        public const double MeterWideWidthDip = 64;
+        public const double MeterTileSizeDip = 160;
 
-        public const double Win11WidthDip = 320;
-        public const double Win11GapDip = 0;
-        public const double Win11VolumeHeightDip = 50;
+        /// <summary>What Fluent's player loses in height without its progress bar and times.</summary>
+        public const double FluentTopProgressHeightDip = 44;
+
+        public const double FluentTopSplitVolumeWidthDip = 320;
+        public const double FluentTopSplitMediaWidthDip = 320;
+        public const double FluentTopSplitVolumeHeightDip = 52;
+        /// <summary>Room for the whole card; 120 clipped the transport row.</summary>
+        public const double FluentTopSplitMediaHeightDip = 190;
+
+        public const double FluentTopWidthDip = 320;
+        public const double FluentTopGapDip = 0;
+        public const double FluentTopVolumeHeightDip = 50;
         /// <summary>Header + title/artist row, scrubber, and transport row need slightly more than
         /// 175 to avoid clipping the position/duration line under the scrubber; 195 gives headroom.</summary>
-        public const double Win11MediaHeightDip = 195;
-        public const double Win11PadDip = 15;
-        public const double Win11CornerRadiusDip = 12;
+        public const double FluentTopMediaHeightDip = 195;
+        public const double FluentTopPadDip = 15;
+        public const double FluentTopCornerRadiusDip = 12;
 
         /// <summary>
         /// Outer card radius of the single-shell styles whose card is not the generic 12 dip. The
         /// Host layouts draw with these and the HWND region clips with them, so the two cannot
-        /// disagree (a region radius smaller than the card left acrylic visible in Square's corners;
+        /// disagree (a region radius smaller than the card left acrylic visible in the corners;
         /// a larger one cut CoreUI's card edge into a faint outline).
         /// </summary>
-        public const double SquareCornerRadiusDip = 24;
+        public const double CoreUiShellCornerRadiusDip = 20;
 
-        public const double CoreUiShellCornerRadiusDip = 8;
+        public const double RadialShellCornerRadiusDip = 24;
 
-        public const double RadialShellCornerRadiusDip = 10;
+        public const double PlainTextShellCornerRadiusDip = 16;
 
-        /// <summary>
-        /// PlainText's card is a slanted quadrilateral with square, mitred corners and an accent
-        /// outline on the top, left and bottom. Any rounding here came only from the region, which
-        /// cut that outline at the left corners into light fragments.
-        /// </summary>
-        public const double PlainTextShellCornerRadiusDip = 0;
-
-        public const double RadialClusterWidthDip = 480;
-        public const double RadialColumnGapDip = 14;
-        public const double RadialVolumeWidthDip = 180;
-        public const double RadialMediaWidthDip = 200;
+        public const double RadialClusterWidthDip = RadialVolumeWidthDip + RadialColumnGapDip + RadialMediaWidthDip;
+        public const double RadialColumnGapDip = 4;
+        public const double RadialVolumeWidthDip = RadialPanelHeightDip;
+        public const double RadialMediaWidthDip = 240;
+        /// <summary>The player beside the ring; the rest is its right margin.</summary>
+        public const double RadialMediaBodyWidthDip = 218;
         public const double RadialPanelHeightDip = 162;
     }
 }

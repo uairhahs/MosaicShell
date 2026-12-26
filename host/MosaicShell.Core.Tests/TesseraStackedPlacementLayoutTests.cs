@@ -5,7 +5,7 @@ using MosaicShell.Core.Styles;
 namespace MosaicShell.Core.Tests
 {
     /// <summary>
-    /// Every style's stacked cluster, computed from measured panel sizes, must be a sane layout: both panels present at
+    /// Every layout's stacked cluster, computed from measured panel sizes, must be a sane layout: both panels present at
     /// the measured size, on screen, and not on top of each other. The layout kind says which panel leads and along which
     /// axis, so each kind is checked against that rather than against a table of pixel offsets.
     /// </summary>
@@ -16,16 +16,10 @@ namespace MosaicShell.Core.Tests
         private const double MediaW = 340;
         private const double MediaH = 120;
 
-        private static readonly string[] AllStyles =
-        [
-            StyleIds.MaterialYou, StyleIds.Fluent, StyleIds.Windows11, StyleIds.Gnome, StyleIds.CoreUI,
-            StyleIds.ModernFlyouts, StyleIds.Meter, StyleIds.Square, StyleIds.Compact, StyleIds.PlainText, StyleIds.Radial,
-        ];
-
         public static TheoryData<string> Styles()
         {
             TheoryData<string> data = [];
-            foreach (string style in AllStyles)
+            foreach (string style in TesseraLayoutIds.All)
             {
                 data.Add(style);
             }
@@ -79,7 +73,7 @@ namespace MosaicShell.Core.Tests
                     _ = volume.OffsetXDip.Should().BeGreaterThanOrEqualTo(media.OffsetXDip + media.WidthDip);
                     break;
                 case TesseraStackedLayoutKind.VerticalVolumeFirst:
-                case TesseraStackedLayoutKind.VerticalWin11:
+                case TesseraStackedLayoutKind.VerticalJoined:
                 case TesseraStackedLayoutKind.PlainTextColumn:
                     _ = volume.OffsetYDip.Should().Be(0);
                     _ = media.OffsetYDip.Should().BeGreaterThanOrEqualTo(volume.HeightDip);
@@ -121,7 +115,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void A_horizontal_row_centres_the_shorter_panel_on_the_taller_one()
         {
-            string style = AllStyles.First(s =>
+            string style = TesseraLayoutIds.All.First(s =>
                 TesseraStackedPlacementPolicy.ResolveLayoutKind(s) == TesseraStackedLayoutKind.HorizontalVolumeFirst);
 
             (TesseraStackedPanelPlacement volume, TesseraStackedPanelPlacement media) = Place(style);
@@ -136,7 +130,7 @@ namespace MosaicShell.Core.Tests
             (TesseraStackedPanelPlacement volume, TesseraStackedPanelPlacement media) = Place(StyleIds.Meter);
 
             _ = media.OffsetXDip.Should().Be(0);
-            _ = volume.OffsetXDip.Should().Be(MediaW + TesseraStackedPlacementSpec.MeterGapDip);
+            _ = volume.OffsetXDip.Should().Be(MediaW + TesseraStackedPlacementSpec.SplitGapDip);
             _ = (media.OffsetYDip, volume.OffsetYDip).Should().Be((0, 0), "Meter aligns its panels to the top, not the middle");
         }
 

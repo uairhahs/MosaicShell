@@ -96,7 +96,7 @@ namespace MosaicShell.Core.Modules.Tessera
             return !musicVisible ? 0 : Math.Max(0, fullMediaWidth + MediaClipWidthEpsilonDip);
         }
 
-        public static double ResolveWin11LayoutHeightDip(
+        public static double ResolveFluentTopLayoutHeightDip(
             double volumeHeight,
             double mediaHeight,
             bool musicVisible)
@@ -112,7 +112,7 @@ namespace MosaicShell.Core.Modules.Tessera
             return !musicVisible ? fullPanelWidth : fullPanelWidth * ClampProgress(progress);
         }
 
-        public static double ResolveWin11BorderHeightDip(
+        public static double ResolveFluentTopBorderHeightDip(
             double volumeHeight,
             double mediaHeight,
             double progress,
@@ -121,7 +121,7 @@ namespace MosaicShell.Core.Modules.Tessera
             return !musicVisible ? volumeHeight : volumeHeight + (mediaHeight * ClampProgress(progress));
         }
 
-        public static double ResolveWin11MediaClipHeightDip(
+        public static double ResolveFluentTopMediaClipHeightDip(
             double fullMediaHeight,
             double progress,
             bool musicVisible)
@@ -139,11 +139,6 @@ namespace MosaicShell.Core.Modules.Tessera
             return musicVisible ? ClampProgress(progress) : 1;
         }
 
-        public static double ResolveSquareLabelScale(double progress)
-        {
-            return ClampProgress(progress);
-        }
-
         public static double ResolvePlainTextFillOpacityFactor(double progress, bool musicVisible)
         {
             return musicVisible ? ClampProgress(progress) : 1;
@@ -152,14 +147,6 @@ namespace MosaicShell.Core.Modules.Tessera
         public static double ResolveCoreUiVolumeBarScaleFactor(double progress, bool musicVisible)
         {
             return musicVisible ? ClampProgress(progress) : 1;
-        }
-
-        public static double ResolveModernMediaClipHeightDip(
-            double fullMediaHeight,
-            double progress,
-            bool musicVisible)
-        {
-            return !musicVisible ? 0 : fullMediaHeight * ClampProgress(progress);
         }
 
         /// <summary>

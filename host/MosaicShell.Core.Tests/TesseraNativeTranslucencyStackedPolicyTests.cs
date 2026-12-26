@@ -40,8 +40,8 @@ namespace MosaicShell.Core.Tests
             _ = TesseraNativeTranslucencyPolicy.IsEligibleFromPayload(stacked, StyleIds.Fluent).Should().BeTrue();
             _ = TesseraFlyoutMaterialFactory.NativeTranslucencyEligibleFromPayload(stacked, StyleIds.Fluent).Should().BeTrue();
 
-            _ = TesseraNativeTranslucencyStackedPolicy.UseMultiWindowFromPayload(stacked, StyleIds.Windows11).Should().BeFalse();
-            _ = TesseraNativeTranslucencyPolicy.IsEligibleFromPayload(stacked, StyleIds.Windows11).Should().BeTrue();
+            _ = TesseraNativeTranslucencyStackedPolicy.UseMultiWindowFromPayload(stacked, StyleIds.FluentTop).Should().BeFalse();
+            _ = TesseraNativeTranslucencyPolicy.IsEligibleFromPayload(stacked, StyleIds.FluentTop).Should().BeTrue();
 
             _ = TesseraNativeTranslucencyStackedPolicy.UseMultiWindowFromPayload(stacked, StyleIds.PlainText).Should().BeFalse();
             _ = TesseraNativeTranslucencyStackedPolicy.UseMultiWindowFromPayload(stacked, StyleIds.Radial).Should().BeFalse();

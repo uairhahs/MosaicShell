@@ -25,13 +25,13 @@ namespace MosaicShell.Host.Tiles.Tessera
                 // built without one is collected as zero hosts and the reveal is skipped outright
                 // (measured: 26 ticks for the volume flyout, 0 for this one). The chrome below is
                 // identical to FluentMediaWrap's.
-                return FluentMediaReveal(vm, TesseraMediaPanel.Create(vm, TesseraMediaMode.FluentSide));
+                return FluentMediaReveal(vm, TesseraMediaPanel.Create(vm, TesseraMediaMode.Fluent));
             }
 
             Control? stacked = TesseraStackedBuildContext.TryCreatePanel(
                 vm,
                 buildVolume: FluentVolumeCore,
-                buildMedia: v => TesseraMediaPanel.Create(v, TesseraMediaMode.FluentSide),
+                buildMedia: v => TesseraMediaPanel.Create(v, TesseraMediaMode.Fluent),
                 wrapVolume: vol => FluentVolumeWrap(vm, vol),
                 wrapMedia: media => FluentMediaReveal(vm, media));
             if (stacked is not null)
@@ -43,7 +43,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             Control body = volCol;
             if (vm.ShowMediaStrip)
             {
-                Control media = TesseraMediaPanel.Create(vm, TesseraMediaMode.FluentSide);
+                Control media = TesseraMediaPanel.Create(vm, TesseraMediaMode.Fluent);
                 TesseraRevealHost reveal = TesseraRevealHostFactory.WrapMediaFromCatalog(vm, media);
                 body = new StackPanel
                 {
@@ -56,6 +56,52 @@ namespace MosaicShell.Host.Tiles.Tessera
             return TesseraChrome.Shell(body, 10, TesseraShellOptions.InsetMargin,
                 new SolidColorBrush(TesseraPalette.Primary),
                 maxWidth: TesseraFluentMetrics.MaxShellWidth);
+        }
+
+        /// <summary>Fluent with the volume beside the player as a card of its own.</summary>
+        public static Control FluentSplit(TesseraFlyoutViewModel vm)
+        {
+            const double corner = TesseraNativeTranslucencyPolicy.SpikeCornerRadius;
+            if (IsStatus(vm))
+            {
+                return StatusChip(vm, TesseraStatusFlyoutPolicy.ResolveChipCornerRadiusDip(vm.StyleId));
+            }
+
+            Control Volume(Control body)
+            {
+                return FluentCard(body, corner, TesseraFluentMetrics.VolumeWidth, TesseraFluentMetrics.Height);
+            }
+
+            Control Player(Control body)
+            {
+                return FluentCard(body, corner, TesseraFluentMetrics.MediaWidth, TesseraFluentMetrics.Height);
+            }
+
+            Control? stacked = TesseraStackedBuildContext.TryCreatePanel(
+                vm,
+                buildVolume: FluentVolumeCore,
+                buildMedia: v => TesseraMediaPanel.Create(v, TesseraMediaMode.Fluent),
+                wrapVolume: Volume,
+                wrapMedia: Player);
+            if (stacked is not null)
+            {
+                return stacked;
+            }
+
+            bool mediaOnly = FlyoutKinds.Is(vm.Kind, FlyoutKinds.Media);
+            Control? player = mediaOnly || vm.ShowMediaStrip
+                ? TesseraRevealHostFactory.WrapMediaFromCatalog(vm, Player(TesseraMediaPanel.Create(vm, TesseraMediaMode.Fluent)))
+                : null;
+            return mediaOnly && player is not null
+                ? player
+                : player is null
+                    ? Volume(FluentVolumeCore(vm))
+                    : new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        Spacing = TesseraStackedPlacementSpec.SplitGapDip,
+                        Children = { Volume(FluentVolumeCore(vm)), player },
+                    };
         }
 
         private static Control FluentVolumeCore(TesseraFlyoutViewModel vm)

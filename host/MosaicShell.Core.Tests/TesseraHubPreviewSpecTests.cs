@@ -8,9 +8,9 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Max_height_fits_tallest_rest_card()
         {
-            double win11 = TesseraStackedPlacementSpec.Win11VolumeHeightDip
-                        + TesseraStackedPlacementSpec.Win11MediaHeightDip;
-            _ = TesseraHubPreviewSpec.Win11RestHeightDip.Should().Be(win11);
+            double win11 = TesseraStackedPlacementSpec.FluentTopVolumeHeightDip
+                        + TesseraStackedPlacementSpec.FluentTopMediaHeightDip;
+            _ = TesseraHubPreviewSpec.FluentTopRestHeightDip.Should().Be(win11);
             _ = TesseraHubPreviewSpec.CoreUiRestHeightDip.Should().Be(TesseraCoreUiLayoutSpec.RestHeightDip);
             _ = TesseraHubPreviewSpec.FluentRestHeightDip.Should().Be(TesseraFluentLayoutSpec.HeightDip);
             _ = TesseraHubPreviewSpec.MaxHeightDip.Should().BeGreaterThanOrEqualTo(win11);

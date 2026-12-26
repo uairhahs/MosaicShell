@@ -46,13 +46,10 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaTheory]
-        [InlineData(TesseraMediaMode.FluentSide)]
-        [InlineData(TesseraMediaMode.Windows11Below)]
-        [InlineData(TesseraMediaMode.ModernCard)]
-        [InlineData(TesseraMediaMode.SimpleRow)]
+        [InlineData(TesseraMediaMode.Fluent)]
         [InlineData(TesseraMediaMode.GnomePill)]
         [InlineData(TesseraMediaMode.MeterCard)]
-        [InlineData(TesseraMediaMode.CoreUiBlock)]
+        [InlineData(TesseraMediaMode.CoreUiTiles)]
         public void The_cover_the_title_and_the_artist_each_open_the_app(TesseraMediaMode mode)
         {
             (Window window, FakeMediaSessionService media) = Panel(mode);

@@ -42,12 +42,11 @@ namespace MosaicShell.Host.Tiles.Tessera
         {
             return StyleIds.Normalize(styleId) switch
             {
-                StyleIds.Windows11 => TesseraLayouts.Windows11(vm),
-                StyleIds.Compact => TesseraLayouts.Compact(vm),
+                StyleIds.FluentSplit => TesseraLayouts.FluentSplit(vm),
+                StyleIds.FluentTop or StyleIds.FluentTopShort or StyleIds.FluentTopSplit or StyleIds.FluentTopSplitShort =>
+                    TesseraLayouts.FluentTop(vm),
                 StyleIds.MaterialYou => TesseraLayouts.MaterialYou(vm),
-                StyleIds.Square => TesseraLayouts.Square(vm),
-                StyleIds.ModernFlyouts => TesseraLayouts.ModernFlyouts(vm),
-                StyleIds.Meter => TesseraLayouts.Meter(vm),
+                StyleIds.Meter or StyleIds.MeterWide or StyleIds.MeterSquare or StyleIds.MeterCircle => TesseraLayouts.Meter(vm),
                 StyleIds.Gnome => TesseraLayouts.Gnome(vm),
                 StyleIds.Radial => TesseraLayouts.Radial(vm),
                 StyleIds.PlainText => TesseraLayouts.PlainText(vm),

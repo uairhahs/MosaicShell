@@ -25,7 +25,7 @@ Media reveal is fade/clip only across every style; none of them run an independe
 
 Core contracts: `TesseraFlyoutAnimationPolicy`, `TesseraFlyoutTweenEngine`, `TesseraFlyoutRevealSpec`, `TesseraFlyoutHwndRegionSpec`, `TesseraFlyoutTweenTargetCatalog` (single source of truth for which styles/targets phase 2 addresses).
 
-Single-HWND Win11 Fancy applies a Win32 region whose height follows StrokeB (`ResolveWin11BorderHeightDip`) so the Transparent HWND hit-band matches the visible card. The client size stays rest-tall: phase 2 never resizes the HWND. Stacked native translucency (split HWNDs) is unchanged.
+Single-HWND Fluent with the volume above the player applies a Win32 region whose height follows StrokeB (`ResolveFluentTopBorderHeightDip`) so the Transparent HWND hit-band matches the visible card. The client size stays rest-tall: phase 2 never resizes the HWND. Stacked native translucency (split HWNDs) is unchanged.
 
 ## Stacked native translucency (Fancy) known delta
 

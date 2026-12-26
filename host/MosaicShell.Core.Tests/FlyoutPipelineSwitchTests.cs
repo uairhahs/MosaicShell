@@ -211,7 +211,7 @@ namespace MosaicShell.Core.Tests
         public void Shadow_never_changes_what_executes_across_the_state_table()
         {
             string[] kinds = ["vol", "media", "status"];
-            string[] styles = ["Fluent", "Windows11"];
+            string[] styles = ["Fluent", "FluentTop"];
             TesseraFlyoutPhase[] phases = Enum.GetValues<TesseraFlyoutPhase>();
             int checkedStates = 0;
 

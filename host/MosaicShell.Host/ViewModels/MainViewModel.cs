@@ -332,7 +332,7 @@ namespace MosaicShell.Host.ViewModels
                 TesseraAnimationDisplacement =
                     TesseraFlyoutAnimationPolicy.NormalizeDisplacementPx(s.AnimationDisplacement);
                 RefreshTesseraMotion();
-                TesseraMediaStrip = s.ShowMediaStripOnVolume;
+                SyncTesseraPreview(s);
                 LoadTesseraMaterial(s);
                 TesseraAccentHex = s.AccentColor ?? "";
                 decimal stepPct = s.LegacyVolumeStep <= 1.0

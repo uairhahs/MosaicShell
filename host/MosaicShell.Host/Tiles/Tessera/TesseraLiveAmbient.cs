@@ -40,16 +40,6 @@ namespace MosaicShell.Host.Tiles.Tessera
             Current.Percent = ring.PercentLabel;
         }
 
-        public static void RegisterSlash(TextBlock slash)
-        {
-            if (Current is null)
-            {
-                return;
-            }
-
-            Current.SlashMeter = slash;
-        }
-
         public static void RegisterMedia(
             TesseraFlyoutViewModel vm,
             Border art,
@@ -79,18 +69,18 @@ namespace MosaicShell.Host.Tiles.Tessera
             Current.DislikeIcon = dislike;
         }
 
-        public static void RegisterPlainTextMedia(TesseraFlyoutViewModel vm, TextBlock titleState, TextBlock artist, TextBlock progressLine)
+        public static void RegisterTextMedia(TesseraFlyoutViewModel vm, TextBlock title, TextBlock artist, TextBlock time, TextBlock playWord)
         {
             if (Current is null)
             {
                 return;
             }
 
-            TesseraOpenApp.OnClick(vm, art: null, titleState, artist);
-            Current.PlainTextMedia = true;
-            Current.MediaTitle = titleState;
+            TesseraOpenApp.OnClick(vm, art: null, title, artist);
+            Current.MediaTitle = title;
             Current.MediaArtist = artist;
-            Current.MediaPos = progressLine;
+            Current.MediaPos = time;
+            Current.PlayPauseWord = playWord;
         }
 
         public static void RegisterStatus(TextBlock label)

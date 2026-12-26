@@ -127,11 +127,8 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Square_without_media_still_includes_phase2()
+        public void Without_the_player_there_is_no_phase2()
         {
-            TesseraFlyoutMotionPlan show = TesseraFlyoutMotionPlan.ResolveShow(
-                ani: 2, "Square", showMediaStrip: false, stacked: false);
-            _ = show.Steps.Select(s => s.Kind).Should().Contain(TesseraFlyoutMotionStepKind.Phase2);
             _ = TesseraFlyoutMotionPlan.ResolveShow(2, "Fluent", showMediaStrip: false, stacked: false)
                 .Steps.Select(s => s.Kind)
                 .Should()

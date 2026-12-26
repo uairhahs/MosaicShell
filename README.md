@@ -9,7 +9,7 @@
 ![Last Update](https://img.shields.io/github/release-date/uairhahs/MosaicShell?label=Last%20Update&style=for-the-badge)
 ![License](https://img.shields.io/github/license/uairhahs/MosaicShell?style=for-the-badge)
 
-![MosaicShell: your desktop, composed. Tessera volume and media flyouts in the Fluent, Compact and Material You styles.](.github/res/promo/hero.png)
+![MosaicShell: your desktop, composed. Tessera volume and media flyouts in the Fluent and Material You styles.](.github/res/promo/hero.png)
 
 ---
 
@@ -239,7 +239,11 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 
 ### Tessera styles
 
-![Tessera in its eleven flyout styles: Fluent, Material You, Windows 11, Compact, CoreUI, Modern Flyouts, Radial, Gnome, Meter, Plain Text and Square.](.github/res/promo/tessera-styles.png)
+![Tessera in its seven flyout styles: Fluent, Material You, Gnome, Meter, CoreUI, Radial and Plain Text, with Fluent and Meter in other arrangements.](.github/res/promo/tessera-styles.png)
+
+Fluent and Meter have settings of their own on Tessera's page. Fluent's volume slider can sit beside or above the player,
+as one card or two, with or without the progress bar, and with the cover on either side. Meter's bar can be a pill, wide,
+square or round. For the bar alone, turn off **Media controls on the volume pop-up**.
 
 On a new install the flyouts show at the right edge of the screen, halfway down; Tessera's page moves them to any of
 nine places. They use **Native Translucency**: Windows 11, or Plasma's Blur effect, blurs the desktop behind

@@ -45,7 +45,7 @@ namespace MosaicShell.Core.Tests
             _ = TesseraLayoutCoverage.IsPolished("MaterialYou").Should().BeTrue();
             _ = TesseraLayoutCoverage.IsPolished("Pixel").Should().BeTrue();
             _ = TesseraLayoutCoverage.UsesStackedMediaStrip("MaterialYou").Should().BeFalse();
-            _ = TesseraLayoutCoverage.UsesStackedMediaStrip("ModernFlyouts").Should().BeTrue();
+            _ = TesseraLayoutCoverage.UsesStackedMediaStrip("FluentTopSplit").Should().BeTrue();
             _ = TesseraLayoutCoverage.RequiresLiveVolumePercentLabel("Meter").Should().BeTrue();
             _ = TesseraLayoutCoverage.RequiresLiveVolumePercentLabel("Amber").Should().BeTrue();
             _ = TesseraLayoutCoverage.RequiresLiveVolumePercentLabel("Fluent").Should().BeFalse();

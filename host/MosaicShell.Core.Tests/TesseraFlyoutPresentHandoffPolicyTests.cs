@@ -33,8 +33,8 @@ namespace MosaicShell.Core.Tests
         {
             Dictionary<string, string> stripOn = new() { ["showMediaStrip"] = "1", ["acrylic"] = "1" };
             _ = TesseraFlyoutMaterialFactory
-                .NativeTranslucencyEligibleFromPayload(stripOn, "ModernFlyouts", kind: "locks")
-                .Should().Be(TesseraNativeTranslucencyPolicy.IsEligibleFromPayload(stripOn, "ModernFlyouts"));
+                .NativeTranslucencyEligibleFromPayload(stripOn, "FluentTopSplit", kind: "locks")
+                .Should().Be(TesseraNativeTranslucencyPolicy.IsEligibleFromPayload(stripOn, "FluentTopSplit"));
         }
     }
 }

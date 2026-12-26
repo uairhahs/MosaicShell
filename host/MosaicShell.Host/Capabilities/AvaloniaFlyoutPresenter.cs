@@ -752,7 +752,7 @@ namespace MosaicShell.Host.Capabilities
             }
             else if (window.ClusterOriginX is null)
             {
-                // Single-shell: the region uses the card's own outer radius (Square 24, CoreUI 8,
+                // Single-shell: the region uses the card's own outer radius (Radial 24, CoreUI 20,
                 // Radial 10, others 12), so no acrylic shows outside the card's corners.
                 window.BackdropCornerRadiusDip = TesseraFlyoutHwndRegionSpec.ResolveSingleShellCornerRadiusDip(request.StyleId);
             }

@@ -266,9 +266,30 @@ namespace MosaicShell.Core.Settings
         bool Upgrade();
     }
 
-    public sealed class TesseraSettings
+    public sealed class TesseraSettings : IUpgradableSettings
     {
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 in a file from before Fluent and Meter had settings in place of near copies.</summary>
+        public int Version { get; set; }
+
         public string Style { get; set; } = "Fluent";
+
+        /// <summary>For Fluent: one of <see cref="TesseraVolumePlaces"/>.</summary>
+        public string VolumePlace { get; set; } = TesseraVolumePlaces.Beside;
+
+        /// <summary>For Fluent: the volume and the player are two cards with a gap.</summary>
+        public bool SplitPanels { get; set; }
+
+        /// <summary>For Fluent: the track's progress bar and times.</summary>
+        public bool ShowProgress { get; set; } = true;
+
+        /// <summary>For Fluent: one of <see cref="TesseraArtworkPlaces"/>.</summary>
+        public string ArtworkPlace { get; set; } = TesseraArtworkPlaces.Left;
+
+        /// <summary>For Meter: one of <see cref="TesseraBarShapes"/>.</summary>
+        public string BarShape { get; set; } = TesseraBarShapes.Pill;
+
         /// <summary>Nine-point anchor: TL/TC/TR/CL/CC/CR/BL/BC/BR.</summary>
         public string Position { get; set; } = "CR";
         public int MonitorIndex { get; set; } = 1;
@@ -331,6 +352,16 @@ namespace MosaicShell.Core.Settings
         }
         /// <summary>Custom flyout accent (#RRGGBB). Empty = Windows system accent.</summary>
         public string AccentColor { get; set; } = "";
+
+        /// <summary>Gives a file that names a dropped style the one that replaced it.</summary>
+        public bool Upgrade()
+        {
+            string saved = Style;
+            bool old = Version < CurrentVersion;
+            Version = CurrentVersion;
+            TesseraLook.Replace(this);
+            return old || Style != saved;
+        }
     }
 
     public sealed class MixdeckSettings

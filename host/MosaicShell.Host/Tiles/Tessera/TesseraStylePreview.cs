@@ -53,6 +53,10 @@ namespace MosaicShell.Host.Tiles.Tessera
         [GeneratedStyledProperty]
         public partial string? AccentColor { get; set; }
 
+        /// <summary>Goes up when a setting that the arrangement does not name has changed, such as the cover's side.</summary>
+        [GeneratedStyledProperty]
+        public partial int Revision { get; set; }
+
         /// <summary>The accent shown when <see cref="AccentColor"/> is empty.</summary>
         [GeneratedStyledProperty]
         public partial ISystemAccent? SystemAccent { get; set; }
@@ -94,7 +98,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
 
             if (change.Property == StyleIdProperty || change.Property == ShowMediaStripProperty
-                || change.Property == AccentColorProperty || change.Property == SystemAccentProperty)
+                || change.Property == AccentColorProperty || change.Property == RevisionProperty || change.Property == SystemAccentProperty)
             {
                 ScheduleRebuild();
             }
