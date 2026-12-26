@@ -14,21 +14,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
 {
     internal static class WidgetChrome
     {
-        /// <summary>Content-only frame fill. No module title: the overlay shell is the only chrome.</summary>
-        public static Control Wrap(Control body, double corner = 0, double minWidth = 0)
-        {
-            return corner <= 0 && minWidth <= 0
-                ? body
-                : new Border
-                {
-                    CornerRadius = new Avalonia.CornerRadius(corner),
-                    MinWidth = minWidth > 0 ? minWidth : 0,
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Background = Brushes.Transparent,
-                    Child = body
-                };
-        }
-
         public static IBrush Brush(string hex)
         {
             return new SolidColorBrush(Color.Parse(hex));
@@ -56,10 +41,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             if (_settings.ShowRam) { stack.Children.Add(Label("MEMORY", compact)); stack.Children.Add(_ram); }
             if (_settings.ShowDisk) { stack.Children.Add(Label("DISK", compact)); stack.Children.Add(_disk); }
 
-            Content = WidgetChrome.Wrap(
-                stack,
-                corner: compact ? 6 : 0,
-                minWidth: compact ? 220 : 280);
+            Content = stack;
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += (_, _) => Tick();

@@ -1,4 +1,7 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using FluentAssertions;
 using MosaicShell.Core.Capabilities.Platform;
 using MosaicShell.Core.Modules;
@@ -32,6 +35,23 @@ namespace MosaicShell.Host.Tests
             Choose(moduleId, WidgetBackgrounds.None);
             _ = HeadlessPump.Until(() => window.Backdrop == WidgetBackdrop.None).Should().BeTrue();
 
+            window.Close();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(ModuleIds.Canvas)]
+        [InlineData(ModuleIds.Phono)]
+        public void A_narrow_widget_is_not_cut_off_on_the_left(string moduleId)
+        {
+            TileOverlayWindow window = WidgetWindows.Open(moduleId);
+
+            window.Width = 220;
+
+            _ = HeadlessPump.Until(() => window.Bounds.Width == 220).Should().BeTrue();
+            window.UpdateLayout();
+            _ = window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible)
+                .Select(text => text.TranslatePoint(default, window)!.Value.X)
+                .Should().NotBeEmpty().And.OnlyContain(left => left >= 12);
             window.Close();
         }
 
