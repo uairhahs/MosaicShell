@@ -93,10 +93,10 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void On_Linux_the_update_hint_says_how_updating_works_there()
+        public void On_Linux_checking_for_updates_offers_to_install()
         {
             _ = HubSettingsLayout.UpdateHint(isWindows: false, AppPackageInfo.Unpackaged)
-                .Should().Be("Checks GitHub for a newer release and opens the install instructions. Run the install command again to update.");
+                .Should().Be("Checks GitHub for a newer release and asks before installing it.");
         }
 
         [Fact]
@@ -111,7 +111,7 @@ namespace MosaicShell.Core.Tests
         public void Setup_and_the_portable_zip_check_GitHub_and_install()
         {
             _ = HubSettingsLayout.UpdateHint(isWindows: true, AppPackageInfo.Unpackaged)
-                .Should().Be("Checks GitHub for a newer release and installs it.");
+                .Should().Be("Checks GitHub for a newer release and asks before installing it.");
         }
 
         [Fact]

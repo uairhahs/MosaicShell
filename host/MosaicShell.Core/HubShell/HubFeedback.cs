@@ -115,9 +115,16 @@ namespace MosaicShell.Core.HubShell
             return AppPackagePolicy.UpdateRouteFor(isWindows, package) switch
             {
                 UpdateRoute.Store => "The Microsoft Store keeps this copy up to date. Check for updates opens its Store page.",
-                UpdateRoute.InstallScript => "Checks GitHub for a newer release and opens the install instructions. Run the install command again to update.",
-                _ => "Checks GitHub for a newer release and installs it.",
+                _ => "Checks GitHub for a newer release and asks before installing it.",
             };
+        }
+
+        /// <summary>What saying yes to an update does, for the question itself.</summary>
+        public static string UpdateSteps(bool isWindows)
+        {
+            return isWindows
+                ? "MosaicShell closes while Setup installs the new version. Open it again afterwards. Your settings are kept."
+                : "MosaicShell downloads the new version, then restarts by itself. Your settings are kept.";
         }
     }
 }
