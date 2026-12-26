@@ -5,24 +5,22 @@ Chrono runs as an Avalonia **widget** via `TileRuntime`.
 | Path                                                                  | Role                                            |
 | --------------------------------------------------------------------- | ----------------------------------------------- |
 | `host/MosaicShell.Host/Tiles/Surfaces/ChronoTileView.cs`              | The widget: size, settings, when to draw again  |
-| `host/MosaicShell.Host/Tiles/Surfaces/ChronoDrawing.cs`               | Draws the ten clocks                            |
+| `host/MosaicShell.Host/Tiles/Surfaces/ChronoDrawing.cs`               | Draws the eight clocks                          |
 | `host/MosaicShell.Core/Modules/Chrono/`                               | Styles, sizes, words, and how far the hands are |
 | `host/MosaicShell.Core/Settings/ModuleSettings.cs` (`ChronoSettings`) | Look, size and time settings                    |
 
 Choosing a style fills in its colours; each can then be changed.
 
-| Style    | Look                                                    |
-| -------- | ------------------------------------------------------- |
-| Square   | A bold hour above the minutes                           |
-| Arc      | The minutes fade into an arc with the date under it     |
-| 16       | The date above a heavy time                             |
-| Smart    | The time with small seconds, the date under it          |
-| Text     | The time in words                                       |
-| Light    | The weekday, the time in words, the time zone, the date |
-| Graph    | Hour, minutes and seconds over a clock's hands          |
-| Measure  | A pill that fills up over the minute, upright or lying  |
-| Tech     | A red frame and a yellow ring that fills up             |
-| CircTech | Turning rings                                           |
+| Style   | Look                                                    |
+| ------- | ------------------------------------------------------- |
+| Square  | A bold hour above the minutes                           |
+| Arc     | The minutes fade into an arc with the date under it     |
+| 16      | The date above a heavy time                             |
+| Smart   | The time with small seconds, the date under it          |
+| Text    | The time in words                                       |
+| Light   | The weekday, the time in words, the time zone, the date |
+| Graph   | Hour, minutes and seconds over a clock's hands          |
+| Measure | A pill that fills up over the minute, upright or lying  |
 
 ## Install / start
 

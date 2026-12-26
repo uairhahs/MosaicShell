@@ -23,9 +23,6 @@ namespace MosaicShell.Core.Modules.Chrono
         /// <summary>The width its seconds add.</summary>
         public double SecondsWidth { get; init; }
 
-        /// <summary>The width its date adds.</summary>
-        public double DateWidth { get; init; }
-
         public string TextColor { get; init; } = White;
 
         /// <summary>The second colour, or null for a clock of one colour.</summary>
@@ -33,9 +30,6 @@ namespace MosaicShell.Core.Modules.Chrono
 
         public bool HasSeconds { get; init; }
         public bool HasDate { get; init; }
-
-        /// <summary>False for a style that has a date but starts without it.</summary>
-        public bool StartsWithDate { get; init; } = true;
 
         /// <summary>True for a clock with a part that moves all the time.</summary>
         public bool Moves { get; init; }
@@ -53,12 +47,6 @@ namespace MosaicShell.Core.Modules.Chrono
             new() { Id = "Light", Width = 500, Height = 205, HasDate = true },
             new() { Id = "Graph", Width = 340, Height = 330, SecondsWidth = 160, AccentColor = White, HasSeconds = true, Moves = true },
             new() { Id = "Measure", Width = 100, Height = 400, AccentColor = "#101010", Moves = true, Turns = true },
-            new()
-            {
-                Id = "Tech", Width = 340, Height = 292, DateWidth = 270, TextColor = "#FFE637", AccentColor = "#C8362E",
-                HasDate = true, StartsWithDate = false, Moves = true,
-            },
-            new() { Id = "CircTech", Width = 470, Height = 470, TextColor = "#1DC8E0", AccentColor = "#8BB2E7", Moves = true },
         ];
 
         /// <summary>The style with that id, or Square for one Chrono does not have.</summary>
@@ -67,13 +55,12 @@ namespace MosaicShell.Core.Modules.Chrono
             return All.FirstOrDefault(p => p.Id.Equals(styleId, StringComparison.OrdinalIgnoreCase)) ?? All[0];
         }
 
-        /// <summary>Makes <paramref name="settings"/> look like this style. The time format, size and background stay.</summary>
+        /// <summary>Makes <paramref name="settings"/> look like this style. What the clock shows, its size and its background stay.</summary>
         public void ApplyTo(ChronoSettings settings)
         {
             settings.Style = Id;
             settings.TextColor = TextColor;
             settings.AccentColor = AccentColor ?? White;
-            settings.ShowDate = StartsWithDate;
         }
     }
 }

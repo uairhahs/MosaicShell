@@ -41,8 +41,9 @@ namespace MosaicShell.Core.Settings
 
         public bool Upgrade()
         {
-            bool old = Version < CurrentVersion;
             ChronoPreset preset = ChronoPreset.For(Style);
+            // A style Chrono no longer has leaves its colours behind too.
+            bool old = Version < CurrentVersion || !preset.Id.Equals(Style, StringComparison.OrdinalIgnoreCase);
             if (old)
             {
                 preset.ApplyTo(this);
@@ -144,16 +145,17 @@ namespace MosaicShell.Core.Settings
         /// </summary>
         public bool Upgrade()
         {
-            bool old = Version < CurrentVersion;
+            PulsePreset preset = PulsePreset.For(Style);
+            // The sizes of a style Pulse no longer has may not suit the one it gets instead.
+            bool old = Version < CurrentVersion || !preset.Id.Equals(Style, StringComparison.OrdinalIgnoreCase);
             if (old)
             {
                 bool wasRound = VisualizerType.Equals(PulseShapes.Round, StringComparison.OrdinalIgnoreCase);
-                PulsePreset.For(Style).ApplyTo(this);
+                preset.ApplyTo(this);
                 VisualizerType = wasRound ? PulseShapes.Round : VisualizerType;
                 Version = CurrentVersion;
             }
 
-            PulsePreset preset = PulsePreset.For(Style);
             VisualizerType = preset.CanBe(VisualizerType) ? VisualizerType : preset.Shape;
             Bands = Math.Clamp(Bands, MinBands, MaxBands);
             Height = Math.Clamp(Height, 0, MaxHeight);

@@ -99,7 +99,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData("Tech", false)]
         [InlineData("Boxes", false)]
         [InlineData("Regular", true)]
         [InlineData("Smooth", true)]
@@ -121,7 +120,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void A_saved_shape_the_style_cannot_have_goes_back_to_its_own()
         {
-            WriteFile("""{ "Version": 1, "Style": "Tech", "VisualizerType": "Wave" }""");
+            WriteFile("""{ "Version": 1, "Style": "Boxes", "VisualizerType": "Wave" }""");
 
             _ = Load().VisualizerType.Should().Be(PulseShapes.Bar);
         }
@@ -142,6 +141,17 @@ namespace MosaicShell.Core.Tests
             _ = settings.VisualizerType.Should().Be(expectedShape);
             _ = settings.Palette.Should().Be(palette);
             _ = settings.Bands.Should().BeGreaterThan(0);
+        }
+
+        [Fact]
+        public void A_look_that_was_dropped_becomes_Regular_with_bars_that_can_be_seen()
+        {
+            WriteFile("""{ "Version": 1, "Style": "Tech", "VisualizerType": "Bar", "Bands": 10, "Height": 0, "BarWidth": 50, "Sensitivity": 80 }""");
+
+            PulseSettings settings = Load();
+
+            _ = (settings.Style, settings.Height, settings.Bands, settings.BarWidth).Should().Be(("Regular", 400, 50, 10));
+            _ = settings.Sensitivity.Should().Be(80);
         }
 
         [Fact]

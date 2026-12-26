@@ -64,11 +64,6 @@ namespace MosaicShell.Core.Modules.Pulse
                 Id = "Boxes", Palette = PulsePalettes.Accent, Fade = true, Bands = 15, Height = 0, BarWidth = 20, Gap = 0,
                 Rounding = 2, Mirror = PulseMirrors.Both, Lift = 20, Shortest = 20, Tilt = 45, GrowsWithSound = false,
             },
-            new()
-            {
-                Id = "Tech", Fade = true, Bands = 10, Height = 0, BarWidth = 50, Mirror = PulseMirrors.Vertical,
-                Shortest = 10, FallMs = 0, Smoothing = 1, GrowsWithSound = false,
-            },
             new() { Id = "Circ", Shape = PulseShapes.Round, Fade = true, Bands = 60, Height = 100, Radius = 250, Shortest = 10, RoundCaps = true },
             new() { Id = "Chroma", Shape = PulseShapes.Round, Palette = PulsePalettes.Rainbow, Bands = 60, Height = 100, BarWidth = 5, Radius = 60 },
             new()
