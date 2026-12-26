@@ -250,7 +250,7 @@ pick **Frosted** or **Solid** under Material on Tessera's page, and please
 
 ### Slate: a full-screen clock
 
-![Slate in its five styles: Square, Ninety, String, CoreUI and Picture.](.github/res/promo/slate-styles.png)
+![Slate in its four styles: Base, String, CoreUI and Picture.](.github/res/promo/slate-styles.png)
 
 Slate covers every display when the computer has been idle for a while, five minutes unless you change it, and closes on
 any key, click or pointer movement. Its page sets the style, the lines of text, the colours, your own picture, which
@@ -258,9 +258,9 @@ display shows the clock, and shortcuts to show or pause it.
 
 ### Pulse: your music on the desktop
 
-![Pulse in its nine styles: Regular, Subtle, Layered, Gradient, Boxes, Circ, Chroma, Smooth and Screen.](.github/res/promo/pulse-styles.png)
+![Pulse in its six styles: Regular, Gradient, Circ, Smooth, Screen and Boxes.](.github/res/promo/pulse-styles.png)
 
-Pulse draws the spectrum of the sound that is playing, as bars, a circle or waves. Choosing a style fills in the colours,
+Pulse draws the spectrum of the sound that is playing, as bars, a circle, waves, a soft orb or a mosaic of boxes. Choosing a style fills in the colours,
 sizes and motion; each can then be changed. The sound is analysed on your computer and never recorded or sent.
 
 ### Moving and resizing widgets

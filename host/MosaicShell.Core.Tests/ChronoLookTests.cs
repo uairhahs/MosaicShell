@@ -61,7 +61,7 @@ namespace MosaicShell.Core.Tests
             page.Set("Style", "Measure");
 
             ChronoSettings saved = ModuleSettingsStore.Load(ModuleIds.Chrono, () => new ChronoSettings());
-            _ = (saved.Style, saved.TextColor, saved.AccentColor).Should().Be(("Measure", "#FFFFFF", "#101010"));
+            _ = (saved.Style, saved.TextColor, saved.AccentColor).Should().Be(("Measure", "#FFFFFF", "#FFFFFF"));
             _ = (saved.TwentyFourHour, saved.Scale).Should().Be((false, 150));
         }
 
@@ -70,7 +70,61 @@ namespace MosaicShell.Core.Tests
         {
             ChronoSettings settings = LoadFile("""{"Style":"Measure","TwentyFourHour":false,"ShowSeconds":false}""");
 
-            _ = (settings.AccentColor, settings.TwentyFourHour, settings.ShowSeconds).Should().Be(("#101010", false, false));
+            _ = (settings.FillColor, settings.TwentyFourHour, settings.ShowSeconds).Should().Be(("#101010", false, false));
+        }
+
+        [Fact]
+        public void Measure_with_two_colours_looks_the_same_with_three()
+        {
+            ChronoSettings settings = LoadFile("""{"Version":1,"Style":"Measure","TextColor":"#FFE637","AccentColor":"#203040"}""");
+
+            _ = (settings.TextColor, settings.AccentColor, settings.FillColor).Should().Be(("#FFE637", "#FFE637", "#203040"));
+            _ = settings.Upgrade().Should().BeFalse("it is only done once");
+        }
+
+        [Theory]
+        [InlineData("Arc", ChronoRings.Date, ChronoDigits.None)]
+        [InlineData("Graph", ChronoRings.Clock, ChronoDigits.Inside)]
+        [InlineData("Square", ChronoRings.Clock, ChronoDigits.None)]
+        public void A_clock_saved_before_the_redraw_opens_as_close_to_it_as_it_can(string style, string ring, string digits)
+        {
+            ChronoSettings settings = LoadFile($$"""{"Version":1,"Style":"{{style}}"}""");
+            _ = (settings.RingAround, settings.Digits).Should().Be((ring, digits));
+
+            (settings.RingAround, settings.Digits) = (ChronoRings.Clock, ChronoDigits.Below);
+            ModuleSettingsStore.Save(ModuleIds.Chrono, settings);
+            ChronoSettings again = ModuleSettingsStore.Load(ModuleIds.Chrono, () => new ChronoSettings());
+            _ = (again.RingAround, again.Digits).Should().Be((ChronoRings.Clock, ChronoDigits.Below));
+        }
+
+        [Fact]
+        public void The_clock_grows_for_an_arc_over_the_date_and_for_digits_below()
+        {
+            _ = ChronoLayout.Size(Look("Arc", s => s.RingAround = ChronoRings.Date)).Height.Should().BeGreaterThan(ChronoLayout.Size(Look("Arc")).Height);
+            _ = ChronoLayout.Size(Look("Graph", s => s.Digits = ChronoDigits.Below)).Height.Should().BeGreaterThan(ChronoLayout.Size(Look("Graph")).Height);
+            _ = ChronoLayout.Size(Look("Graph", s => s.Digits = ChronoDigits.Inside)).Should().Be(ChronoLayout.Size(Look("Graph")));
+        }
+
+        [Fact]
+        public void The_24_hour_choice_matters_to_Graph_only_with_digits()
+        {
+            _ = ModuleSettingsSchemas.TryGet(ModuleIds.Chrono, out ModuleSettingsSchema? schema).Should().BeTrue();
+            ModuleSettingsDocument page = schema!.Open();
+            page.Set("Style", "Graph");
+            _ = page.WhyUnused(schema.Row("TwentyFourHour")).Should().NotBeNull();
+
+            page.Set("Digits", ChronoDigits.Below);
+
+            _ = page.WhyUnused(schema.Row("TwentyFourHour")).Should().BeNull();
+        }
+
+        [Fact]
+        public void Sixteen_becomes_Smart_with_the_date_above()
+        {
+            ChronoSettings settings = LoadFile("""{"Version":1,"Style":"16","TextColor":"#FFE637","ShowDate":false,"Scale":150}""");
+
+            _ = (settings.Style, settings.DateAbove, settings.TextColor, settings.ShowDate, settings.Scale)
+                .Should().Be(("Smart", true, "#FFE637", false, 150));
         }
 
         [Fact]
@@ -112,6 +166,15 @@ namespace MosaicShell.Core.Tests
         [InlineData("Arc", "ShowDate", false)]
         [InlineData("Square", "AccentColor", true)]
         [InlineData("Arc", "AccentColor", false)]
+        [InlineData("Measure", "FillColor", false)]
+        [InlineData("Arc", "FillColor", true)]
+        [InlineData("Smart", "DateAbove", false)]
+        [InlineData("Arc", "DateAbove", true)]
+        [InlineData("Arc", "RingAround", false)]
+        [InlineData("Graph", "RingAround", true)]
+        [InlineData("Graph", "Digits", false)]
+        [InlineData("Arc", "Digits", true)]
+        [InlineData("Graph", "TwentyFourHour", true)]
         [InlineData("Arc", "Upright", true)]
         [InlineData("Measure", "Upright", false)]
         [InlineData("Text", "SmoothMotion", true)]

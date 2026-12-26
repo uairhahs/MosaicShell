@@ -12,18 +12,19 @@ namespace MosaicShell.Core.Modules.Pulse
     /// <summary>One layer of the <see cref="PulseShapes.Wave"/> shape: how high it is, how finely it follows the sound, how solid it is.</summary>
     public readonly record struct PulseWaveLayer(double HeightShare, int BandFactor, double Opacity);
 
-    /// <summary>Where Pulse draws, in units of the widget before tilting and fitting to the screen.</summary>
+    /// <summary>Where Pulse draws, in units of the widget before fitting to the screen.</summary>
     public static class PulseGeometry
     {
         /// <summary>The space between the two halves of a vertical mirror or reflection.</summary>
         private const double HalfGap = 5;
 
         private const double ReflectionShare = 0.5;
+        private const double MinMosaicHeight = 40;
 
         /// <summary>The wave's layers, back to front.</summary>
-        public static IReadOnlyList<PulseWaveLayer> WaveLayers { get; } = [new(1, 1, 0.12), new(0.4, 2, 0.42), new(1.0 / 6, 4, 1)];
+        public static IReadOnlyList<PulseWaveLayer> WaveLayers { get; } = [new(1, 1, 0.45), new(0.65, 2, 0.6), new(0.35, 4, 0.9)];
 
-        /// <summary>The untilted drawing's size.</summary>
+        /// <summary>The drawing's size.</summary>
         public static (double Width, double Height) Size(PulseSettings settings)
         {
             PulsePreset preset = PulsePreset.For(settings.Style);
@@ -35,6 +36,11 @@ namespace MosaicShell.Core.Modules.Pulse
                     return (across, across);
                 case PulseShapes.Wave:
                     return (settings.WaveWidth, settings.Height + preset.Shortest);
+                case PulseShapes.Mosaic:
+                    return (settings.WaveWidth, Math.Max(settings.Height, MinMosaicHeight));
+                case PulseShapes.Orb:
+                    double wide = 2 * (settings.Radius + settings.Height);
+                    return (wide, wide);
                 default:
                     double side = (settings.Bands * (settings.BarWidth + settings.Gap)) - settings.Gap;
                     double lower = settings.Mirror switch
@@ -47,24 +53,10 @@ namespace MosaicShell.Core.Modules.Pulse
             }
         }
 
-        /// <summary>The size of the box the drawing needs once it is tilted.</summary>
-        public static (double Width, double Height) TiltedSize(PulseSettings settings)
-        {
-            (double width, double height) = Size(settings);
-            (double sin, double cos) = Math.SinCos(Tilt(settings) * Math.PI / 180);
-            return ((width * Math.Abs(cos)) + (height * Math.Abs(sin)), (width * Math.Abs(sin)) + (height * Math.Abs(cos)));
-        }
-
         /// <summary>The <see cref="PulseSettings.Scale"/> at which the drawing just fits a box of this size.</summary>
         public static int ScaleToFit(PulseSettings settings, double width, double height)
         {
-            return WidgetScale.ToFit(TiltedSize(settings), (width, height), PulseSettings.MinScale, PulseSettings.MaxScale);
-        }
-
-        /// <summary>Degrees clockwise; only bars tilt.</summary>
-        public static double Tilt(PulseSettings settings)
-        {
-            return settings.VisualizerType is PulseShapes.Round or PulseShapes.Wave ? 0 : PulsePreset.For(settings.Style).Tilt;
+            return WidgetScale.ToFit(Size(settings), (width, height), PulseSettings.MinScale, PulseSettings.MaxScale);
         }
 
         public static IEnumerable<PulseBar> Bars(PulseSettings settings, IReadOnlyList<double> levels)
@@ -104,12 +96,29 @@ namespace MosaicShell.Core.Modules.Pulse
             double centre = Size(settings).Width / 2;
             for (int band = 0; band < levels.Count; band++)
             {
-                double degrees = preset.StartAngle + (band * preset.Sweep / levels.Count);
+                double degrees = band * 360.0 / levels.Count;
                 (double sin, double cos) = Math.SinCos(degrees * Math.PI / 180);
                 double inner = settings.Radius + (preset.Lift * levels[band]);
                 double outer = inner + preset.Shortest + (settings.Height * levels[band]);
                 yield return new PulseSpoke(
                     centre - (cos * inner), centre - (sin * inner), centre - (cos * outer), centre - (sin * outer), band);
+            }
+        }
+
+        /// <summary>The orb's layers, back to front, as wave layers: how far each swells and how solid it is.</summary>
+        public static IReadOnlyList<PulseWaveLayer> OrbLayers { get; } = [new(1, 1, 0.22), new(0.75, 1, 0.38), new(0.5, 1, 0.95)];
+
+        /// <summary>Points around the orb. The two sides are the same, with the bass at the bottom.</summary>
+        public static IEnumerable<(double X, double Y)> Orb(PulseSettings settings, PulseWaveLayer layer, IReadOnlyList<double> levels)
+        {
+            double centre = Size(settings).Width / 2;
+            int around = levels.Count * 2;
+            for (int i = 0; i < around; i++)
+            {
+                double level = levels[i < levels.Count ? i : around - 1 - i];
+                double radius = settings.Radius + (settings.Height * layer.HeightShare * level);
+                (double sin, double cos) = Math.SinCos((i + 0.5) * 2 * Math.PI / around);
+                yield return (centre + (radius * sin), centre + (radius * cos));
             }
         }
 

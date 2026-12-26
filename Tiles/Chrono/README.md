@@ -5,7 +5,7 @@ Chrono runs as an Avalonia **widget** via `TileRuntime`.
 | Path                                                                  | Role                                            |
 | --------------------------------------------------------------------- | ----------------------------------------------- |
 | `host/MosaicShell.Host/Tiles/Surfaces/ChronoTileView.cs`              | The widget: size, settings, when to draw again  |
-| `host/MosaicShell.Host/Tiles/Surfaces/ChronoDrawing.cs`               | Draws the eight clocks                          |
+| `host/MosaicShell.Host/Tiles/Surfaces/ChronoDrawing.cs`               | Draws the seven clocks                          |
 | `host/MosaicShell.Core/Modules/Chrono/`                               | Styles, sizes, words, and how far the hands are |
 | `host/MosaicShell.Core/Settings/ModuleSettings.cs` (`ChronoSettings`) | Look, size and time settings                    |
 
@@ -14,13 +14,12 @@ Choosing a style fills in its colours; each can then be changed.
 | Style   | Look                                                    |
 | ------- | ------------------------------------------------------- |
 | Square  | A bold hour above the minutes                           |
-| Arc     | The minutes fade into an arc with the date under it     |
-| 16      | The date above a heavy time                             |
-| Smart   | The time with small seconds, the date under it          |
-| Text    | The time in words                                       |
+| Smart   | The time and seconds, with the date below or above it   |
 | Light   | The weekday, the time in words, the time zone, the date |
-| Graph   | Hour, minutes and seconds over a clock's hands          |
+| Text    | The time in words                                       |
 | Measure | A pill that fills up over the minute, upright or lying  |
+| Arc     | A ring that fills over the hour, around time or date    |
+| Graph   | A clock face with hands, and digits if you want them    |
 
 ## Install / start
 

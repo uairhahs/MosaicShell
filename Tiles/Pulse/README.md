@@ -4,7 +4,7 @@ Pulse runs as an Avalonia **widget** via `TileRuntime`.
 
 | Path                                                                 | Role                                               |
 | -------------------------------------------------------------------- | -------------------------------------------------- |
-| `host/MosaicShell.Host/Tiles/Surfaces/PulseTileView.cs`              | Draws the bars, circle or waves                    |
+| `host/MosaicShell.Host/Tiles/Surfaces/PulseTileView.cs`              | Draws the bars, circle, waves, orb or mosaic       |
 | `host/MosaicShell.Core/Modules/Pulse/`                               | Styles, layout, and sound levels from the spectrum |
 | `host/MosaicShell.Core/Settings/ModuleSettings.cs` (`PulseSettings`) | Look, size and sound settings                      |
 

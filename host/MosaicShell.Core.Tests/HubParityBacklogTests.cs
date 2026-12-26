@@ -231,7 +231,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Substrate_mvp_bar_documented_and_capability_opens_via_bridge()
         {
-            _ = StyleCatalog.IdsFor("Substrate").Should().Contain("DEFAULT");
+            _ = StyleCatalog.IdsFor("Substrate").Should().Equal("Base");
             _ = typeof(IAudioService).GetProperty(nameof(IAudioService.IsMuted)).Should().NotBeNull();
             _ = typeof(SubstrateSettings).GetProperty(nameof(SubstrateSettings.ShowMute)).Should().NotBeNull();
             _ = typeof(IHostUiBridge).GetMethod(nameof(IHostUiBridge.OpenOverlayAsync)).Should().NotBeNull();
@@ -240,7 +240,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Slate_mvp_bar_documented_and_idle_opens_via_bridge()
         {
-            _ = StyleCatalog.IdsFor("Slate").Should().Contain("Square");
+            _ = StyleCatalog.IdsFor("Slate").Should().Contain("Base");
             _ = typeof(IIdleService).GetEvent(nameof(IIdleService.IdleThresholdReached)).Should().NotBeNull();
             _ = typeof(IFullscreenProbe).GetProperty(nameof(IFullscreenProbe.IsForegroundFullscreen)).Should().NotBeNull();
             _ = typeof(SlateSettings).GetProperty(nameof(SlateSettings.HideOnFullscreen)).Should().NotBeNull();
