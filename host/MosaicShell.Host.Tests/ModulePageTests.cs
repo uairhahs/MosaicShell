@@ -66,11 +66,11 @@ namespace MosaicShell.Host.Tests
             ChoiceOptionViewModel waves = ((ChoiceRowViewModel)page.Row("VisualizerType")).Options.Single(o => o.Value == "Wave");
             _ = waves.IsUsable.Should().BeTrue();
 
-            style.Selected = style.Options.Single(o => o.Value == "Tech");
+            style.Selected = style.Options.Single(o => o.Value == "Boxes");
             await page.FlushAsync();
 
             _ = waves.IsUsable.Should().BeFalse();
-            _ = waves.Label.Should().Be("Waves (not with Tech)");
+            _ = waves.Label.Should().Be("Waves (not with Boxes)");
         }
 
         [AvaloniaFact]

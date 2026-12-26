@@ -105,8 +105,8 @@ Armed hotkey opens a **Host overlay** via bridge (same pattern as Mixdeck), not 
 ### Inlay (`tile_inlay_mvp`)
 
 - Hotkey opens Host overlay via bridge
-- Pins from `InlaySettings` render and launch (`UseShellExecute`)
-- Search / Enter launches a target
+- Pins from `InlaySettings` render and launch (`AppLauncher`)
+- Typing filters, the best match first; Enter launches the highlighted one and closes the overlay
 - StyleCatalog style reflected lightly in chrome
 - Escape closes overlay
 

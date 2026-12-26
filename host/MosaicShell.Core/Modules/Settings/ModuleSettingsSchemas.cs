@@ -151,6 +151,7 @@ namespace MosaicShell.Core.Modules.Settings
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the launcher from any app.")
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
+                .Toggle("CloseOnClickAway", "Close when you click elsewhere", s => s.CloseOnClickAway, (s, v) => s.CloseOnClickAway = v, Live)
                 .Section("Pinned apps")
                 .TextList(
                     "Pins",

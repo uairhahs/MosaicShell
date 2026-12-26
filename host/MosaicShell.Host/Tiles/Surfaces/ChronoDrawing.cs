@@ -41,8 +41,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 "Light" => Light,
                 "Graph" => Graph,
                 "Measure" => Measure,
-                "Tech" => Tech,
-                "CircTech" => CircTech,
                 _ => Square,
             };
             style();
@@ -218,97 +216,15 @@ namespace MosaicShell.Host.Tiles.Surfaces
             return water;
         }
 
-        private void Tech()
-        {
-            // The frame's own coordinates, from the source's drawing.
-            using (context.PushTransform(Matrix.CreateTranslation(-80, -126)))
-            {
-                Point middle = new(250, 250);
-                context.DrawGeometry(
-                    new RadialGradientBrush
-                    {
-                        GradientStops = { new GradientStop(Color.FromArgb(0, 0xff, 0, 0x1a), 0), new GradientStop(Color.FromArgb(44, 0xff, 0, 0x1a), 1) },
-                    },
-                    null,
-                    new PolylineGeometry([new(407.4, 177.5), new(383.5, 136.1), new(116.5, 136.1), new(92.6, 177.5), new(226.1, 408.7), new(273.9, 408.7)], isFilled: true));
-
-                PolylineGeometry corner = new(
-                    [new(273.9, 408.7), new(226.1, 408.7), new(177.5, 324.5), new(179.1, 324.5), new(216.9, 389.8), new(283.1, 389.8), new(320.9, 324.5), new(322.6, 324.5)],
-                    isFilled: true);
-                for (int turn = 0; turn < 3; turn++)
-                {
-                    using (context.PushTransform(Turned(turn * 120, new Point(250, 240.75))))
-                    {
-                        context.DrawGeometry(new ImmutableSolidColorBrush(_accent), null, corner);
-                    }
-                }
-
-                PolylineGeometry trace = new([new(187, 90.8), new(192.7, 100.6), new(249.2, 100.6), new(252.2, 105.9), new(313.1, 105.9)], isFilled: false);
-                ImmutablePen dashes = new(Text.ToImmutable(), 2, new ImmutableDashStyle([8, 2, 1, 2], 0));
-                Matrix side = Turned(120, new Point(244.5, 233.5));
-                foreach (Matrix place in (Matrix[])[side, side * Matrix.CreateScale(-1, 1) * Matrix.CreateTranslation(499.4, 0)])
-                {
-                    using (context.PushTransform(place))
-                    {
-                        context.DrawGeometry(null, dashes, trace);
-                    }
-                }
-
-                ImmutableDashStyle ticks = new([0.25, 0.92], 0);
-                context.DrawGeometry(null, new ImmutablePen(new ImmutableSolidColorBrush(_text, 0.25), 6, ticks), ArcOf(middle, 89, -90, 360));
-                context.DrawGeometry(null, new ImmutablePen(Text.ToImmutable(), 6, ticks), ArcOf(middle, 89, -90, _minutePassed * 360));
-                Centered(_digits.Hour + _digits.Minute, 42, FontWeight.Bold, Text, middle.X, middle.Y);
-            }
-
-            if (settings.ShowDate)
-            {
-                Left(now.ToString("dddd", CultureInfo.CurrentCulture), 36, FontWeight.SemiBold, Text, 352, 60);
-                Left(now.ToString("d MMMM yyyy", CultureInfo.CurrentCulture), 24, FontWeight.Medium, Text, 352, 98);
-                Left($"Day {now.DayOfYear}, week {ISOWeek.GetWeekOfYear(now)}", 20, FontWeight.Normal, new ImmutableSolidColorBrush(_text, 0.7), 352, 130);
-            }
-        }
-
-        private void CircTech()
-        {
-            Point centre = new(_width / 2, _height / 2);
-            // Whole turns of what looks the same, so nothing jumps when the minute starts over.
-            double slow = _minutePassed * 180;
-            double fast = _minutePassed * -2160;
-            LinearGradientBrush sea = new()
-            {
-                StartPoint = new RelativePoint(0, 5, RelativeUnit.Absolute),
-                EndPoint = new RelativePoint(0, _height - 5, RelativeUnit.Absolute),
-                GradientStops = { new GradientStop(Color.FromRgb(0x41, 0xbb, 0xa6), 0), new GradientStop(Color.FromRgb(0x0b, 0x71, 0x9d), 1) },
-            };
-            Pen outer = new(sea, 4, lineCap: PenLineCap.Round);
-            context.DrawGeometry(null, outer, ArcOf(centre, 230, slow, 140));
-            context.DrawGeometry(null, outer, ArcOf(centre, 230, slow + 180, 140));
-
-            ImmutablePen dots = new(Brushes.White.ToImmutable(), 3, new ImmutableDashStyle([0.01, 34], 0), PenLineCap.Round);
-            context.DrawGeometry(null, dots, ArcOf(centre, 195, 0, 360));
-            ImmutablePen ticks = new(new ImmutableSolidColorBrush(Color.FromRgb(140, 140, 140)), 12, new ImmutableDashStyle([0.1, 0.5], 0));
-            context.DrawGeometry(null, ticks, ArcOf(centre, 180, 90, _minutePassed * 360));
-
-            ImmutableSolidColorBrush ring = new(_accent);
-            for (int quarter = 0; quarter < 4; quarter++)
-            {
-                double start = fast + (quarter * 90);
-                context.DrawGeometry(null, new ImmutablePen(ring, 1), ArcOf(centre, 140, start, 75));
-                context.DrawGeometry(null, new ImmutablePen(ring, 8), ArcOf(centre, 130, start, 75));
-            }
-
-            Centered(_digits.Hour + _digits.Minute, 62, FontWeight.Bold, Text, centre.X, centre.Y, 2);
-        }
-
         private TextLayout Layout(string text, double size, FontWeight weight, IBrush brush, double spacing = 0)
         {
             return new TextLayout(text, new Typeface(font, FontStyle.Normal, weight), size, brush, letterSpacing: spacing);
         }
 
         /// <summary>One line around a point, made smaller if it is wider than the clock.</summary>
-        private void Centered(string text, double size, FontWeight weight, IBrush brush, double x, double y, double spacing = 0)
+        private void Centered(string text, double size, FontWeight weight, IBrush brush, double x, double y)
         {
-            TextLayout line = Layout(text, size, weight, brush, spacing);
+            TextLayout line = Layout(text, size, weight, brush);
             double fit = Math.Min(1, Math.Max(_width, _height) / line.Width);
             using (context.PushTransform(Matrix.CreateScale(fit, fit) * Matrix.CreateTranslation(x, y)))
             {
@@ -337,13 +253,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             };
         }
 
-        private static Matrix Turned(double degrees, Point around)
-        {
-            return Matrix.CreateTranslation(-around.X, -around.Y)
-                * Matrix.CreateRotation(degrees * Math.PI / 180)
-                * Matrix.CreateTranslation(around.X, around.Y);
-        }
-
         private static Point On(Point centre, double radius, double degrees)
         {
             double angle = degrees * Math.PI / 180;
@@ -356,12 +265,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             StreamGeometry arc = new();
             using StreamGeometryContext draw = arc.Open();
             draw.BeginFigure(On(centre, radius, start), isFilled: false);
-            // In two halves: a single arc cannot come back to where it began.
-            foreach (double end in (double[])[start + (sweep / 2), start + sweep])
-            {
-                draw.ArcTo(On(centre, radius, end), new Size(radius, radius), 0, isLargeArc: false, SweepDirection.Clockwise);
-            }
-
+            draw.ArcTo(On(centre, radius, start + sweep), new Size(radius, radius), 0, isLargeArc: false, SweepDirection.Clockwise);
             draw.EndFigure(isClosed: false);
             return arc;
         }

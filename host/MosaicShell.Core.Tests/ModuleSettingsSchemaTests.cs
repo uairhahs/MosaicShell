@@ -212,7 +212,7 @@ namespace MosaicShell.Core.Tests
             _ = ModuleSettingsStore.Load("Inlay", () => new InlaySettings()).Pins.Should().Equal("code", "firefox");
 
             doc.Set("Pins", (IReadOnlyList<string>)[]);
-            _ = ModuleSettingsStore.Load("Inlay", () => new InlaySettings()).Pins.Should().Equal("notepad", "calc");
+            _ = ModuleSettingsStore.Load("Inlay", () => new InlaySettings()).Pins.Should().Equal(new InlaySettings().Pins, "it goes back to what a new install has");
         }
 
         [Fact]

@@ -152,7 +152,7 @@ The remaining nine catalog modules follow the same shape (thin `Tiles/{Id}` stub
 | Module    | Kind                | Current shape                                                            |
 | --------- | ------------------- | ------------------------------------------------------------------------ |
 | Mixdeck   | Capability          | Per-app audio session overlay (mute + volume slider), MVP                |
-| Chrono    | Widget              | Ten clocks after ModularClocks, drawn by `ChronoDrawing`, MVP            |
+| Chrono    | Widget              | Eight clocks after ModularClocks, drawn by `ChronoDrawing`, MVP          |
 | Phono     | Widget              | Now-playing overlay (SMTC and Grout) with transport controls, MVP        |
 | Pulse     | Widget              | Spectrum visualizer (bars, circle, waves) from `IAudioLevelService`, MVP |
 | Canvas    | Widget              | CPU/RAM/disk/host system metrics overlay, MVP                            |

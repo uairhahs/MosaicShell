@@ -58,30 +58,43 @@ namespace MosaicShell.Core.Tests
             page.Set("TwentyFourHour", false);
             page.Set("Scale", 150d);
 
-            page.Set("Style", "Tech");
+            page.Set("Style", "Measure");
 
             ChronoSettings saved = ModuleSettingsStore.Load(ModuleIds.Chrono, () => new ChronoSettings());
-            _ = (saved.Style, saved.TextColor, saved.AccentColor).Should().Be(("Tech", "#FFE637", "#C8362E"));
+            _ = (saved.Style, saved.TextColor, saved.AccentColor).Should().Be(("Measure", "#FFFFFF", "#101010"));
             _ = (saved.TwentyFourHour, saved.Scale).Should().Be((false, 150));
         }
 
         [Fact]
         public void A_file_from_before_the_clocks_gets_its_styles_colours_and_keeps_its_choices()
         {
-            ChronoSettings settings = LoadFile("""{"Style":"CircTech","TwentyFourHour":false,"ShowSeconds":false}""");
+            ChronoSettings settings = LoadFile("""{"Style":"Measure","TwentyFourHour":false,"ShowSeconds":false}""");
 
-            _ = (settings.TextColor, settings.TwentyFourHour, settings.ShowSeconds).Should().Be(("#1DC8E0", false, false));
+            _ = (settings.AccentColor, settings.TwentyFourHour, settings.ShowSeconds).Should().Be(("#101010", false, false));
         }
 
         [Fact]
         public void A_changed_colour_is_kept_when_the_file_is_read_again()
         {
-            ChronoSettings settings = Look("Tech", s => s.TextColor = "#102030");
+            ChronoSettings settings = Look("Measure", s => s.TextColor = "#102030");
             _ = settings.Upgrade();
             settings.TextColor = "#102030";
             ModuleSettingsStore.Save(ModuleIds.Chrono, settings);
 
             _ = ModuleSettingsStore.Load(ModuleIds.Chrono, () => new ChronoSettings()).TextColor.Should().Be("#102030");
+        }
+
+        [Theory]
+        [InlineData("Tech")]
+        [InlineData("CircTech")]
+        public void A_clock_that_was_dropped_becomes_a_white_Square_and_keeps_its_choices(string dropped)
+        {
+            ChronoSettings settings = LoadFile($$"""
+                {"Version":1,"Style":"{{dropped}}","TextColor":"#FFE637","AccentColor":"#C8362E","Scale":150,"TwentyFourHour":false}
+                """);
+
+            _ = (settings.Style, settings.TextColor, settings.AccentColor).Should().Be(("Square", "#FFFFFF", "#FFFFFF"));
+            _ = (settings.Scale, settings.TwentyFourHour).Should().Be((150, false));
         }
 
         [Fact]
@@ -102,7 +115,7 @@ namespace MosaicShell.Core.Tests
         [InlineData("Arc", "Upright", true)]
         [InlineData("Measure", "Upright", false)]
         [InlineData("Text", "SmoothMotion", true)]
-        [InlineData("CircTech", "SmoothMotion", false)]
+        [InlineData("Measure", "SmoothMotion", false)]
         public void A_setting_the_style_does_not_use_is_greyed_out_with_the_reason(string style, string key, bool unused)
         {
             _ = ModuleSettingsSchemas.TryGet(ModuleIds.Chrono, out ModuleSettingsSchema? schema).Should().BeTrue();
@@ -145,9 +158,9 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Only_a_moving_style_is_drawn_many_times_a_second()
         {
-            _ = ChronoLayout.WaitMs(Look("CircTech"), Moment, reducedMotion: false).Should().BeLessThan(50);
-            _ = ChronoLayout.WaitMs(Look("CircTech"), Moment, reducedMotion: true).Should().BeInRange(500, 520);
-            _ = ChronoLayout.WaitMs(Look("CircTech", s => s.SmoothMotion = false), Moment, reducedMotion: false).Should().BeInRange(500, 520);
+            _ = ChronoLayout.WaitMs(Look("Measure"), Moment, reducedMotion: false).Should().BeLessThan(50);
+            _ = ChronoLayout.WaitMs(Look("Measure"), Moment, reducedMotion: true).Should().BeInRange(500, 520);
+            _ = ChronoLayout.WaitMs(Look("Measure", s => s.SmoothMotion = false), Moment, reducedMotion: false).Should().BeInRange(500, 520);
             _ = ChronoLayout.WaitMs(Look("Square"), Moment, reducedMotion: false).Should().BeInRange(500, 520);
         }
 
@@ -160,7 +173,7 @@ namespace MosaicShell.Core.Tests
             _ = ChronoLayout.LooksTheSame(square, Moment, Moment.AddSeconds(1)).Should().BeTrue();
             _ = ChronoLayout.LooksTheSame(square, Moment, Moment.AddMinutes(1)).Should().BeFalse();
             _ = ChronoLayout.LooksTheSame(smart, Moment, Moment.AddSeconds(1)).Should().BeFalse();
-            _ = ChronoLayout.LooksTheSame(Look("CircTech"), Moment, Moment.AddMilliseconds(33)).Should().BeFalse();
+            _ = ChronoLayout.LooksTheSame(Look("Measure"), Moment, Moment.AddMilliseconds(33)).Should().BeFalse();
         }
 
         [Fact]
@@ -172,13 +185,11 @@ namespace MosaicShell.Core.Tests
             _ = ChronoLayout.LooksTheSame(settings, Moment, Moment.AddSeconds(1)).Should().BeTrue();
         }
 
-        [Theory]
-        [InlineData("Smart", false, true)]
-        [InlineData("Tech", true, false)]
-        public void Showing_more_makes_the_clock_wider(string style, bool date, bool seconds)
+        [Fact]
+        public void Showing_the_seconds_makes_the_clock_wider()
         {
-            ChronoSettings less = Look(style, s => (s.ShowDate, s.ShowSeconds) = (false, false));
-            ChronoSettings more = Look(style, s => (s.ShowDate, s.ShowSeconds) = (date, seconds));
+            ChronoSettings less = Look("Smart", s => s.ShowSeconds = false);
+            ChronoSettings more = Look("Smart", s => s.ShowSeconds = true);
 
             _ = ChronoLayout.Size(more).Width.Should().BeGreaterThan(ChronoLayout.Size(less).Width);
         }

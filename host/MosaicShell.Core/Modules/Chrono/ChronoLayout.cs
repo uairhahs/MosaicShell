@@ -22,7 +22,6 @@ namespace MosaicShell.Core.Modules.Chrono
             return preset.Turns && !settings.Upright
                 ? (preset.Height, preset.Width)
                 : (preset.Width
-                    + (settings.ShowDate ? preset.DateWidth : 0)
                     + (preset.HasSeconds && settings.ShowSeconds ? preset.SecondsWidth : 0), preset.Height);
         }
 
