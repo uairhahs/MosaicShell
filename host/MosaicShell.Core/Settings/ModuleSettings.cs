@@ -1,3 +1,4 @@
+using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Core.Settings
@@ -24,10 +25,102 @@ namespace MosaicShell.Core.Settings
         public bool ShowArtist { get; set; } = true;
     }
 
-    public sealed class PulseSettings
+    /// <summary>
+    /// Pulse's look and sound response. Choosing a style fills most of these in (<see cref="PulsePreset"/>); each can be
+    /// changed after that.
+    /// </summary>
+    public sealed class PulseSettings : IUpgradableSettings
     {
+        private const int CurrentVersion = 1;
+
+        public const int MinBands = 8;
+        public const int MaxBands = 240;
+        public const int MaxHeight = 600;
+        public const int MinBarWidth = 2;
+        public const int MaxBarWidth = 60;
+        public const int MaxGap = 30;
+        public const int MaxRounding = 30;
+        public const int MinRadius = 20;
+        public const int MaxRadius = 300;
+        public const int MinWaveWidth = 300;
+        public const int MaxWaveWidth = 1920;
+        public const int MaxFallMs = 1000;
+        public const int MaxSmoothing = 10;
+        public const string DefaultFirstColor = "#3FA9F5";
+        public const string DefaultLastColor = "#B04CFF";
+
+        /// <summary>0 for a file from before styles filled in the other settings.</summary>
+        public int Version { get; set; }
+
         public string Style { get; set; } = "Regular";
-        public string VisualizerType { get; set; } = "Bar";
+
+        /// <summary>One of <see cref="PulseShapes"/>.</summary>
+        public string VisualizerType { get; set; } = PulseShapes.Bar;
+
+        /// <summary>One of <see cref="PulsePalettes"/>.</summary>
+        public string Palette { get; set; } = PulsePalettes.White;
+
+        /// <summary>The colours of the first and last bar with <see cref="PulsePalettes.Custom"/>, as <c>#RRGGBB</c>.</summary>
+        public string FirstColor { get; set; } = DefaultFirstColor;
+
+        public string LastColor { get; set; } = DefaultLastColor;
+
+        public bool FadeWithLoudness { get; set; }
+        public int Bands { get; set; }
+        public int Height { get; set; }
+        public int BarWidth { get; set; }
+        public int Gap { get; set; }
+        public int Rounding { get; set; }
+
+        /// <summary>One of <see cref="PulseMirrors"/>.</summary>
+        public string Mirror { get; set; } = PulseMirrors.None;
+
+        public int Radius { get; set; }
+        public int WaveWidth { get; set; } = 1200;
+
+        /// <summary>From 0 to 100; 50 leaves the sound as it is.</summary>
+        public int Sensitivity { get; set; } = 50;
+
+        public int FallMs { get; set; }
+        public int Smoothing { get; set; }
+        public bool OnlyWhilePlaying { get; set; }
+
+        /// <summary>
+        /// Gives a file from before version 1 the whole look of its style, and keeps numbers edited by hand within
+        /// what the settings page offers.
+        /// </summary>
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old)
+            {
+                bool wasRound = VisualizerType.Equals(PulseShapes.Round, StringComparison.OrdinalIgnoreCase);
+                PulsePreset.For(Style).ApplyTo(this);
+                VisualizerType = wasRound ? PulseShapes.Round : VisualizerType;
+                Version = CurrentVersion;
+            }
+
+            PulsePreset preset = PulsePreset.For(Style);
+            VisualizerType = preset.CanBe(VisualizerType) ? VisualizerType : preset.Shape;
+            Bands = Math.Clamp(Bands, MinBands, MaxBands);
+            Height = Math.Clamp(Height, 0, MaxHeight);
+            BarWidth = Math.Clamp(BarWidth, MinBarWidth, MaxBarWidth);
+            Gap = Math.Clamp(Gap, 0, MaxGap);
+            Rounding = Math.Clamp(Rounding, 0, MaxRounding);
+            Radius = Math.Clamp(Radius, MinRadius, MaxRadius);
+            WaveWidth = Math.Clamp(WaveWidth, MinWaveWidth, MaxWaveWidth);
+            Sensitivity = Math.Clamp(Sensitivity, 0, 100);
+            FallMs = Math.Clamp(FallMs, 0, MaxFallMs);
+            Smoothing = Math.Clamp(Smoothing, 0, MaxSmoothing);
+            return old;
+        }
+    }
+
+    /// <summary>Settings that bring themselves up to date when they are loaded.</summary>
+    public interface IUpgradableSettings
+    {
+        /// <summary>True when the file should be saved again.</summary>
+        bool Upgrade();
     }
 
     public sealed class TesseraSettings

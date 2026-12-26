@@ -164,11 +164,11 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Pulse_visualiser_is_a_choice_of_bars_or_round()
+        public void Pulse_visualiser_is_a_choice_of_bars_circle_or_waves()
         {
             ModuleSettingsDocument doc = Schema("Pulse").Open();
 
-            _ = doc.Schema.Row("VisualizerType").Options.Select(o => o.Value).Should().Equal("Bar", "Round");
+            _ = doc.Schema.Row("VisualizerType").Options.Select(o => o.Value).Should().Equal("Bar", "Round", "Wave");
             doc.Set("VisualizerType", "Round");
             _ = ModuleSettingsStore.Load("Pulse", () => new PulseSettings()).VisualizerType.Should().Be("Round");
         }

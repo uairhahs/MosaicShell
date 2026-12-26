@@ -73,10 +73,15 @@
                   ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
                   IsEnabled="{Binding IsAvailable}" AutomationProperties.Name="{Binding Label}">
           <ComboBox.ItemTemplate>
-            <DataTemplate DataType="core:SettingOption">
+            <DataTemplate DataType="mp:ChoiceOptionViewModel">
               <TextBlock Text="{Binding Label}" />
             </DataTemplate>
           </ComboBox.ItemTemplate>
+          <ComboBox.Styles>
+            <Style Selector="ComboBoxItem" x:DataType="mp:ChoiceOptionViewModel">
+              <Setter Property="IsEnabled" Value="{Binding IsUsable}" />
+            </Style>
+          </ComboBox.Styles>
         </ComboBox>
       </Grid>
     </DataTemplate>
@@ -98,6 +103,40 @@
           <TextBlock Text="{Binding ValueText}" MinWidth="56" VerticalAlignment="Center"
                      Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="mp:ColorRowViewModel">
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsVisible}" Margin="0,4">
+        <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,16,0">
+          <TextBlock Classes="rowLabel" Text="{Binding Label}" />
+          <TextBlock Classes="rowHint" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+          <TextBlock Classes="rowNote" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+          <TextBlock Classes="rowNote" Text="{Binding UnavailableReason}" IsVisible="{Binding !IsAvailable}" />
+        </StackPanel>
+        <Button Grid.Column="1" MinWidth="120" VerticalAlignment="Center" IsEnabled="{Binding IsAvailable}"
+                AutomationProperties.Name="{Binding Label}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Border Width="20" Height="20" CornerRadius="4" Background="{Binding Swatch}"
+                    BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <TextBlock Text="{Binding Hex}" VerticalAlignment="Center" />
+          </StackPanel>
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <Grid ColumnDefinitions="Auto,220" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                <Border Grid.ColumnSpan="2" Height="40" CornerRadius="6" Background="{Binding Swatch}" Margin="0,0,0,4" />
+                <TextBlock Grid.Row="1" Text="Hue" VerticalAlignment="Center" />
+                <Slider Grid.Row="1" Grid.Column="1" Maximum="360" Value="{Binding Hue}" AutomationProperties.Name="Hue" />
+                <TextBlock Grid.Row="2" Text="Saturation" VerticalAlignment="Center" />
+                <Slider Grid.Row="2" Grid.Column="1" Maximum="100" Value="{Binding Saturation}" AutomationProperties.Name="Saturation" />
+                <TextBlock Grid.Row="3" Text="Brightness" VerticalAlignment="Center" />
+                <Slider Grid.Row="3" Grid.Column="1" Maximum="100" Value="{Binding Brightness}" AutomationProperties.Name="Brightness" />
+                <TextBlock Grid.Row="4" Text="Hex" VerticalAlignment="Center" />
+                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Hex}" MaxLength="7" AutomationProperties.Name="Hex colour" />
+              </Grid>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
       </Grid>
     </DataTemplate>
 
@@ -210,7 +249,8 @@
                                    IsVisible="{Binding TesseraConfigPreviewReady}"
                                    StyleId="{Binding ModuleStyle}"
                                    ShowMediaStrip="{Binding TesseraMediaStrip}"
-                                   AccentColor="{Binding TesseraAccentHex}" />
+                                   AccentColor="{Binding TesseraAccentHex}"
+                                   SystemAccent="{Binding SystemAccent}" />
     </DataTemplate>
 
     <DataTemplate DataType="mp:TesseraAccentSlotViewModel">

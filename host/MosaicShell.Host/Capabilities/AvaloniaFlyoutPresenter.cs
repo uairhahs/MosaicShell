@@ -970,6 +970,7 @@ namespace MosaicShell.Host.Capabilities
                     request.StyleId ?? "Fluent",
                     vm,
                     accentColor: TesseraFlyoutRequestBuilder.AccentFromPayload(request.Payload),
+                    _services.Accent,
                     embeddedPreview: false,
                     sessionAlreadyShowing: sessionAlreadyShowing);
                 double scale = TesseraFlyoutRequestBuilder.FlyoutScaleFromPayload(request.Payload);

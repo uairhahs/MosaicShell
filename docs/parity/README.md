@@ -64,8 +64,8 @@ Screenshot proof checklist and process: [`screenshots/README.md`](screenshots/RE
 
 ### Pulse (`tile_pulse_mvp`)
 
-- Bars (or round) driven by `IAudioLevelService` bands and peak, not RNG
-- `PulseSettings.VisualizerType` / style affects layout (Bar vs Round minimum)
+- Bars, circle or waves driven by the frequency spectrum of `IAudioLevelService`, not RNG
+- A style is a preset (`PulsePreset`) that fills in `PulseSettings`; each setting can be changed after that
 - Turning it on in the Hub opens the overlay via TileRuntime
 
 ### Canvas (`tile_canvas_mvp`)

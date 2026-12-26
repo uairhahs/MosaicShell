@@ -154,8 +154,17 @@ namespace MosaicShell.Core.Services
 
     public sealed class FakeAudioLevelService : IAudioLevelService
     {
-        public double Peak => 0.2;
-        public IReadOnlyList<double> Bands => [.. Enumerable.Repeat(0.2, 16)];
+        public int SampleRate => 48000;
+
+        /// <summary>A steady 1 kHz tone at half volume.</summary>
+        public void CopyLatest(Span<float> mono)
+        {
+            for (int i = 0; i < mono.Length; i++)
+            {
+                mono[i] = 0.5f * MathF.Sin(2 * MathF.PI * 1000 * i / SampleRate);
+            }
+        }
+
         public void Start() { }
         public void Stop() { }
         public void Dispose() { }
@@ -257,16 +266,24 @@ namespace MosaicShell.Core.Services
         public bool Enabled { get; set; } = true;
     }
 
+    /// <summary>Test double for the desktop's accent colour.</summary>
+    public sealed class FakeSystemAccent : ISystemAccent
+    {
+        public (byte A, byte R, byte G, byte B) Current { get; set; } = DefaultSystemAccent.Blue;
+    }
+
     public static class HostServicesFakes
     {
         /// <param name="features">What the pretend desktop can do; every feature when omitted.</param>
         /// <param name="transparencyEffects">The desktop's transparency switch; on when omitted.</param>
-        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true)
+        /// <param name="accent">The desktop's accent colour; the default blue when omitted.</param>
+        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null)
         {
             return new()
             {
                 Features = features ?? HostPlatform.DesktopFeatures.All,
                 TransparencyEffects = new FakeTransparencyEffects { Enabled = transparencyEffects },
+                Accent = accent ?? new FakeSystemAccent(),
                 Audio = new FakeAudioService(),
                 AppAudio = new FakeAppAudioService(),
                 Brightness = new FakeBrightnessService(),

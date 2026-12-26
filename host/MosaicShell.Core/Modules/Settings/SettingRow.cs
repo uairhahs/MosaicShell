@@ -26,6 +26,9 @@ namespace MosaicShell.Core.Modules.Settings
         /// <summary>An ordered list of named targets; the value is an <see cref="IReadOnlyList{T}"/> of <see cref="SettingPair"/>.</summary>
         ActionList,
 
+        /// <summary>A colour; the value is a <see cref="string"/> such as <c>#3FA9F5</c>.</summary>
+        Color,
+
         /// <summary>
         /// A slot the Hub fills with its own control (<see cref="SettingRow.CustomId"/>), such as Tessera's style
         /// cards. It has no value of its own: the control changes the settings through
@@ -83,7 +86,7 @@ namespace MosaicShell.Core.Modules.Settings
 
         public SettingApplyEffect Apply { get; init; } = SettingApplyEffect.Live;
 
-        /// <summary>The key of a <see cref="SettingKind.Toggle"/> row: this row is shown only while that one is on.</summary>
+        /// <summary>The key of a toggle: this row is shown only while that toggle is on.</summary>
         public string? VisibleWhen { get; internal set; }
 
         /// <summary>What the desktop must offer for this row to work, or null when it works everywhere.</summary>
@@ -103,6 +106,12 @@ namespace MosaicShell.Core.Modules.Settings
 
         /// <summary>Which Hub control fills a <see cref="SettingKind.Custom"/> row; null for other kinds.</summary>
         public string? CustomId { get; init; }
+
+        /// <summary>Why the settings as they are make no use of this row, or null; see <see cref="ModuleSettingsDocument.WhyUnused"/>.</summary>
+        internal Func<object, string?>? WhyUnused { get; set; }
+
+        /// <summary>Why an option does not go with the other settings, or null; see <see cref="ModuleSettingsDocument.WhyNot"/>.</summary>
+        internal Func<object, string, string?>? WhyNot { get; set; }
 
         internal Func<object, object> Read { get; }
 

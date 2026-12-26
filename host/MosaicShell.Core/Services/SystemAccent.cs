@@ -1,76 +1,56 @@
+using System.Runtime.InteropServices;
+
 namespace MosaicShell.Core.Services
 {
-    /// <summary>
-    /// The system accent Tessera's "System" choice uses. Windows answers with its DWM colorization; Linux with the
-    /// desktop's portal accent, kept current by one portal watcher (Linux builds only) the Host starts with
-    /// <see cref="StartDesktopWatch"/>. Without either, the Windows blue.
-    /// </summary>
-    public static class SystemAccent
+    /// <summary>The desktop's accent colour, for Tessera's "System" choice and Pulse's "System accent" colours.</summary>
+    public interface ISystemAccent
     {
-        public static readonly (byte A, byte R, byte G, byte B) Fallback = (255, 2, 115, 205);
+        /// <summary>Read each time it is asked, so an accent changed on the desktop shows without a restart.</summary>
+        (byte A, byte R, byte G, byte B) Current { get; }
+    }
 
-#if !WINDOWS
-        private static readonly Lock Gate = new();
-        private static Linux.PortalAccentWatcher? s_desktop;
-#endif
+    /// <summary>A desktop that names no accent: the Windows blue.</summary>
+    public sealed class DefaultSystemAccent : ISystemAccent
+    {
+        public static readonly (byte A, byte R, byte G, byte B) Blue = (255, 2, 115, 205);
 
-        /// <summary>The desktop's accent, or null before the watch has one or where none was started.</summary>
-#if WINDOWS
-        public static (byte R, byte G, byte B)? DesktopAccent => null;
-#else
-        public static (byte R, byte G, byte B)? DesktopAccent
+        public (byte A, byte R, byte G, byte B) Current => Blue;
+    }
+
+    /// <summary>Windows' DWM colorization.</summary>
+    public sealed class WindowsSystemAccent : ISystemAccent
+    {
+        public (byte A, byte R, byte G, byte B) Current
         {
             get
             {
-                lock (Gate)
+                if (OperatingSystem.IsWindows())
                 {
-                    return s_desktop?.Current;
+                    try
+                    {
+                        if (DwmGetColorizationColor(out uint color, out _) == 0)
+                        {
+                            return FromColorization(color);
+                        }
+                    }
+                    catch { /* keep the default */ }
                 }
+
+                return DefaultSystemAccent.Blue;
             }
         }
-#endif
 
-        /// <summary>Starts following the desktop's accent on Linux; does nothing elsewhere or when already started.</summary>
-        public static void StartDesktopWatch()
+        /// <summary>The ARGB colorization, an empty alpha made opaque; the default when it is near black or near white.</summary>
+        public static (byte A, byte R, byte G, byte B) FromColorization(uint color)
         {
-#if !WINDOWS
-            if (!OperatingSystem.IsLinux())
-            {
-                return;
-            }
-
-            lock (Gate)
-            {
-                if (s_desktop is not null)
-                {
-                    return;
-                }
-
-                s_desktop = new Linux.PortalAccentWatcher();
-                s_desktop.Start();
-            }
-#endif
+            byte a = (byte)((color >> 24) & 0xFF);
+            byte r = (byte)((color >> 16) & 0xFF);
+            byte g = (byte)((color >> 8) & 0xFF);
+            byte b = (byte)(color & 0xFF);
+            return r + g + b is > 30 and < 750 ? (a == 0 ? (byte)255 : a, r, g, b) : DefaultSystemAccent.Blue;
         }
 
-        /// <summary>
-        /// The accent from the platform's answers: a DWM colorization (ARGB) when it is neither near black nor near white
-        /// (an empty alpha made opaque), else the desktop's accent, else <see cref="Fallback"/>.
-        /// </summary>
-        public static (byte A, byte R, byte G, byte B) Resolve(uint? dwmColorization, (byte R, byte G, byte B)? desktop)
-        {
-            if (dwmColorization is uint color)
-            {
-                byte a = (byte)((color >> 24) & 0xFF);
-                byte r = (byte)((color >> 16) & 0xFF);
-                byte g = (byte)((color >> 8) & 0xFF);
-                byte b = (byte)(color & 0xFF);
-                if (r + g + b is > 30 and < 750)
-                {
-                    return (a == 0 ? (byte)255 : a, r, g, b);
-                }
-            }
-
-            return desktop is (byte dr, byte dg, byte db) ? ((byte)255, dr, dg, db) : Fallback;
-        }
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmGetColorizationColor(out uint pcrColorization, out bool pfOpaqueBlend);
     }
 }

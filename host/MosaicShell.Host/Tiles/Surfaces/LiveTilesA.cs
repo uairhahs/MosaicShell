@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -252,107 +251,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             };
             b.Click += (_, _) => act();
             return b;
-        }
-    }
-
-    public sealed class PulseTileView : UserControl
-    {
-        private readonly IAudioLevelService _levels;
-        private readonly PulseSettings _settings;
-        private readonly List<Control> _viz = [];
-        private readonly Panel _host;
-        private readonly DispatcherTimer _timer;
-        private readonly bool _round;
-
-        public PulseTileView(IAudioLevelService levels)
-        {
-            _levels = levels;
-            _settings = ModuleSettingsStore.Load("Pulse", () => new PulseSettings());
-            _round = _settings.VisualizerType.Equals("Round", StringComparison.OrdinalIgnoreCase)
-                     || _settings.Style.Equals("Circ", StringComparison.OrdinalIgnoreCase);
-
-            _levels.Start();
-            _host = _round
-                ? new Canvas { Width = 200, Height = 200 }
-                : new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 4,
-                    Height = 120,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Bottom
-                };
-
-            for (int i = 0; i < 16; i++)
-            {
-                if (_round)
-                {
-                    Ellipse dot = new()
-                    {
-                        Width = 10,
-                        Height = 10,
-                        Fill = ThemeTokens.Brush(ThemeTokens.AccentFill)
-                    };
-                    _viz.Add(dot);
-                    ((Canvas)_host).Children.Add(dot);
-                }
-                else
-                {
-                    Rectangle bar = new()
-                    {
-                        Width = 10,
-                        Height = 8,
-                        Fill = ThemeTokens.Brush(ThemeTokens.AccentFill),
-                        RadiusX = 2,
-                        RadiusY = 2,
-                        VerticalAlignment = VerticalAlignment.Bottom
-                    };
-                    _viz.Add(bar);
-                    ((StackPanel)_host).Children.Add(bar);
-                }
-            }
-
-            Content = WidgetChrome.Wrap(_host, minWidth: 280);
-
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-            _timer.Tick += (_, _) => Tick();
-            _timer.Start();
-            DetachedFromVisualTree += (_, _) =>
-            {
-                _timer.Stop();
-                _levels.Stop();
-            };
-        }
-
-        private void Tick()
-        {
-            IReadOnlyList<double> bands = _levels.Bands;
-            if (_round)
-            {
-                Canvas canvas = (Canvas)_host;
-                double cx = canvas.Width / 2;
-                double cy = canvas.Height / 2;
-                for (int i = 0; i < _viz.Count; i++)
-                {
-                    double level = i < bands.Count ? bands[i] : _levels.Peak;
-                    double radius = 40 + (level * 50);
-                    double angle = (i * (Math.PI * 2 / _viz.Count)) - (Math.PI / 2);
-                    Ellipse ell = (Ellipse)_viz[i];
-                    double size = 8 + (level * 14);
-                    ell.Width = size;
-                    ell.Height = size;
-                    Canvas.SetLeft(ell, cx + (Math.Cos(angle) * radius) - (size / 2));
-                    Canvas.SetTop(ell, cy + (Math.Sin(angle) * radius) - (size / 2));
-                }
-            }
-            else
-            {
-                for (int i = 0; i < _viz.Count; i++)
-                {
-                    double level = i < bands.Count ? bands[i] : _levels.Peak;
-                    ((Rectangle)_viz[i]).Height = 8 + (level * 110);
-                }
-            }
         }
     }
 }

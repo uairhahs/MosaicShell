@@ -47,10 +47,11 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Fake_audio_levels_expose_bands()
+        public void Fake_audio_levels_play_a_tone()
         {
-            FakeAudioLevelService levels = new();
-            _ = levels.Bands.Should().HaveCount(16);
+            float[] latest = new float[480];
+            new FakeAudioLevelService().CopyLatest(latest);
+            _ = latest.Max().Should().BeApproximately(0.5f, 0.01f);
         }
 
 #if WINDOWS

@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using MosaicShell.Core.Modules.Tessera;
+using MosaicShell.Core.Services;
 
 namespace MosaicShell.Host.Tiles.Tessera
 {
@@ -52,6 +53,10 @@ namespace MosaicShell.Host.Tiles.Tessera
         [GeneratedStyledProperty]
         public partial string? AccentColor { get; set; }
 
+        /// <summary>The accent shown when <see cref="AccentColor"/> is empty.</summary>
+        [GeneratedStyledProperty]
+        public partial ISystemAccent? SystemAccent { get; set; }
+
         public static IDisposable EnterSuspendRebuild()
         {
             _ = Interlocked.Increment(ref _suspendDepth);
@@ -89,7 +94,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
 
             if (change.Property == StyleIdProperty || change.Property == ShowMediaStripProperty
-                || change.Property == AccentColorProperty)
+                || change.Property == AccentColorProperty || change.Property == SystemAccentProperty)
             {
                 ScheduleRebuild();
             }
@@ -142,7 +147,7 @@ namespace MosaicShell.Host.Tiles.Tessera
             try
             {
                 string style = string.IsNullOrWhiteSpace(StyleId) ? "Fluent" : StyleId;
-                _host.Content = TesseraPreviewExporter.BuildFlyout(style, ShowMediaStrip, AccentColor);
+                _host.Content = TesseraPreviewExporter.BuildFlyout(style, ShowMediaStrip, AccentColor, SystemAccent ?? new DefaultSystemAccent());
             }
             catch
             {

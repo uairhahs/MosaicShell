@@ -77,8 +77,12 @@ namespace MosaicShell.Host.Tiles
 
                 if (restore is not null)
                 {
-                    window.Width = Math.Max(window.MinWidth, restore.Width);
-                    window.Height = Math.Max(window.MinHeight, restore.Height);
+                    if (!window.FitsItsContent)
+                    {
+                        window.Width = Math.Max(window.MinWidth, restore.Width);
+                        window.Height = Math.Max(window.MinHeight, restore.Height);
+                    }
+
                     window.Position = new PixelPoint(restore.X, restore.Y);
                 }
                 else
@@ -154,8 +158,8 @@ namespace MosaicShell.Host.Tiles
                 w.ModuleId,
                 w.Position.X,
                 w.Position.Y,
-                w.Width,
-                w.Height))];
+                w.ClientSize.Width,
+                w.ClientSize.Height))];
             SessionStore.Save(states);
         }
     }
@@ -168,6 +172,10 @@ namespace MosaicShell.Host.Tiles
     {
         public string ModuleId { get; }
         public bool IsDesktopWidget { get; }
+
+        /// <summary>True when the window takes the size its content asks for (<see cref="IFramelessTile"/>).</summary>
+        public bool FitsItsContent { get; }
+
         private readonly IHostUiBridge _hostUi;
         private TileZLayer _layer;
 
@@ -179,7 +187,16 @@ namespace MosaicShell.Host.Tiles
             _layer = TileZLayerPolicy.InitialLayer(info.Kind, info.Id);
 
             Title = $"MosaicShell: {info.DisplayName}";
-            ApplyDefaultSize(info);
+            FitsItsContent = surface is IFramelessTile;
+            if (FitsItsContent)
+            {
+                SizeToContent = SizeToContent.WidthAndHeight;
+            }
+            else
+            {
+                ApplyDefaultSize(info);
+            }
+
             MinWidth = 160;
             MinHeight = 100;
             CanResize = true;
@@ -215,6 +232,16 @@ namespace MosaicShell.Host.Tiles
                     Child = surface
                 }
             };
+            if (FitsItsContent)
+            {
+                // The outline shows only under the pointer, so a quiet widget can still be found and moved.
+                IBrush? outline = shell.BorderBrush;
+                shell.Background = Brushes.Transparent;
+                shell.BorderBrush = Brushes.Transparent;
+                shell.PointerEntered += (_, _) => shell.BorderBrush = outline;
+                shell.PointerExited += (_, _) => shell.BorderBrush = Brushes.Transparent;
+            }
+
             shell.PointerPressed += OnSurfacePointerPressed;
             shell.ContextMenu = BuildContextMenu();
             Content = shell;
@@ -342,6 +369,12 @@ namespace MosaicShell.Host.Tiles
         protected override void OnOpened(EventArgs e)
         {
             base.OnOpened(e);
+            if (FitsItsContent && (Screens.ScreenFromWindow(this) ?? Screens.Primary) is { } screen)
+            {
+                MaxWidth = screen.WorkingArea.Width / screen.Scaling;
+                MaxHeight = screen.WorkingArea.Height / screen.Scaling;
+            }
+
             if (!TileZLayerPolicy.IsBelow(_layer))
             {
                 return;

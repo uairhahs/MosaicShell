@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Avalonia.Media;
 using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Services;
@@ -30,13 +29,11 @@ namespace MosaicShell.Host.Tiles.Tessera
         public static Color Accent { get; private set; } = Color.FromRgb(2, 115, 205);
         public static Color OnAccent { get; private set; } = Color.FromRgb(255, 255, 255);
 
-        static TesseraPalette()
-        {
-            RefreshAccentFromSystem();
-        }
-
-        /// <summary>Apply the configured accent, or the system accent (<see cref="SystemAccent"/>) when none is set.</summary>
-        public static void ApplyAccentFromSettings(string? accentColor)
+        /// <summary>
+        /// Apply the configured accent, or the system accent when none is set. Each flyout build calls this, so an accent
+        /// changed on the desktop shows on the next flyout.
+        /// </summary>
+        public static void ApplyAccentFromSettings(string? accentColor, ISystemAccent system)
         {
             if (TesseraAccentColor.TryParse(accentColor, out byte r, out byte g, out byte b))
             {
@@ -44,31 +41,9 @@ namespace MosaicShell.Host.Tiles.Tessera
             }
             else
             {
-                RefreshAccentFromSystem();
+                (byte a, r, g, b) = system.Current;
+                SetAccent(Color.FromArgb(a, r, g, b));
             }
-        }
-
-        /// <summary>
-        /// The system accent (<see cref="SystemAccent.Resolve"/>): Windows' DWM colorization, the desktop's portal accent
-        /// on Linux, else the Windows blue. Each flyout build calls this, so a changed accent shows on the next flyout.
-        /// </summary>
-        public static void RefreshAccentFromSystem()
-        {
-            uint? colorization = null;
-            if (OperatingSystem.IsWindows())
-            {
-                try
-                {
-                    if (DwmGetColorizationColor(out uint color, out _) == 0)
-                    {
-                        colorization = color;
-                    }
-                }
-                catch { /* keep the other answers */ }
-            }
-
-            (byte a, byte r, byte g, byte b) = SystemAccent.Resolve(colorization, SystemAccent.DesktopAccent);
-            SetAccent(Color.FromArgb(a, r, g, b));
         }
 
         public static Color LightenAccent(double amount)
@@ -103,8 +78,5 @@ namespace MosaicShell.Host.Tiles.Tessera
         public static IBrush OnAccentBrush => new SolidColorBrush(OnAccent);
         public static IBrush TrackBackBrush => new SolidColorBrush(TrackBack);
         public static IBrush StrokeBrush => new SolidColorBrush(Color.FromArgb(90, 255, 255, 255));
-
-        [DllImport("dwmapi.dll", PreserveSig = true)]
-        private static extern int DwmGetColorizationColor(out uint pcrColorization, out bool pfOpaqueBlend);
     }
 }

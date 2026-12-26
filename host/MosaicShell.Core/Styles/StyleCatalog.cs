@@ -31,8 +31,7 @@ namespace MosaicShell.Core.Styles
             ],
             ["Pulse"] =
             [
-                "Boxes", "Chroma", "Circ", "DEFAULT", "Gradient", "Layered",
-                "Regular", "Screen", "Smooth", "Subtle", "Tech"
+                "Regular", "Subtle", "Layered", "Gradient", "Boxes", "Tech", "Circ", "Chroma", "Smooth", "Screen"
             ],
             ["Mixdeck"] = ["Square", "Fluent", "Fluent10", "Fluent11", "Rounded", "Solid"],
             ["Inlay"] = ["ClassicWavy", "Flat", "SideBar", "Windows11"],

@@ -42,6 +42,63 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
+        public async Task Choosing_a_Pulse_style_shows_what_it_filled_in()
+        {
+            FakePageHost host = new();
+            ModulePageViewModel page = Page(ModuleIds.Pulse, host);
+            ChoiceRowViewModel style = (ChoiceRowViewModel)page.Row("Style");
+
+            style.Selected = style.Options.Single(o => o.Value == "Chroma");
+            await page.FlushAsync();
+
+            _ = ((ChoiceRowViewModel)page.Row("VisualizerType")).Selected!.Label.Should().Be("Circle");
+            _ = ((NumberRowViewModel)page.Row("Radius")).Value.Should().Be(60);
+            _ = page.Row("Radius").IsAvailable.Should().BeTrue();
+            _ = page.Row("Mirror").IsAvailable.Should().BeFalse();
+            _ = page.Row("Mirror").UnavailableReason.Should().Be("Only for bars.");
+        }
+
+        [AvaloniaFact]
+        public async Task A_shape_the_Pulse_style_cannot_have_is_greyed_out_in_the_list()
+        {
+            ModulePageViewModel page = Page(ModuleIds.Pulse, new FakePageHost());
+            ChoiceRowViewModel style = (ChoiceRowViewModel)page.Row("Style");
+            ChoiceOptionViewModel waves = ((ChoiceRowViewModel)page.Row("VisualizerType")).Options.Single(o => o.Value == "Wave");
+            _ = waves.IsUsable.Should().BeTrue();
+
+            style.Selected = style.Options.Single(o => o.Value == "Tech");
+            await page.FlushAsync();
+
+            _ = waves.IsUsable.Should().BeFalse();
+            _ = waves.Label.Should().Be("Waves (not with Tech)");
+        }
+
+        [AvaloniaFact]
+        public async Task A_colour_is_set_by_typing_it_or_with_the_sliders()
+        {
+            ModulePageViewModel page = Page(ModuleIds.Pulse, new FakePageHost());
+            ColorRowViewModel color = (ColorRowViewModel)page.Row("FirstColor");
+            static string Saved()
+            {
+                return ModuleSettingsStore.Load(ModuleIds.Pulse, () => new PulseSettings()).FirstColor;
+            }
+
+            color.Hex = "#00FF00";
+            await page.FlushAsync();
+            _ = Saved().Should().Be("#00FF00");
+            _ = color.Hue.Should().BeApproximately(120, 0.5);
+
+            color.Saturation = 0;
+            await page.FlushAsync();
+            _ = Saved().Should().Be("#FFFFFF");
+            _ = color.Hue.Should().BeApproximately(120, 0.5, "a grey keeps the hue the slider had");
+
+            color.Hex = "#12";
+            await page.FlushAsync();
+            _ = Saved().Should().Be("#FFFFFF", "half a colour is not saved");
+        }
+
+        [AvaloniaFact]
         public void Tessera_opens_with_its_look_first()
         {
             MainViewModel vm = new();

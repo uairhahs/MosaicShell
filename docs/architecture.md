@@ -149,17 +149,17 @@ External references: [Jax-Core/YourFlyouts](https://github.com/Jax-Core/YourFlyo
 
 The remaining nine catalog modules follow the same shape (thin `Tiles/{Id}` stub + real code in `host/`), at varying maturity. Their MVP bars and honesty flags (`*_skeleton` / `*_mvp`, verified by companion tests in `HubParityBacklogTests`) are the living source of truth; see `docs/parity/README.md`. This page only summarizes:
 
-| Module    | Kind                | Current shape                                                     |
-| --------- | ------------------- | ----------------------------------------------------------------- |
-| Mixdeck   | Capability          | Per-app audio session overlay (mute + volume slider), MVP         |
-| Chrono    | Widget              | Live clock/date overlay via `TileRuntime`, MVP                    |
-| Phono     | Widget              | Now-playing overlay (SMTC and Grout) with transport controls, MVP |
-| Pulse     | Widget              | Audio-level visualizer (bar/round) from `IAudioLevelService`, MVP |
-| Canvas    | Widget              | CPU/RAM/disk/host system metrics overlay, MVP                     |
-| Inlay     | Capability (hotkey) | Hotkey-triggered launcher overlay, MVP                            |
-| Chord     | Capability (hotkey) | Hotkey-triggered action list, MVP                                 |
-| Substrate | Capability (hotkey) | Hotkey-triggered mute/volume/brightness tile, MVP                 |
-| Slate     | Capability          | Idle-triggered overlay with live clock, MVP                       |
+| Module    | Kind                | Current shape                                                            |
+| --------- | ------------------- | ------------------------------------------------------------------------ |
+| Mixdeck   | Capability          | Per-app audio session overlay (mute + volume slider), MVP                |
+| Chrono    | Widget              | Live clock/date overlay via `TileRuntime`, MVP                           |
+| Phono     | Widget              | Now-playing overlay (SMTC and Grout) with transport controls, MVP        |
+| Pulse     | Widget              | Spectrum visualizer (bars, circle, waves) from `IAudioLevelService`, MVP |
+| Canvas    | Widget              | CPU/RAM/disk/host system metrics overlay, MVP                            |
+| Inlay     | Capability (hotkey) | Hotkey-triggered launcher overlay, MVP                                   |
+| Chord     | Capability (hotkey) | Hotkey-triggered action list, MVP                                        |
+| Substrate | Capability (hotkey) | Hotkey-triggered mute/volume/brightness tile, MVP                        |
+| Slate     | Capability          | Idle-triggered overlay with live clock, MVP                              |
 
 Legacy Rainmeter-era promised behavior for each module (what the original skins did, not how) lives in `docs/legacy/{module}.md`.
 

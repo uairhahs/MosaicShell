@@ -20,39 +20,45 @@ namespace MosaicShell.Core.Tests.Linux
             return bytes;
         }
 
+        private static float Newest(ParecAudioLevelService levels)
+        {
+            float[] latest = new float[1];
+            levels.CopyLatest(latest);
+            return latest[0];
+        }
+
         [Fact]
-        public async Task Recorded_samples_give_the_same_levels_as_the_shared_meter()
+        public async Task Recorded_samples_are_what_the_tile_reads()
         {
             FakeCapture capture = new();
             using ParecAudioLevelService levels = new(capture);
-            byte[] chunk = Samples(0.1f, 960);
-            Span<float> expected = stackalloc float[AudioLevelMeter.BandCount];
-            AudioLevelMeter.ProcessIeeeFloat(chunk, expected, out double peak);
-            float[] bands = expected.ToArray();
 
             levels.Start();
             _ = (await EventuallyAsync(() => capture.Running)).Should().BeTrue();
-            capture.Yield(chunk);
+            _ = (await EventuallyAsync(() =>
+            {
+                capture.Yield(Samples(0.1f, 960));
+                return Newest(levels) == 0.1f;
+            })).Should().BeTrue();
 
-            _ = (await EventuallyAsync(() => levels.Peak > 0)).Should().BeTrue();
-            _ = levels.Peak.Should().Be(peak);
-            _ = levels.Bands.Should().Equal(bands.Select(b => (double)b));
             _ = capture.Args.Should().Equal(ParecAudioLevelService.Args);
         }
 
         [Fact]
-        public async Task A_sample_split_across_two_reads_is_joined()
+        public async Task A_frame_split_across_two_reads_is_joined()
         {
             FakeCapture capture = new();
             using ParecAudioLevelService levels = new(capture);
-            byte[] chunk = Samples(0.25f, 8);
+            byte[] frame = [.. Samples(1f, 1), .. Samples(0f, 1)];
             levels.Start();
             _ = (await EventuallyAsync(() => capture.Running)).Should().BeTrue();
 
-            capture.Yield(chunk[..6]);
-            capture.Yield(chunk[6..]);
-
-            _ = (await EventuallyAsync(() => levels.Peak > 0)).Should().BeTrue("both reads together hold whole samples");
+            _ = (await EventuallyAsync(() =>
+            {
+                capture.Yield(frame[..6]);
+                capture.Yield(frame[6..]);
+                return Newest(levels) == 0.5f;
+            })).Should().BeTrue("both reads together hold one frame, left 1 and right 0");
         }
 
         [Fact]

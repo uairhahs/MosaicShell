@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using MosaicShell.Core.Modules.Tessera;
+using MosaicShell.Core.Services;
 
 namespace MosaicShell.Host.Tiles.Tessera
 {
@@ -11,12 +12,13 @@ namespace MosaicShell.Host.Tiles.Tessera
             TesseraStackedPanelRole role,
             TesseraLiveBindings bindings,
             string? accentColor,
+            ISystemAccent systemAccent,
             bool embeddedPreview = false,
             bool sessionAlreadyShowing = false)
         {
             using IDisposable _ = TesseraStackedBuildContext.Begin(role);
             using IDisposable revealCtx = TesseraRevealBuildContext.Begin(embeddedPreview, vm.Ani, sessionAlreadyShowing);
-            TesseraPalette.ApplyAccentFromSettings(accentColor);
+            TesseraPalette.ApplyAccentFromSettings(accentColor, systemAccent);
             TesseraLiveAmbient.Current = bindings;
             if (embeddedPreview)
             {

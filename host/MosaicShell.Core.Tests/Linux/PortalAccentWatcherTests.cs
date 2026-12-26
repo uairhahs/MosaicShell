@@ -1,4 +1,5 @@
 using FluentAssertions;
+using MosaicShell.Core.Services;
 using MosaicShell.Core.Services.Linux;
 using MosaicShell.Core.Services.Xdg;
 using Tmds.DBus.Protocol;
@@ -64,9 +65,37 @@ namespace MosaicShell.Core.Tests.Linux
             _ = PortalAccentPolicy.FromRgb(r, g, b).Should().BeNull();
         }
 
-        [Fact]
-        public void Only_the_appearance_accent_is_the_accent()
+        [Theory]
+        [InlineData("146,110,228", true)]
+        [InlineData("146, 110, 228, 255", true)]
+        [InlineData("146,110", false)]
+        [InlineData("146,110,300", false)]
+        [InlineData("purple", false)]
+        [InlineData("", false)]
+        public void Plasmas_own_setting_is_read_as_text(string value, bool isColour)
         {
+            _ = PortalAccentPolicy.FromPlasma(value).Should().Be(isColour ? ((byte)146, (byte)110, (byte)228) : null);
+        }
+
+        [LinuxBusFact]
+        public async Task The_accent_picked_in_Plasma_wins_over_the_shade_it_paints_with()
+        {
+            _portal!.PickedInPlasma = "146,110,228";
+            await StartAndWaitAsync();
+            _ = (await EventuallyAsync(() => _watcher!.Current == (146, 110, 228))).Should().BeTrue();
+            _ = ((ISystemAccent)_watcher!).Current.Should().Be((255, 146, 110, 228));
+
+            // Plasma announces only the shade when another accent is picked.
+            _portal.PickedInPlasma = "10,20,30";
+            _portal.Change(0.0, 1.0, 0.5);
+
+            _ = (await EventuallyAsync(() => _watcher!.Current == (10, 20, 30))).Should().BeTrue();
+        }
+
+        [Fact]
+        public void Only_the_appearance_accent_and_Plasmas_own_are_the_accent()
+        {
+            _ = PortalAccentPolicy.Touches("org.kde.kdeglobals.General", "AccentColor").Should().BeTrue();
             _ = PortalAccentPolicy.Touches("org.freedesktop.appearance", "accent-color").Should().BeTrue();
             _ = PortalAccentPolicy.Touches("org.freedesktop.appearance", "color-scheme").Should().BeFalse();
             _ = PortalAccentPolicy.Touches("org.gnome.desktop.interface", "accent-color").Should().BeFalse();
@@ -137,6 +166,7 @@ namespace MosaicShell.Core.Tests.Linux
             await Task.Delay(100);
 
             _ = watcher.Current.Should().BeNull();
+            _ = ((ISystemAccent)watcher).Current.Should().Be(DefaultSystemAccent.Blue);
             _ = watcher.IsListening.Should().BeFalse();
         }
 
@@ -153,6 +183,9 @@ namespace MosaicShell.Core.Tests.Linux
             }
 
             public bool SupportsReadOne { get; set; } = true;
+
+            /// <summary>Plasma's own accent setting; null on a desktop without it.</summary>
+            public string? PickedInPlasma { get; set; }
 
             public string Path => PortalAccentPolicy.ObjectPath;
             public bool HandlesChildPaths => false;
@@ -199,6 +232,14 @@ namespace MosaicShell.Core.Tests.Linux
                 Reader body = context.Request.GetBodyReader();
                 string ns = body.ReadString();
                 string key = body.ReadString();
+                if (member == "ReadOne" && ns == PortalAccentPolicy.PlasmaNamespace && key == PortalAccentPolicy.PlasmaKey && PickedInPlasma is not null)
+                {
+                    using MessageWriter w = context.CreateReplyWriter("v");
+                    w.WriteVariant(VariantValue.String(PickedInPlasma));
+                    context.Reply(w.CreateMessage());
+                    return ValueTask.CompletedTask;
+                }
+
                 bool accent = ns == PortalAccentPolicy.Namespace && key == PortalAccentPolicy.Key;
                 if (member == "ReadOne" && SupportsReadOne && accent)
                 {

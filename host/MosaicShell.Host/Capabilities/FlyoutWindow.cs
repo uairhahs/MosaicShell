@@ -559,9 +559,9 @@ namespace MosaicShell.Host.Capabilities
             string? nextAccent = TesseraFlyoutRequestBuilder.AccentFromPayload(request.Payload);
             if (!string.Equals(priorAccent, nextAccent, StringComparison.OrdinalIgnoreCase))
             {
-                // Gated on change: the fallback branch does a DwmGetColorizationColor syscall,
+                // Gated on change: the system accent is a DwmGetColorizationColor syscall on Windows,
                 // and TryApplyLive runs on every volume/media tick, not just settings changes.
-                TesseraPalette.ApplyAccentFromSettings(nextAccent);
+                TesseraPalette.ApplyAccentFromSettings(nextAccent, services.Accent);
             }
 
             AdoptRequest(request);

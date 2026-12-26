@@ -1,5 +1,6 @@
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
+using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Settings;
 
@@ -242,15 +243,84 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<PulseSettings>(ModuleIds.Pulse)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Relaunch)
+                .Style(s => s.Style, (s, v) => PulsePreset.For(v).ApplyTo(s), Live)
                 .Choice(
                     "VisualizerType",
                     "Shape",
-                    [new("Bar", "Bars"), new("Round", "Round")],
+                    [new(PulseShapes.Bar, "Bars"), new(PulseShapes.Round, "Circle"), new(PulseShapes.Wave, "Waves")],
                     s => s.VisualizerType,
                     (s, v) => s.VisualizerType = v,
-                    Relaunch)
+                    Live)
+                .OptionUnusableWhen((s, shape) => PulsePreset.For(s.Style).CanBe(shape) ? null : "not with " + s.Style)
+                .Choice(
+                    "Palette",
+                    "Colours",
+                    [
+                        new(PulsePalettes.Accent, "System accent"),
+                        new(PulsePalettes.White, "White"),
+                        new(PulsePalettes.Ice, "White to blue"),
+                        new(PulsePalettes.Ember, "Orange to purple"),
+                        new(PulsePalettes.Flame, "Red and orange"),
+                        new(PulsePalettes.Red, "Red"),
+                        new(PulsePalettes.Rainbow, "Rainbow"),
+                        new(PulsePalettes.Custom, "Custom"),
+                    ],
+                    s => s.Palette,
+                    (s, v) => s.Palette = v,
+                    Live)
+                .Color("FirstColor", "First colour", PulseSettings.DefaultFirstColor, s => s.FirstColor, (s, v) => s.FirstColor = v, Live)
+                .UnusedWhen(OnlyForCustomColours)
+                .Color("LastColor", "Last colour", PulseSettings.DefaultLastColor, s => s.LastColor, (s, v) => s.LastColor = v, Live)
+                .UnusedWhen(OnlyForCustomColours)
+                .Toggle("FadeWithLoudness", "Fade quiet bars", s => s.FadeWithLoudness, (s, v) => s.FadeWithLoudness = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars and circles", PulseShapes.Bar, PulseShapes.Round))
+                .Choice(
+                    "Mirror",
+                    "Mirror",
+                    [
+                        new(PulseMirrors.None, "Off"),
+                        new(PulseMirrors.Horizontal, "Left and right"),
+                        new(PulseMirrors.Vertical, "Top and bottom"),
+                        new(PulseMirrors.Both, "All four ways"),
+                        new(PulseMirrors.Reflection, "Reflection"),
+                    ],
+                    s => s.Mirror,
+                    (s, v) => s.Mirror = v,
+                    Live)
+                .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
+                .Section("Size")
+                .WholeNumber("Bands", "Detail", PulseSettings.MinBands, PulseSettings.MaxBands, 1, "bars", s => s.Bands, (s, v) => s.Bands = v, Live)
+                .WholeNumber("Height", "Height", 0, PulseSettings.MaxHeight, 10, "px", s => s.Height, (s, v) => s.Height = v, Live)
+                .WholeNumber(
+                    "BarWidth", "Bar width", PulseSettings.MinBarWidth, PulseSettings.MaxBarWidth, 1, "px", s => s.BarWidth, (s, v) => s.BarWidth = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars and circles", PulseShapes.Bar, PulseShapes.Round))
+                .WholeNumber("Gap", "Gap between bars", 0, PulseSettings.MaxGap, 1, "px", s => s.Gap, (s, v) => s.Gap = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
+                .WholeNumber("Rounding", "Rounded corners", 0, PulseSettings.MaxRounding, 1, "px", s => s.Rounding, (s, v) => s.Rounding = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "bars", PulseShapes.Bar))
+                .WholeNumber(
+                    "Radius", "Circle radius", PulseSettings.MinRadius, PulseSettings.MaxRadius, 5, "px", s => s.Radius, (s, v) => s.Radius = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "circles", PulseShapes.Round))
+                .WholeNumber(
+                    "WaveWidth", "Width", PulseSettings.MinWaveWidth, PulseSettings.MaxWaveWidth, 20, "px", s => s.WaveWidth, (s, v) => s.WaveWidth = v, Live)
+                .UnusedWhen(s => OnlyFor(s, "waves", PulseShapes.Wave))
+                .Section("Sound")
+                .WholeNumber("Sensitivity", "Sensitivity", 0, 100, 1, "%", s => s.Sensitivity, (s, v) => s.Sensitivity = v, Live)
+                .WholeNumber("FallMs", "Falls over", 0, PulseSettings.MaxFallMs, 10, "ms", s => s.FallMs, (s, v) => s.FallMs = v, Live)
+                .WholeNumber("Smoothing", "Blend with neighbours", 0, PulseSettings.MaxSmoothing, 1, "bars", s => s.Smoothing, (s, v) => s.Smoothing = v, Live)
+                .Section("Behaviour")
+                .Toggle("OnlyWhilePlaying", "Show only while media plays", s => s.OnlyWhilePlaying, (s, v) => s.OnlyWhilePlaying = v, Live)
                 .Build();
+        }
+
+        private static string? OnlyFor(PulseSettings settings, string what, params IReadOnlyList<string> shapes)
+        {
+            return shapes.Contains(settings.VisualizerType) ? null : $"Only for {what}.";
+        }
+
+        private static string? OnlyForCustomColours(PulseSettings settings)
+        {
+            return settings.Palette == PulsePalettes.Custom ? null : "Choose Custom under Colours to use it.";
         }
 
         private static ModuleSettingsSchema Canvas()

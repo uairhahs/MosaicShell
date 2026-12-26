@@ -38,7 +38,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             Register(new DelegateTileViewFactory("Canvas", s => new CanvasTileView(s.Metrics)));
             Register(new DelegateTileViewFactory("Chrono", _ => new ChronoTileView()));
             Register(new DelegateTileViewFactory("Phono", s => new PhonoTileView(s.Media)));
-            Register(new DelegateTileViewFactory("Pulse", s => new PulseTileView(s.AudioLevels)));
+            Register(new DelegateTileViewFactory("Pulse", s => new PulseTileView(s.AudioLevels, s.Media, s.Accent)));
             Register(new DelegateTileViewFactory(ModuleIds.Tessera, s => new TesseraTileView(s.Audio, s.Brightness, s.Media)));
             Register(new DelegateTileViewFactory("Mixdeck", s => new MixdeckTileView(s.AppAudio, s.Audio)));
             Register(new DelegateTileViewFactory("Inlay", _ => new InlayTileView()));
