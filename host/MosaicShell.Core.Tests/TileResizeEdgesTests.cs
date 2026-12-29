@@ -21,5 +21,16 @@ namespace MosaicShell.Core.Tests
         {
             _ = TileResizeEdges.At(x, y, 300, 200).Should().Be(expected);
         }
+
+        [Theory]
+        [InlineData(530, 185, TileEdge.BottomRight)]
+        [InlineData(28, 185, TileEdge.BottomLeft)]
+        [InlineData(28, 5, TileEdge.TopLeft)]
+        [InlineData(500, 185, TileEdge.Bottom)]
+        [InlineData(530, 170, TileEdge.None)]
+        public void A_very_round_corner_is_grabbed_along_its_curve(double x, double y, TileEdge expected)
+        {
+            Assert.Equal(expected, TileResizeEdges.At(x, y, 558, 192, rounding: 45));
+        }
     }
 }

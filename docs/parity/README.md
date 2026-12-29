@@ -58,7 +58,7 @@ Screenshot proof checklist and process: [`screenshots/README.md`](screenshots/RE
 
 - Title / artist (and thumbnail when present) from the shared media service
 - Working prev / play-pause / next via `IMediaSessionService`
-- StyleCatalog style reflected in chrome
+- Two styles, Compact and Square; an older saved style opens as the closest of them
 - Media comes from the same service as Tessera: SMTC, plus the Grout extension for browser players
 
 ### Pulse (`tile_pulse_mvp`)

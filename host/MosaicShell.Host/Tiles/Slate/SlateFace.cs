@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -25,8 +24,6 @@ namespace MosaicShell.Host.Tiles.Slate
         /// <summary>Sizes are written for a screen this high and scaled to the real one.</summary>
         private const double DesignHeight = 1080;
 
-        private readonly TextBlock _first;
-        private readonly TextBlock _second;
         private readonly List<(Control Control, TimeSpan Delay)> _arrivals = [];
 
         protected SlateFace(SlateSettings settings, Size screen)
@@ -34,12 +31,17 @@ namespace MosaicShell.Host.Tiles.Slate
             Settings = settings;
             Screen = screen;
             Unit = screen.Height / DesignHeight;
-            _first = Text(30, FontWeight.Normal);
-            _second = Text(24, FontWeight.Normal);
-            _second.Opacity = 0.75;
+            First = Text(30, FontWeight.Normal);
+            Second = Text(24, FontWeight.Normal);
+            Second.Opacity = 0.75;
         }
 
         protected SlateSettings Settings { get; }
+
+        /// <summary>The two lines, which <see cref="Tell"/> writes.</summary>
+        protected TextBlock First { get; }
+
+        protected TextBlock Second { get; }
 
         protected Size Screen { get; }
 
@@ -47,7 +49,7 @@ namespace MosaicShell.Host.Tiles.Slate
         protected double Unit { get; }
 
         /// <summary>The two lines as shown now, for tests.</summary>
-        public (string First, string Second) Lines => (_first.Text ?? "", _second.Text ?? "");
+        public (string First, string Second) Lines => (First.Text ?? "", Second.Text ?? "");
 
         public static SlateFace Create(SlateSettings settings, Size screen)
         {
@@ -62,28 +64,33 @@ namespace MosaicShell.Host.Tiles.Slate
         }
 
         /// <summary>
-        /// The layer behind the clock. String and CoreUI bring their own moving panels, so there it is only a
-        /// light tint; a screen without the clock gets the whole background.
+        /// The layer behind the clock. String and CoreUI bring panels of their own, so there it is lighter; a screen
+        /// without the clock gets the whole background.
         /// </summary>
         public static Control CreateBackground(SlateSettings settings, bool hasClock)
         {
-            bool ownPanels = hasClock && settings.Style is SlateStyles.String or SlateStyles.CoreUI;
+            double share = settings.Style switch
+            {
+                SlateStyles.String when hasClock => 0.4,
+                SlateStyles.CoreUI when hasClock => 0.78,
+                _ => 1,
+            };
             Panel layers = new();
             if (settings.Style == SlateStyles.Picture && LoadPicture(settings) is Bitmap picture)
             {
                 layers.Children.Add(new Image { Source = picture, Stretch = Stretch.UniformToFill });
             }
 
-            layers.Children.Add(new Border { Background = Fill(settings, ownPanels ? 0.4 : 1) });
+            layers.Children.Add(new Border { Background = Fill(settings, share) });
             return layers;
         }
 
         public void Tell(SlateMoment moment)
         {
-            _first.Text = SlateText.Line(Settings.FirstLine, moment, Settings.TwentyFourHour);
-            _second.Text = SlateText.Line(Settings.SecondLine, moment, Settings.TwentyFourHour);
-            _first.IsVisible = _first.Text.Length > 0;
-            _second.IsVisible = _second.Text.Length > 0;
+            First.Text = SlateText.Line(Settings.FirstLine, moment, Settings.TwentyFourHour);
+            Second.Text = SlateText.Line(Settings.SecondLine, moment, Settings.TwentyFourHour);
+            First.IsVisible = First.Text.Length > 0;
+            Second.IsVisible = Second.Text.Length > 0;
             Show(moment);
         }
 
@@ -146,9 +153,9 @@ namespace MosaicShell.Host.Tiles.Slate
         /// <summary>The two lines, one under the other.</summary>
         protected StackPanel TextLines(double firstSize = 30, double secondSize = 24)
         {
-            _first.FontSize = firstSize * Unit;
-            _second.FontSize = secondSize * Unit;
-            return new StackPanel { Spacing = 10 * Unit, Children = { _first, _second } };
+            First.FontSize = firstSize * Unit;
+            Second.FontSize = secondSize * Unit;
+            return new StackPanel { Spacing = 10 * Unit, Children = { First, Second } };
         }
 
         /// <summary>Has <paramref name="control"/> start at <paramref name="from"/> and move into place.</summary>
@@ -171,22 +178,6 @@ namespace MosaicShell.Host.Tiles.Slate
             return FormattableString.Invariant($"{value:0.##}px");
         }
 
-        /// <summary>Two dark panels that slide in along a slanted seam and meet in the middle.</summary>
-        protected void AddSlantedPanels()
-        {
-            double lean = Screen.Height * 0.18;
-            double middle = Screen.Width / 2;
-            Point top = new(middle + lean, 0);
-            Point bottom = new(middle - lean, Screen.Height);
-            ExponentialEaseInOut easing = new();
-            Children.Add(Arrives(
-                Shape(new Point(0, 0), top, bottom, new Point(0, Screen.Height)),
-                $"translate({Px(-middle - lean)}, {Px(Screen.Height * 0.2)})", 1.5, easing));
-            Children.Add(Arrives(
-                Shape(top, new Point(Screen.Width, 0), new Point(Screen.Width, Screen.Height), bottom),
-                $"translate({Px(middle + lean)}, {Px(-Screen.Height * 0.2)})", 1.5, easing));
-        }
-
         /// <summary>The user's picture, or null without one or when it cannot be read.</summary>
         protected static Bitmap? LoadPicture(SlateSettings settings)
         {
@@ -199,15 +190,6 @@ namespace MosaicShell.Host.Tiles.Slate
                 DiagnosticLog.Append("slate.log", DiagnosticLogLevel.Warning, $"picture not read: {ex.Message}");
                 return null;
             }
-        }
-
-        private Polygon Shape(params Point[] points)
-        {
-            Polygon panel = new() { Points = [.. points], Fill = Fill(Settings) };
-
-            // Two smoothed edges side by side let a bright hairline through.
-            RenderOptions.SetEdgeMode(panel, EdgeMode.Aliased);
-            return panel;
         }
     }
 
@@ -352,38 +334,81 @@ namespace MosaicShell.Host.Tiles.Slate
         }
     }
 
-    /// <summary>A turning logo, MosaicShell's or the user's picture, above the two lines.</summary>
+    /// <summary>
+    /// Three tiles, as in Tessera's style of this name: a turning logo or the user's picture, and one for each line. The
+    /// tile with the time is the large one, and fills up over the hour.
+    /// </summary>
     internal sealed class CoreUIFace : SlateFace
     {
+        private const double Side = 584;
+        private const double Gap = 24;
+        private const double LineWidth = 800;
+        private const double ShortHeight = 224;
         private static readonly TimeSpan OneTurn = TimeSpan.FromSeconds(24);
-        private readonly Image _logo;
+        private readonly Image? _logo;
+        private readonly LineTile _firstTile;
+        private readonly LineTile _secondTile;
 
         public CoreUIFace(SlateSettings settings, Size screen)
             : base(settings, screen)
         {
-            AddSlantedPanels();
-            _logo = new Image
+            Control inside;
+            if (LoadPicture(settings) is Bitmap picture)
             {
-                Source = LoadPicture(settings) ?? new Bitmap(AssetLoader.Open(new Uri("avares://MosaicShell.Host/Assets/MosaicShell.png"))),
-                Width = 300 * Unit,
-                Height = 300 * Unit,
-                Stretch = Stretch.Uniform,
-                RenderTransform = new RotateTransform(),
-            };
-            Border line = new() { Height = Math.Max(1, 4 * Unit), Width = 160 * Unit, Background = Accent };
-            Children.Add(Arrives(
-                new StackPanel
+                inside = new Image { Source = picture, Stretch = Stretch.UniformToFill };
+            }
+            else
+            {
+                inside = _logo = new Image
                 {
-                    VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Spacing = 44 * Unit,
-                    Children = { _logo, line, TextLines(72, 40) },
+                    Source = new Bitmap(AssetLoader.Open(new Uri("avares://MosaicShell.Host/Assets/MosaicShell.png"))),
+                    Width = 352 * Unit,
+                    Height = 352 * Unit,
+                    Stretch = Stretch.Uniform,
+                    RenderTransform = new RotateTransform(),
+                };
+            }
+
+            Border first = Tile(inside);
+            (first.Width, first.Height) = (Side * Unit, Side * Unit);
+            _firstTile = Line(First);
+            _secondTile = Line(Second);
+            StackPanel lines = new() { Spacing = Gap * Unit, Children = { _firstTile.Tile, _secondTile.Tile } };
+            Children.Add(new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = Gap * Unit,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    Arrives(first, $"translate({Px(-60 * Unit)}, 0px)", 0.8, new SineEaseOut(), delay: 0.2, fades: true),
+                    lines,
                 },
-                "scale(0.94)", 0.8, new SineEaseOut(), delay: 0.9, fades: true));
+            });
+            _ = Arrives(_firstTile.Tile, $"translate({Px(60 * Unit)}, 0px)", 0.8, new SineEaseOut(), delay: 0.35, fades: true);
+            _ = Arrives(_secondTile.Tile, $"translate({Px(60 * Unit)}, 0px)", 0.8, new SineEaseOut(), delay: 0.5, fades: true);
+        }
+
+        /// <summary>How far the time's tile is filled, from 0 to 1; null without the time.</summary>
+        public double? HourPassed { get; private set; }
+
+        protected override void Show(SlateMoment moment)
+        {
+            bool firstIsTime = Settings.FirstLine == SlateLines.Time;
+            bool secondIsTime = !firstIsTime && Settings.SecondLine == SlateLines.Time;
+            HourPassed = firstIsTime || secondIsTime ? moment.Now.TimeOfDay.TotalHours % 1 : null;
+            Arrange(_firstTile, First, firstIsTime, Second);
+            Arrange(_secondTile, Second, secondIsTime, First);
         }
 
         protected override void Entered()
         {
+            if (_logo is null)
+            {
+                return;
+            }
+
             Animation turning = new()
             {
                 Duration = OneTurn,
@@ -396,6 +421,70 @@ namespace MosaicShell.Host.Tiles.Slate
             };
             _ = turning.RunAsync(_logo);
         }
+
+        private void Arrange(LineTile line, TextBlock text, bool isTime, TextBlock other)
+        {
+            const double rest = Side - Gap;
+            bool otherIsTime = HourPassed is not null && !isTime;
+            double height = !other.IsVisible ? Side : isTime ? rest - ShortHeight : otherIsTime ? ShortHeight : rest / 2;
+            line.Tile.IsVisible = text.IsVisible;
+            line.Tile.Height = height * Unit;
+            line.Fill.Width = isTime ? LineWidth * Unit * HourPassed!.Value : 0;
+            text.FontSize = (isTime ? 168 : 76) * Unit;
+        }
+
+        private LineTile Line(TextBlock text)
+        {
+            text.Opacity = 1;
+            text.FontWeight = FontWeight.SemiBold;
+            Border fill = new()
+            {
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Background = new ImmutableSolidColorBrush(Parse(Settings.AccentColor), 0.42),
+            };
+            Border tile = Tile(new Panel
+            {
+                Children =
+                {
+                    fill,
+                    // A long date gets smaller rather than cut.
+                    new Viewbox
+                    {
+                        StretchDirection = StretchDirection.DownOnly,
+                        Margin = new Thickness(56 * Unit, 0),
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = text,
+                    },
+                },
+            });
+            tile.Width = LineWidth * Unit;
+            return new LineTile(tile, fill);
+        }
+
+        /// <summary>A step from the background towards the text, so it stands out on a light one too.</summary>
+        private Border Tile(Control inside)
+        {
+            Color back = Parse(Settings.BackgroundColor);
+            Color text = Parse(Settings.TextColor);
+            Color raised = Color.FromRgb(Step(back.R, text.R), Step(back.G, text.G), Step(back.B, text.B));
+            return new Border
+            {
+                CornerRadius = new CornerRadius(40 * Unit),
+                ClipToBounds = true,
+                Background = new ImmutableSolidColorBrush(raised, Settings.BackgroundStrength / 100d * 0.94),
+                BorderBrush = new ImmutableSolidColorBrush(text, 0.07),
+                BorderThickness = new Thickness(Math.Max(1, 2 * Unit)),
+                Child = inside,
+            };
+        }
+
+        private static byte Step(byte from, byte to)
+        {
+            return (byte)(from + ((to - from) * 0.06));
+        }
+
+        private readonly record struct LineTile(Border Tile, Border Fill);
     }
 
     /// <summary>The user's picture, which fills the background, under two lines with a shadow.</summary>

@@ -128,8 +128,12 @@ namespace MosaicShell.Core.Services
             return Task.CompletedTask;
         }
 
+        /// <summary>The last like asked for: true to like, false to remove it.</summary>
+        public bool? LikeAsked { get; private set; }
+
         public Task ToggleLikeAsync(bool wantLiked)
         {
+            LikeAsked = wantLiked;
             return Task.CompletedTask;
         }
 

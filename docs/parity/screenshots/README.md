@@ -11,7 +11,7 @@ Archive references: [Jax-Core](https://github.com/Jax-Core) module READMEs and [
 | --------- | --------------------- | ------------------- | ------------------ | --------------------------------------------------------------------------------------- |
 | Tessera   | Material You + Fluent | `TesseraLayouts`    | YourFlyouts        | [x] All seven styles in `.github/res/Tessera/{StyleId}.png` (`tessera_layout_fidelity`) |
 | Chrono    | Square                | `ChronoTileView`    | ModularClocks      | [ ] Arc decoration [ ] Date block typography [ ] Text chrome variant                    |
-| Phono     | Compact               | `PhonoStyleFactory` | ModularPlayers     | [ ] Art + transport horizontal [ ] Square/Windows11 vertical presets                    |
+| Phono     | Compact, Square       | `PhonoTileView`     | ModularPlayers     | [ ] Row with cover and transport [ ] Cover-filled square                                |
 | Pulse     | Regular               | `PulseTileView`     | ModularVisualizer  | [ ] Bar spectrum layout [ ] Gradient tinting                                            |
 | Canvas    | DEFAULT               | `CanvasTileView`    | Plainext           | [ ] Section density vs Compact                                                          |
 | Mixdeck   | Fluent                | `MixdeckTileView`   | YourMixer          | [ ] Color scheme palettes [ ] Session list polish                                       |

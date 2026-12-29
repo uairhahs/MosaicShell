@@ -3,14 +3,7 @@ namespace MosaicShell.Core.Styles
     public static class PhonoLayoutCoverage
     {
         private static readonly HashSet<string> Flagship = [with(StringComparer.OrdinalIgnoreCase), StyleIds.Compact];
-        private static readonly HashSet<string> Distinct =
-        [
-with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, StyleIds.Windows11, "Card", "BigCirc", "DoubleCirc", "Side"
-        ];
-        private static readonly HashSet<string> ChromeOnly =
-        [
-with(StringComparer.OrdinalIgnoreCase),             "16", "Blur", "Fortnite", "MIUI", StyleIds.ModernFlyouts, "Neumorphism"
-        ];
+        private static readonly HashSet<string> Distinct = [with(StringComparer.OrdinalIgnoreCase), StyleIds.Square];
 
         public static bool IsFlagship(string styleId)
         {
@@ -19,7 +12,7 @@ with(StringComparer.OrdinalIgnoreCase),             "16", "Blur", "Fortnite", "M
 
         public static bool CoversCatalog()
         {
-            return StyleCatalog.IdsFor("Phono").All(id => Flagship.Contains(id) || Distinct.Contains(id) || ChromeOnly.Contains(id));
+            return StyleCatalog.IdsFor("Phono").All(id => Flagship.Contains(id) || Distinct.Contains(id));
         }
     }
 
