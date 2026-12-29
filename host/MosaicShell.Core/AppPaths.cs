@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using MosaicShell.Core.HostPlatform;
 
 namespace MosaicShell.Core
 {
@@ -22,9 +23,9 @@ namespace MosaicShell.Core
             get =>
             field
             ?? Environment.GetEnvironmentVariable("MOSAICSHELL_HOME")
-            ?? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "MosaicShell"); private set;
+            ?? AppPackagePolicy.DataRootFor(
+                AppPackageInfo.Current,
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)); private set;
         }
 
         public static string ConfigDirectory => Path.Combine(RootDirectory, "Config");

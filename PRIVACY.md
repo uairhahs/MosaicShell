@@ -1,6 +1,6 @@
 # MosaicShell privacy policy
 
-_Last updated 26 December 2026._
+_Last updated 29 December 2026._
 
 MosaicShell is a desktop shell that runs on your own computer. It has no account, no server of its own, no analytics
 and no advertising. What it reads to show its flyouts and widgets stays on your computer, apart from the two network
@@ -15,7 +15,9 @@ Only what its modules need, and only while they are switched on:
 - **What is playing:** the title, artist, album, cover and playback state that media apps report to Windows' media
   controls (on Linux, MPRIS), to show them in the media flyout and the Phono widget.
 - **Browser music:** with the Grout browser extension installed, the same details for YouTube Music, YouTube, Spotify
-  and SoundCloud, which Grout sends over the browser's native messaging channel. Without Grout, on Windows, MosaicShell
+  and SoundCloud, which Grout sends over the browser's native messaging channel. The Microsoft Store copy gets
+  them over an encrypted connection inside your computer instead (`127.0.0.1`), and only from a browser you paired by
+  comparing a code. Without Grout, on Windows, MosaicShell
   reads the playing browser window's accessibility information to find YouTube Music's like and dislike buttons, and
   presses one only when you ask it to. What Grout itself reads is described in
   [Grout's privacy policy](https://github.com/uairhahs/Grout/blob/main/PRIVACY.md).
@@ -48,16 +50,20 @@ Nothing MosaicShell reads about your music, apps, devices or keys is sent anywhe
 ## What MosaicShell keeps
 
 Settings, installed modules and logs are kept in MosaicShell's own folder on your computer: `%LocalAppData%\MosaicShell`
-on Windows, `~/.local/share/MosaicShell` on Linux. The logs record what MosaicShell itself did (for example, that a
+on Windows, `~/.local/share/MosaicShell` on Linux. The Microsoft Store copy keeps them in the folder Windows gives its
+package, under `%LocalAppData%\Packages`. The logs record what MosaicShell itself did (for example, that a
 flyout was shown) so that problems can be reported; they do not contain track titles or key presses. Nothing is synced
 to any account.
 
-So that browsers can find it for Grout, MosaicShell also registers itself as a native messaging host for the current
-user: two registry values on Windows (one for Chrome, one for Edge), and a small file in each supported browser's
+The Microsoft Store copy also keeps, for each browser you pair with Grout, the browser's name, the day you paired and a
+secret key, in a file that Windows encrypts for your account. **Forget** in Settings deletes it.
+
+So that browsers can find it for Grout, every other copy of MosaicShell registers itself as a native messaging host for
+the current user: two registry values on Windows (one for Chrome, one for Edge), and a small file in each supported browser's
 settings folder on Linux. If you turn on start at sign-in, it adds a startup entry for your account.
 
 Uninstalling MosaicShell leaves this folder, so that settings survive a reinstall. Deleting it removes everything
-MosaicShell kept.
+MosaicShell kept. Windows deletes the Microsoft Store copy's folder when you uninstall it.
 
 ## Sharing and selling
 

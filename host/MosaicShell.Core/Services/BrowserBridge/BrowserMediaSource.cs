@@ -4,7 +4,7 @@ namespace MosaicShell.Core.Services.BrowserBridge
     /// The browser source fed by the MosaicShell extension: presents the tab the extension reports as the player the
     /// flyout shows, fetches its cover in the background, and turns like and dislike into commands for the extension.
     /// </summary>
-    public sealed class BrowserMediaSource : IBrowserMediaSource, IBrowserPlayerList, IBrowserConnectionStatus
+    public sealed class BrowserMediaSource : IBrowserMediaSource, IBrowserPlayerList, IBrowserConnectionStatus, IBrowserPairingSource
     {
         private readonly BrowserSessionHub _hub;
         private readonly BrowserArtworkFetcher _fetcher;
@@ -42,6 +42,9 @@ namespace MosaicShell.Core.Services.BrowserBridge
 
         public int BrowserConnections => _hub.ConnectionCount;
 
+        /// <summary>Set for a copy Grout reaches over the local connection.</summary>
+        public IBrowserPairing? Pairing => _owned.OfType<IBrowserPairing>().FirstOrDefault();
+
         /// <summary>Every tab worth showing, each keyed by its connection and tab (<see cref="PlayerKey"/>).</summary>
         public IReadOnlyList<BrowserTabPlayer> Players =>
             [.. _hub.ShownSessions.Select(e => new BrowserTabPlayer(PlayerKey(e.ConnectionId, e.Report.TabId), ToSnapshot(e.Report, CoverFor(e.Report))))];
@@ -53,14 +56,33 @@ namespace MosaicShell.Core.Services.BrowserBridge
             return "c" + connectionId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "_t" + tab;
         }
 
-        /// <summary>The source, its pipe and its artwork cache, listening for the extension's relay.</summary>
-        public static BrowserMediaSource Create(Func<string?> smtcTitle, Func<string?> smtcAppId)
+        /// <summary>
+        /// The source, its pipe and its artwork cache, listening for the extension's relay. With
+        /// <paramref name="vault"/>, also for a paired Grout over the local connection; the pipe stays for a browser that
+        /// still has a Setup copy's registration, whose relay would otherwise wait in silence.
+        /// </summary>
+        public static BrowserMediaSource Create(Func<string?> smtcTitle, Func<string?> smtcAppId, IPairingVault? vault = null)
         {
             BrowserSessionHub hub = new(TimeProvider.System);
             BrowserArtworkFetcher fetcher = new();
             BrowserPipeServer server = new(BrowserPipeServer.PipeNameForCurrentUser(), hub, BrowserSessionHub.DefaultMaxConnections + 1);
             server.Start();
-            return new BrowserMediaSource(hub, fetcher, smtcTitle, smtcAppId, server, fetcher);
+            if (vault is null)
+            {
+                return new BrowserMediaSource(hub, fetcher, smtcTitle, smtcAppId, server, fetcher);
+            }
+
+            BrowserLoopbackServer loopback = new(
+                hub,
+                new BrowserPairings(vault),
+                TimeProvider.System,
+#if WINDOWS
+                isOurs: WindowsLoopbackPeer.IsInThisSession);
+#else
+                isOurs: null);
+#endif
+            loopback.Start();
+            return new BrowserMediaSource(hub, fetcher, smtcTitle, smtcAppId, loopback, server, fetcher);
         }
 
         private BrowserSessionEntry? SelectEntry()

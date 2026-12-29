@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using MosaicShell.Core.Services;
 
 namespace MosaicShell.Core.HostPlatform
 {
@@ -63,6 +62,15 @@ namespace MosaicShell.Core.HostPlatform
         StartupTask,
     }
 
+    public enum GroutRoute
+    {
+        /// <summary>The browser starts the relay MosaicShell registers.</summary>
+        NativeMessaging,
+
+        /// <summary>Grout connects to MosaicShell on 127.0.0.1, once the two are paired.</summary>
+        PairedConnection,
+    }
+
     /// <summary>Where the packaged (Store) copy has to behave differently from Setup and the portable zip.</summary>
     public static class AppPackagePolicy
     {
@@ -90,16 +98,25 @@ namespace MosaicShell.Core.HostPlatform
         }
 
         /// <summary>
-        /// The relay path browsers are told to start. Packaged, that is the execution alias the manifest declares under
-        /// <c>%LocalAppData%\Microsoft\WindowsApps</c>: the package folder's name carries the version, so a path into it
-        /// breaks on every update.
+        /// How Grout reaches this copy. Packaged, not by native messaging: Windows keeps a package's registry writes to
+        /// itself, so no browser finds the native messaging host, and the capability that lifts that
+        /// (unvirtualizedResources) was refused by the Store.
         /// </summary>
-        public static string RelayPathFor(AppPackageInfo package, string hostDirectory, string localAppData)
+        public static GroutRoute GroutRouteFor(AppPackageInfo package)
         {
-            string relay = BrowserSourceStack.RelayFileNameFor(isWindows: true);
+            return package.IsPackaged ? GroutRoute.PairedConnection : GroutRoute.NativeMessaging;
+        }
+
+        /// <summary>
+        /// The data folder. Packaged, it is the package's own folder, which is where Windows redirects new files under
+        /// AppData anyway: naming it outright gives File Explorer a path that exists, and keeps the Store copy's files
+        /// apart from a Setup copy's.
+        /// </summary>
+        public static string DataRootFor(AppPackageInfo package, string localAppData)
+        {
             return package.IsPackaged
-                ? Path.Combine(localAppData, "Microsoft", "WindowsApps", relay)
-                : Path.Combine(hostDirectory, relay);
+                ? Path.Combine(localAppData, "Packages", package.FamilyName!, "LocalCache", "Local", "MosaicShell")
+                : Path.Combine(localAppData, "MosaicShell");
         }
     }
 }

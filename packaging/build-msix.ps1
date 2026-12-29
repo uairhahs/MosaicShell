@@ -67,11 +67,6 @@ if (-not (Test-Path (Join-Path $StageDir "Host\MosaicShell.Host.exe"))) {
     throw "No stage at $StageDir. Run build-setup.ps1 -SkipInno first."
 }
 
-$relay = Join-Path $StageDir "Host\MosaicShell.BrowserRelay.exe"
-if (-not (Test-Path $relay)) {
-    throw "The stage has no $relay, which the manifest's execution alias names."
-}
-
 $msixDir = Join-Path $PSScriptRoot "msix"
 $layout = Join-Path $OutDir "msix-layout"
 if (Test-Path $layout) {

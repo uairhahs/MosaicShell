@@ -46,14 +46,17 @@ Output: `packaging/output/MosaicShell-{version}.msix`, **unsigned**. It is for u
 unsigned package cannot be sideloaded, so it is never attached to a GitHub release. The release workflow uploads it as
 the `msix-store-upload` workflow artifact. Needs the Windows SDK (MakeAppx).
 
-- [`msix/AppxManifest.xml`](msix/AppxManifest.xml) holds the Partner Center identity, the startup task and Grout's
-  relay alias. Registry and file writes are not virtualized (restricted capability `unvirtualizedResources`), so
-  Grout's browser registration and the data folder are the same as Setup's. Partner Center asks for a reason for that
-  capability on submission.
+- [`msix/AppxManifest.xml`](msix/AppxManifest.xml) holds the Partner Center identity and the startup task. Its only
+  restricted capability is `runFullTrust`. The Store refused `unvirtualizedResources` (December 2026), so Windows keeps
+  the package's registry and AppData writes private to it. Browsers therefore cannot find a native messaging
+  host here, so the Store copy listens for Grout on `127.0.0.1` instead, which needs no capability, and the two are
+  paired first (Grout's `docs/pairing.md`). It closes
+  connections from another person's Windows session unanswered. Setup and the portable zip use native messaging.
 - The MSIX version is `yyyy.(M*100+d).N.0` (`2026.12.20-b40` becomes `2026.1220.40.0`): four numbers of at most 65535,
   the fourth 0 as the Store requires, and always higher than the last upload.
 - The Host knows when it runs packaged (`AppPackageInfo`): Check for updates opens the Store listing instead of
-  downloading Setup, start at sign-in uses the startup task, and browsers are pointed at the relay alias.
+  downloading Setup, start at sign-in uses the startup task, Grout is paired over the local connection, and the data folder is the package's own
+  (`%LocalAppData%\Packages\<package family name>\LocalCache\Local\MosaicShell`), which Windows deletes on uninstall.
 
 ### Store disclosures
 

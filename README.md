@@ -166,7 +166,8 @@ reports a site-suffixed title or no artist). Get it from the link in the next se
 With the **Grout** browser extension installed, the heart and thumbs-down show and change the real state of the
 track whatever the browser window is doing: covered by other windows, minimised, or in another tab. MosaicShell
 registers Grout's connection for your account when it starts, so installing the extension is the only step, and it
-needs no administrator rights. Get Grout from its
+needs no administrator rights. The Microsoft Store copy is paired once instead: in Settings, Browser media, choose
+**Pair Grout**, then **Pair with MosaicShell** in Grout's popup, and confirm in both that they show the same code. Get Grout from its
 [Chrome Web Store listing](https://chromewebstore.google.com/detail/grout/pcjkacalabdgejinbmfdejicfhlonnpf); Edge
 installs it from the same page once you allow extensions from other stores. Grout runs only on YouTube Music, YouTube, Spotify and SoundCloud, and talks only
 to MosaicShell on your computer.

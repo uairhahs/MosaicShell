@@ -32,18 +32,26 @@ namespace MosaicShell.Core.Services
         }
 
 #if WINDOWS
-        /// <summary>The extension source first, then the accessibility fallback, both reading Windows' current session.</summary>
+        /// <summary>
+        /// The extension source first, then the accessibility fallback, both reading Windows' current session. How Grout
+        /// reaches this copy is <see cref="HostPlatform.AppPackagePolicy.GroutRouteFor"/>.
+        /// </summary>
         public static IBrowserMediaSource[] Create(Func<MediaSessionInfo?> session)
         {
-            _ = NativeHostRegistration.Register(
-                HostPlatform.AppPackagePolicy.RelayPathFor(
-                    HostPlatform.AppPackageInfo.Current,
-                    AppContext.BaseDirectory,
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
-                NativeHostRegistration.DefaultDataDirectory(),
-                new CurrentUserRegistry());
+            WindowsPairingVault? vault = null;
+            if (HostPlatform.AppPackagePolicy.GroutRouteFor(HostPlatform.AppPackageInfo.Current) == HostPlatform.GroutRoute.PairedConnection)
+            {
+                vault = new WindowsPairingVault(Path.Combine(AppPaths.ConfigDirectory, "GroutPairings.bin"));
+            }
+            else
+            {
+                _ = NativeHostRegistration.Register(
+                    Path.Combine(AppContext.BaseDirectory, RelayFileNameFor(isWindows: true)),
+                    NativeHostRegistration.DefaultDataDirectory(),
+                    new CurrentUserRegistry());
+            }
 
-            BrowserMediaSource extension = BrowserMediaSource.Create(() => session()?.Title, () => session()?.AppId);
+            BrowserMediaSource extension = BrowserMediaSource.Create(() => session()?.Title, () => session()?.AppId, vault);
             BrowserUiSource fallback = new(new WindowsBrowserUi(), FallbackSession(extension, session), TimeProvider.System);
             return [extension, fallback];
         }

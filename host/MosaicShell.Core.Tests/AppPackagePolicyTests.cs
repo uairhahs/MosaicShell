@@ -51,24 +51,30 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Unpackaged_browsers_start_the_relay_beside_the_Host()
+        public void Only_the_packaged_copy_needs_the_paired_connection_to_Grout()
         {
-            string path = AppPackagePolicy.RelayPathFor(
-                AppPackageInfo.Unpackaged, Path.Combine("C:", "Apps", "MosaicShell", "Host"), Path.Combine("C:", "Local"));
-
-            _ = path.Should().Be(Path.Combine("C:", "Apps", "MosaicShell", "Host", "MosaicShell.BrowserRelay.exe"));
+            // Windows keeps a package's registry writes to itself, so no browser would find the Store copy's registration.
+            _ = AppPackagePolicy.GroutRouteFor(AppPackageInfo.Unpackaged).Should().Be(GroutRoute.NativeMessaging);
+            _ = AppPackagePolicy.GroutRouteFor(Packaged).Should().Be(GroutRoute.PairedConnection);
         }
 
         [Fact]
-        public void Packaged_browsers_start_the_relay_through_its_execution_alias()
+        public void The_unpackaged_copy_keeps_its_data_in_local_app_data()
         {
-            // The package folder's name carries the version, so a path into it breaks on every Store update; the alias
-            // the manifest declares stays put.
-            string path = AppPackagePolicy.RelayPathFor(
-                Packaged, Path.Combine("C:", "Program Files", "WindowsApps", "Pkg_1.0.0.0_x64__abc", "Host"),
-                Path.Combine("C:", "Local"));
+            string local = Path.Combine("C:", "Local");
 
-            _ = path.Should().Be(Path.Combine("C:", "Local", "Microsoft", "WindowsApps", "MosaicShell.BrowserRelay.exe"));
+            _ = AppPackagePolicy.DataRootFor(AppPackageInfo.Unpackaged, local).Should().Be(Path.Combine(local, "MosaicShell"));
+        }
+
+        [Fact]
+        public void The_packaged_copy_names_the_folder_its_data_is_really_in()
+        {
+            // Windows redirects a package's new files under AppData here. Naming the folder outright lets File Explorer
+            // open it, and keeps the Store copy from mixing its files with a Setup copy's.
+            string local = Path.Combine("C:", "Local");
+
+            _ = AppPackagePolicy.DataRootFor(Packaged, local).Should().Be(
+                Path.Combine(local, "Packages", "Publisher.MosaicShell_abc123", "LocalCache", "Local", "MosaicShell"));
         }
     }
 }
