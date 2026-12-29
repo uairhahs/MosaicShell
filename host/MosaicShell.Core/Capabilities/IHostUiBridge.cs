@@ -15,6 +15,9 @@ namespace MosaicShell.Core.Capabilities
         Task ToggleOverlayAsync(string moduleId);
         void CloseOverlay(string moduleId);
         bool IsOverlayOpen(string moduleId);
+
+        /// <summary>Whether the Hub is the window in use.</summary>
+        bool IsHubActive { get; }
         void FocusOverlay(string moduleId);
         void OpenModuleConfig(string moduleId);
         void RefreshOverlay(string moduleId);
@@ -40,6 +43,8 @@ namespace MosaicShell.Core.Capabilities
         }
 
         public void CloseOverlay(string moduleId) { }
+        public bool IsHubActive => false;
+
         public bool IsOverlayOpen(string moduleId)
         {
             return false;

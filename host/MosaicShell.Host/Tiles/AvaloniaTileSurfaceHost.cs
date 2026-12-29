@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -286,7 +287,8 @@ namespace MosaicShell.Host.Tiles
                 return;
             }
 
-            SessionStore.Save(_windows.Values.Select(w => w.State));
+            // An overlay goes when it is left, so only one that is pinned is there again at the next start.
+            SessionStore.Save(_windows.Values.Where(w => w.IsDesktopWidget || ModuleOverlaySettings.IsPinned(w.ModuleId)).Select(w => w.State));
             foreach (TileOverlayWindow window in _windows.Values)
             {
                 Remember(window);
@@ -340,7 +342,9 @@ namespace MosaicShell.Host.Tiles
         /// <summary>Where it was put back, until it is moved: its size, and so what fits the screen, comes later.</summary>
         private PixelPoint? _putBackAt;
         private bool _isGone;
-        private readonly OverlayDismissLink? _dismissLink;
+        private readonly ContextMenu _menu;
+        private readonly Stopwatch _hubAsked = new();
+        private readonly OverlayDismissal? _dismissal;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi, ITransparencyEffects transparency)
@@ -385,7 +389,7 @@ namespace MosaicShell.Host.Tiles
 
             if (surface is IConfigurableTile configurable)
             {
-                configurable.ConfigureRequested += (_, _) => _hostUi.OpenModuleConfig(ModuleId);
+                configurable.ConfigureRequested += (_, _) => Configure();
             }
 
             ScalingChanged += (_, _) => ShapeBlur();
@@ -442,11 +446,12 @@ namespace MosaicShell.Host.Tiles
             shell.PointerMoved += OnSurfacePointerMoved;
             AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel);
             shell.PointerCaptureLost += (_, _) => _pressed = null;
-            shell.ContextMenu = BuildContextMenu();
+            _menu = BuildContextMenu();
+            shell.ContextMenu = _menu;
             Content = shell;
             if (!IsDesktopWidget)
             {
-                _dismissLink = new OverlayDismissLink(this, ModuleId);
+                _dismissal = new OverlayDismissal(this, ModuleId, IsInUse);
             }
 
             KeyDown += (_, e) =>
@@ -739,12 +744,27 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
+        private void Configure()
+        {
+            _hubAsked.Restart();
+            _hostUi.OpenModuleConfig(ModuleId);
+        }
+
+        /// <summary>
+        /// Whether an overlay without the focus is still being used: through its menu, or its page in the Hub, which can
+        /// take a moment to come up.
+        /// </summary>
+        private bool IsInUse()
+        {
+            return _menu.IsOpen || _hostUi.IsHubActive || (_hubAsked.IsRunning && _hubAsked.Elapsed < TimeSpan.FromSeconds(2));
+        }
+
         private ContextMenu BuildContextMenu()
         {
             ContextMenu menu = new();
 
             MenuItem configure = new() { Header = "Configure in Hub" };
-            configure.Click += (_, _) => _hostUi.OpenModuleConfig(ModuleId);
+            configure.Click += (_, _) => Configure();
             _ = menu.Items.Add(configure);
 
             MenuItem align = new() { Header = "Align" };
@@ -924,7 +944,7 @@ namespace MosaicShell.Host.Tiles
                 Dispatcher.UIThread.Post(() =>
                 {
                     ApplyBackdrop();
-                    _dismissLink?.Follow();
+                    _dismissal?.Follow();
                     _dragged = TileEdge.None;
                     if (_surface is IPlacedTile placed && placed.Place != _place)
                     {

@@ -180,6 +180,8 @@ namespace MosaicShell.Core.Modules.Settings
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the mixer from any app.")
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
+                .Toggle("Pinned", "Keep open when you click elsewhere", s => s.Pinned, (s, v) => s.Pinned = v, Live)
+                .UnusedWhen(s => s.Style == MixdeckLook.FullScreen ? "Full screen closes with a click beside the levels." : null)
                 .Build();
         }
 

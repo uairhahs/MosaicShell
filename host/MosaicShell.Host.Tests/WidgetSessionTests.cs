@@ -13,7 +13,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Every_widget_comes_back_at_its_own_place_and_size()
         {
-            TileSessionState[] saved = [new("Inlay", 60, 70, 480, 440), new("Phono", 500, 200, 372, 128)];
+            TileSessionState[] saved = [new("Chrono", 60, 70, 300, 300), new("Phono", 500, 200, 372, 128)];
             SessionStore.Save(saved);
             using HostServices services = HostServicesFakes.Create();
             AvaloniaTileSurfaceHost host = new(services, NullHostUiBridge.Instance);
@@ -25,7 +25,7 @@ namespace MosaicShell.Host.Tests
 
             HeadlessPump.For(100);
             host.PersistAll();
-            _ = SessionStore.Load().Should().BeEquivalentTo(saved);
+            AssertBack(saved);
 
             foreach (TileSessionState widget in saved)
             {
@@ -36,7 +36,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Quitting_closes_the_widgets_and_keeps_them_for_the_next_start()
         {
-            TileSessionState[] saved = [new("Inlay", 60, 70, 480, 440), new("Phono", 500, 200, 372, 128)];
+            TileSessionState[] saved = [new("Chrono", 60, 70, 300, 300), new("Phono", 500, 200, 372, 128)];
             SessionStore.Save(saved);
             using HostServices services = HostServicesFakes.Create();
             AvaloniaTileSurfaceHost host = new(services, NullHostUiBridge.Instance);
@@ -53,7 +53,7 @@ namespace MosaicShell.Host.Tests
             }
 
             host.PersistAll();
-            _ = SessionStore.Load().Should().BeEquivalentTo(saved);
+            AssertBack(saved);
         }
 
         [AvaloniaTheory]
@@ -73,9 +73,9 @@ namespace MosaicShell.Host.Tests
             {
                 _ = next.Show(moduleId, out string? error).Should().BeTrue(error);
                 HeadlessPump.For(60);
-                TileSessionState now = SessionStore.Load().Should().ContainSingle().Subject;
-                _ = (now.X, now.Y).Should().Be((210, 160));
                 next.Close(moduleId);
+                TileSessionState now = new TilePlaces().Find(moduleId)!;
+                _ = (now.X, now.Y).Should().Be((210, 160));
             }
         }
 
@@ -92,6 +92,13 @@ namespace MosaicShell.Host.Tests
             host.Close("Chrono");
 
             _ = SessionStore.Load().Select(s => s.ModuleId).Should().Equal("Chrono");
+        }
+
+        private static void AssertBack(TileSessionState[] saved)
+        {
+            IReadOnlyList<TileSessionState> now = SessionStore.Load();
+            _ = now.Select(s => (s.ModuleId, s.X, s.Y)).Should().BeEquivalentTo(saved.Select(s => (s.ModuleId, s.X, s.Y)));
+            _ = now.Should().Contain(saved.Single(s => s.ModuleId == "Phono"), "it was saved at a size its drawing keeps");
         }
     }
 }

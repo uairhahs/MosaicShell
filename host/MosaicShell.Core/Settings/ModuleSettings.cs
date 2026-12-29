@@ -459,6 +459,9 @@ namespace MosaicShell.Core.Settings
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+X";
         public bool CloseOnEscape { get; set; } = true;
 
+        /// <summary>Stays open while other windows are used.</summary>
+        public bool Pinned { get; set; }
+
         public bool Upgrade()
         {
             bool old = Version < CurrentVersion;

@@ -244,7 +244,8 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Phono     | Media player widget                                               | MIT     |
 | Canvas    | System information widget with three styles                       | MIT     |
 
-Mixdeck, Inlay, Chord and Substrate open with a shortcut. The same shortcut closes them, as do Esc and the button under them.
+Mixdeck, Inlay, Chord and Substrate open with a shortcut. The same shortcut closes them, as do Esc, a click
+anywhere else and the Dismiss button. The pin beside Mixdeck's button keeps it open while you use other windows.
 
 ### Tessera styles
 

@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
@@ -67,6 +69,8 @@ namespace MosaicShell.Host.Capabilities
         {
             Dispatcher.UIThread.Post(() => getTileHost().Close(moduleId));
         }
+
+        public bool IsHubActive => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow.IsActive: true };
 
         public bool IsOverlayOpen(string moduleId)
         {

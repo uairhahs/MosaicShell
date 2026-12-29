@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using MosaicShell.Core.Modules.Tessera;
 
@@ -12,10 +13,26 @@ namespace MosaicShell.Host.Capabilities
     /// </summary>
     internal sealed class FlyoutDismissLink : Window
     {
+        private readonly StackPanel _row;
+
         public DismissPill Pill { get; } = new();
 
-        public FlyoutDismissLink()
+        /// <param name="before">What stands left of it, if anything.</param>
+        public FlyoutDismissLink(Control? before = null)
         {
+            _row = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = TesseraFlyoutDismissSpec.GapDip,
+                // Windows makes no window this low, and the rest of the height must not push it down.
+                VerticalAlignment = VerticalAlignment.Top,
+            };
+            if (before is not null)
+            {
+                _row.Children.Add(before);
+            }
+
+            _row.Children.Add(Pill);
             Title = "MosaicShell - Dismiss";
             WindowDecorations = WindowDecorations.None;
             CanResize = false;
@@ -27,7 +44,7 @@ namespace MosaicShell.Host.Capabilities
             SizeToContent = SizeToContent.WidthAndHeight;
             TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
             Background = Brushes.Transparent;
-            Content = Pill;
+            Content = _row;
             Opacity = 0;
             Transitions =
             [
@@ -46,13 +63,13 @@ namespace MosaicShell.Host.Capabilities
         {
             double monitorScale = beside.RenderScaling > 0.1 ? beside.RenderScaling : 1.0;
             Pill.ApplyScale(scale);
-            // Measured on the pill itself: a window that has never been shown measures 0x0.
-            Pill.Measure(Size.Infinity);
+            // Measured on the content itself: a window that has never been shown measures 0x0.
+            _row.Measure(Size.Infinity);
             PixelRect work = beside.Screens?.ScreenFromWindow(beside)?.WorkingArea ?? new PixelRect(0, 0, int.MaxValue / 2, int.MaxValue / 2);
             (int x, int y) = TesseraFlyoutDismissSpec.ResolvePlacement(
                 cluster,
-                (int)Math.Ceiling(Pill.DesiredSize.Width * monitorScale),
-                (int)Math.Ceiling(Pill.DesiredSize.Height * monitorScale),
+                (int)Math.Ceiling(_row.DesiredSize.Width * monitorScale),
+                (int)Math.Ceiling(_row.DesiredSize.Height * monitorScale),
                 (int)Math.Round(TesseraFlyoutDismissSpec.GapDip * scale * monitorScale),
                 work.Y,
                 work.Bottom);

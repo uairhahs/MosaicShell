@@ -1,4 +1,6 @@
+using System.Reflection;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -40,7 +42,7 @@ namespace MosaicShell.Host.Tests
             return _open.SelectMany(w => w.GetVisualDescendants()).OfType<DismissPill>().Single();
         }
 
-        private static void Click(DismissPill pill)
+        private static void Click(PillButton pill)
         {
             Window window = (Window)TopLevel.GetTopLevel(pill)!;
             Point at = pill.TranslatePoint(new Point(pill.Bounds.Width / 2, pill.Bounds.Height / 2), window)!.Value;
@@ -56,7 +58,7 @@ namespace MosaicShell.Host.Tests
         public void A_click_on_it_closes_the_overlay_and_takes_the_button_along(string moduleId)
         {
             _ = Show(moduleId);
-            _ = Pill().Label.Should().Contain("dismiss");
+            _ = AutomationProperties.GetName(Pill()).Should().Be("Dismiss (Esc)", "it has the focus");
 
             Click(Pill());
             _ = HeadlessPump.Until(() => _closed.Count == 1).Should().BeTrue();
@@ -90,6 +92,60 @@ namespace MosaicShell.Host.Tests
             _ = _open.Should().ContainSingle().Which.Should().BeOfType<ScreenTileWindow>();
             Click(Pill());
             _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(ModuleIds.Mixdeck)]
+        [InlineData(ModuleIds.Chord)]
+        [InlineData(ModuleIds.Inlay)]
+        public void Using_another_window_closes_it(string moduleId)
+        {
+            _ = Show(moduleId);
+            UseAnother();
+            _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+            _ = _closed.Should().Equal(moduleId);
+        }
+
+        [AvaloniaFact]
+        public void Pinned_it_stays_and_without_the_pin_it_goes()
+        {
+            _ = Show(ModuleIds.Mixdeck);
+            PinPill pin = _open.SelectMany(w => w.GetVisualDescendants()).OfType<PinPill>().Single();
+            Click(pin);
+            HeadlessPump.For(60);
+            _ = AutomationProperties.GetName(pin).Should().StartWith("Pinned");
+
+            UseAnother();
+            HeadlessPump.For(500);
+            _ = _closed.Should().BeEmpty();
+            _ = AutomationProperties.GetName(Pill()).Should().Be("Dismiss", "Esc goes to the other window");
+
+            ModuleOverlaySettings.TogglePin(ModuleIds.Mixdeck);
+            Window link = _open.OfType<FlyoutDismissLink>().Single();
+            link.MouseMove(new Point(-50, -50));
+            _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Only_a_pinned_one_is_there_again_at_the_next_start(bool pinned)
+        {
+            if (pinned)
+            {
+                ModuleOverlaySettings.TogglePin(ModuleIds.Mixdeck);
+            }
+
+            AvaloniaTileSurfaceHost host = Show(ModuleIds.Mixdeck);
+            _ = SessionStore.Load().Should().HaveCount(pinned ? 1 : 0);
+            host.Close(ModuleIds.Mixdeck);
+        }
+
+        /// <summary>Takes the focus from the overlay, as another app does; the headless platform never tells a window that.</summary>
+        private void UseAnother()
+        {
+            _ = typeof(WindowBase).GetMethod("HandleDeactivated", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .Invoke(_open.OfType<TileOverlayWindow>().Single(), null);
         }
 
         [AvaloniaFact]

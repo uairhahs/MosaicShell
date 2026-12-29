@@ -41,6 +41,8 @@ namespace MosaicShell.Core.Tests
 
         public string? OpenOverlay { get; set; }
 
+        public bool IsHubActive => false;
+
         public bool IsOverlayOpen(string moduleId)
         {
             return moduleId == OpenOverlay;

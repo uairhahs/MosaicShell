@@ -47,14 +47,17 @@ namespace MosaicShell.Core.Tests
             _ = ModuleOverlaySettings.CloseOnEscape("Chord").Should().BeTrue();
         }
 
-        [Theory]
-        [InlineData(true, true, "Esc or click to dismiss")]
-        [InlineData(true, false, "Click to dismiss")]
-        [InlineData(false, true, "Click to dismiss")]
-        public void The_dismiss_button_names_Esc_only_when_Esc_works(bool closeOnEscape, bool hasFocus, string expected)
+        [Fact]
+        public void Only_Mixdeck_can_be_pinned_and_it_is_remembered()
         {
-            ModuleSettingsStore.Save("Mixdeck", new MixdeckSettings { CloseOnEscape = closeOnEscape });
-            _ = ModuleOverlaySettings.DismissPrompt("Mixdeck", hasFocus).Should().Be(expected);
+            foreach (string id in new[] { "Mixdeck", "Chord", "Inlay", "Substrate" })
+            {
+                ModuleOverlaySettings.TogglePin(id);
+                _ = ModuleOverlaySettings.IsPinned(id).Should().Be(id == "Mixdeck");
+            }
+
+            ModuleOverlaySettings.TogglePin("Mixdeck");
+            _ = ModuleOverlaySettings.IsPinned("Mixdeck").Should().BeFalse();
         }
     }
 }

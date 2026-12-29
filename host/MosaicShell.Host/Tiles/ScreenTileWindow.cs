@@ -50,11 +50,11 @@ namespace MosaicShell.Host.Tiles
             bool atSide = look.Place == AlignPreset.TopRight;
             DismissPill dismiss = new()
             {
-                Label = ModuleOverlaySettings.DismissPrompt(info.Id, hasFocus: true),
-                HorizontalAlignment = atSide ? HorizontalAlignment.Right : HorizontalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 12, 0, 0),
                 [DockPanel.DockProperty] = Dock.Bottom,
             };
+            dismiss.ShowEsc(ModuleOverlaySettings.CloseOnEscape(info.Id));
             dismiss.Clicked += Leave;
             _place = new Border
             {
