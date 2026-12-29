@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using FluentAssertions;
 using MosaicShell.Core.Capabilities;
@@ -109,6 +110,45 @@ namespace MosaicShell.Host.Tests
             finally
             {
                 NativeTranslucencyPlatform.Set(before);
+                TesseraGlass.UseNativeTranslucencyChrome = false;
+                TesseraGlass.SuppressInnerSkiaGlass = false;
+            }
+        }
+
+        [AvaloniaTheory]
+        [InlineData(StyleIds.FluentSplit, false)]
+        [InlineData(StyleIds.FluentTopSplit, false)]
+        [InlineData(StyleIds.Meter, false)]
+        [InlineData(StyleIds.Gnome, false)]
+        [InlineData(StyleIds.FluentSplit, true)]
+        public void Only_the_volume_card_of_plain_glass_glows_in_the_accent(string layout, bool frosted)
+        {
+            NativeTranslucencyBackend before = NativeTranslucencyPlatform.Backend;
+            TesseraFlyoutMaterial material = TesseraPalette.Material;
+            try
+            {
+                NativeTranslucencyPlatform.Set(NativeTranslucencyBackend.WindowsAcrylic);
+                _ = TesseraFlyoutGlassBinder.ApplyForLiveFlyout(settingsWantBlur: true, nativeTranslucencyEligible: true);
+                TesseraPalette.ApplyMaterial(TesseraFlyoutMaterialFactory.Create(
+                    useAcrylic: true, nativeTranslucencyEligible: true, frostedChoice: frosted));
+                foreach (TesseraStackedPanelRole part in TesseraNativeTranslucencyStackedPolicy.ResolveVolumeMediaPanels())
+                {
+                    using IDisposable role = TesseraStackedBuildContext.Begin(part);
+                    Window window = Show(TesseraStyleFactory.CreateLayoutPanel(layout, Flyout(layout)));
+                    Color glow = Color.FromArgb(
+                        NativeTranslucencyAcrylicSpec.VolumeGlowBottomAlpha, TesseraPalette.Accent.R, TesseraPalette.Accent.G, TesseraPalette.Accent.B);
+
+                    int glows = window.GetVisualDescendants().OfType<Border>()
+                        .Count(b => b.Background is LinearGradientBrush fill && fill.GradientStops[^1].Color == glow);
+
+                    _ = glows.Should().Be(part == TesseraStackedPanelRole.Volume && !frosted ? 1 : 0, $"{layout} {part}");
+                    window.Close();
+                }
+            }
+            finally
+            {
+                NativeTranslucencyPlatform.Set(before);
+                TesseraPalette.ApplyMaterial(material);
                 TesseraGlass.UseNativeTranslucencyChrome = false;
                 TesseraGlass.SuppressInnerSkiaGlass = false;
             }
