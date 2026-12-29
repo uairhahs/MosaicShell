@@ -20,7 +20,7 @@ namespace MosaicShell.Host.Tests
     public sealed class PhonoTileTests : HeadlessHostTest
     {
         private static readonly MediaSessionInfo Track = new(
-            "Evening Light", "Sample Artist", "app", IsPlaying: true, PositionSeconds: 60, DurationSeconds: 240, LikeRating: 0, Capabilities: BrowserMediaCapabilities.Rating);
+            "Evening Light", "Sample Artist", "app", IsPlaying: true, PositionSeconds: 60, DurationSeconds: 240, LikeRating: 0, Capabilities: BrowserMediaCapabilities.Rating | BrowserMediaCapabilities.Dislike);
 
         private readonly FakeMediaSessionService _media = new() { Current = Track };
 
@@ -87,6 +87,34 @@ namespace MosaicShell.Host.Tests
         [InlineData("Compact", false)]
         [InlineData("Square", false)]
         [InlineData("Square", true)]
+        public void A_click_on_the_cover_or_the_names_opens_the_playing_app_and_a_drag_does_not(string style, bool round)
+        {
+            Save(style, s => s.RoundCover = round);
+            TileOverlayWindow window = Open();
+            Point cover = style == "Compact" ? new(60, 60) : round ? new(128, 60) : new(128, 40);
+            Point title = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Track.Title).TranslatePoint(new Point(20, 8), window)!.Value;
+            foreach ((Point at, int calls) in new[] { (cover, 1), (title, 2) })
+            {
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+                HeadlessPump.For(20);
+
+                _ = _media.OpenAppCalls.Should().Be(calls, $"{at}");
+            }
+
+            window.MouseDown(cover, MouseButton.Left);
+            window.MouseMove(cover + new Point(12, 0));
+            window.MouseUp(cover + new Point(12, 0), MouseButton.Left);
+            HeadlessPump.For(20);
+
+            _ = _media.OpenAppCalls.Should().Be(2, "that was a drag");
+            window.Close();
+        }
+
+        [AvaloniaTheory]
+        [InlineData("Compact", false)]
+        [InlineData("Square", false)]
+        [InlineData("Square", true)]
         public void The_buttons_reach_the_player(string style, bool round)
         {
             Save(style, s => s.RoundCover = round);
@@ -100,6 +128,13 @@ namespace MosaicShell.Host.Tests
             _ = _media.LikeAsked.Should().BeTrue();
             Click(window, Named(window, "Remove like"));
             _ = _media.LikeAsked.Should().BeFalse();
+
+            Click(window, Named(window, "Like"));
+            Click(window, Named(window, "Dislike"));
+            _ = _media.DislikeAsked.Should().BeTrue();
+            _ = Named(window, "Like").IsVisible.Should().BeTrue("a track is not both");
+            Click(window, Named(window, "Remove dislike"));
+            _ = _media.DislikeAsked.Should().BeFalse();
             window.Close();
         }
 
@@ -128,16 +163,19 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
-        public void The_heart_shows_only_where_the_player_has_a_like()
+        public void The_heart_and_the_thumb_show_only_where_the_player_has_them()
         {
             Save("Compact");
             TileOverlayWindow window = Open();
-            _ = Named(window, "Like").IsVisible.Should().BeTrue();
+            foreach (BrowserMediaCapabilities can in new[] { BrowserMediaCapabilities.Rating | BrowserMediaCapabilities.Dislike, BrowserMediaCapabilities.Rating, BrowserMediaCapabilities.None })
+            {
+                _media.Current = Track with { Capabilities = can };
+                HeadlessPump.For(20);
 
-            _media.Current = Track with { Capabilities = BrowserMediaCapabilities.None };
-            HeadlessPump.For(20);
+                _ = Named(window, "Like").IsVisible.Should().Be(can.HasFlag(BrowserMediaCapabilities.Rating));
+                _ = Named(window, "Dislike").IsVisible.Should().Be(can.HasFlag(BrowserMediaCapabilities.Dislike));
+            }
 
-            _ = Named(window, "Like").IsVisible.Should().BeFalse();
             window.Close();
         }
 

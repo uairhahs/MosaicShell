@@ -42,14 +42,17 @@ namespace MosaicShell.Host.Capabilities
             CloseSingleTesseraWindowIfAny();
             _stackedSession ??= new TesseraStackedSession();
 
-            if (allowLivePatch && TryPatchStacked(request, resetDismiss))
+            // A patch or a revive keeps the panels as they were built, so both need the structure they were built with.
+            bool sameStructure = GetStackedWindowsFromSession().All(w =>
+                FlyoutStructureKey.From(request, TesseraFlyoutSessionMode.Single).CanPatch(w.BuiltStructure));
+            if (allowLivePatch && sameStructure && TryPatchStacked(request, resetDismiss))
             {
                 _stackedSession.Kind = request.Kind;
                 _stackedSession.StyleId = request.StyleId;
                 return;
             }
 
-            if (TryReviveStacked(request, resetDismiss))
+            if (sameStructure && TryReviveStacked(request, resetDismiss))
             {
                 _stackedSession.Kind = request.Kind;
                 _stackedSession.StyleId = request.StyleId;

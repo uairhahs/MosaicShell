@@ -285,8 +285,8 @@ ring goes around the time or only the date, and Graph can show the digital time 
 ![Phono in its two styles, Compact and Square, with a round cover, colours from the cover, and Square's buttons.](.github/res/promo/phono-styles.png)
 
 Compact is a small row; Square is the cover itself, and its buttons appear when you point at it. Either can have a round
-cover or take its colours from the cover, and you can leave out the artist or the progress. The heart shows where the
-player has a like to press.
+cover or take its colours from the cover, and you can leave out the artist or the progress. The heart and
+thumbs-down show where the player has them to press. Click the cover, title or artist to open the app that is playing.
 
 ### Moving and resizing widgets
 

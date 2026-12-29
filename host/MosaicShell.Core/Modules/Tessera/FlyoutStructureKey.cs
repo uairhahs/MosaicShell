@@ -21,7 +21,9 @@ namespace MosaicShell.Core.Modules.Tessera
         bool Acrylic,
         bool BackdropBlur,
         string Accent,
-        bool NativeTranslucency = false)
+        bool NativeTranslucency = false,
+        string ArtworkPlace = TesseraArtworkPlaces.Left,
+        bool ShowProgress = true)
     {
         /// <summary>The key of <paramref name="request"/> as it would be built on <paramref name="topology"/>.</summary>
         public static FlyoutStructureKey From(FlyoutRequest request, TesseraFlyoutSessionMode topology)
@@ -37,7 +39,9 @@ namespace MosaicShell.Core.Modules.Tessera
                 BackdropBlur: TesseraFlyoutRequestBuilder.BackdropBlurFromPayload(payload),
                 Accent: TesseraFlyoutRequestBuilder.AccentFromPayload(payload) ?? string.Empty,
                 NativeTranslucency: TesseraFlyoutMaterialFactory.FromPayload(payload, request.StyleId, request.Kind)
-                    .UseNativeTranslucency);
+                    .UseNativeTranslucency,
+                ArtworkPlace: payload?.GetValueOrDefault("artworkPlace") ?? TesseraArtworkPlaces.Left,
+                ShowProgress: payload?.GetValueOrDefault("showProgress") is not "0");
         }
 
         /// <summary>True when a flyout built with <paramref name="builtFrom"/> can take this request as a patch.</summary>

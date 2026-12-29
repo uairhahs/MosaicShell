@@ -30,6 +30,16 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
+        [InlineData(TileZLayer.Desktop, false, false)]
+        [InlineData(TileZLayer.Desktop, true, true)]
+        [InlineData(TileZLayer.Normal, false, true)]
+        [InlineData(TileZLayer.AlwaysOnTop, false, true)]
+        public void Nothing_raises_a_window_on_the_desktop(TileZLayer layer, bool toBottom, bool expected)
+        {
+            _ = TileZLayerPolicy.MayRestack(layer, toBottom).Should().Be(expected);
+        }
+
+        [Theory]
         [InlineData(true, false, true)]
         [InlineData(false, true, true)]
         [InlineData(false, false, false)]
