@@ -71,6 +71,48 @@ namespace MosaicShell.Core.Services
         int BrowserConnections { get; }
     }
 
+    /// <summary>A browser paired with Grout, for Settings.</summary>
+    public sealed record PairedBrowserInfo(string Id, string Browser, DateTimeOffset PairedAt, bool Connected)
+    {
+        public string PairedText => "Paired " + PairedAt.ToLocalTime().ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Where pairing stands, for Settings.</summary>
+    /// <param name="Step">How far the attempt is.</param>
+    /// <param name="Code">The code on show, in the steps that have one.</param>
+    /// <param name="PortsBusy">Every port Grout looks on is taken by other programs.</param>
+    /// <param name="NeedsPairingAgain">The browser of a Grout that connected just now with a pairing this copy does not have.</param>
+    /// <param name="Browsers">Every paired browser.</param>
+    public sealed record BrowserPairingState(
+        BrowserBridge.BrowserPairingStep Step,
+        string? Code,
+        bool PortsBusy,
+        string? NeedsPairingAgain,
+        IReadOnlyList<PairedBrowserInfo> Browsers);
+
+    /// <summary>Pairing with Grout, for a copy it reaches over the local connection. The person drives it from Settings.</summary>
+    public interface IBrowserPairing
+    {
+        BrowserPairingState Pairing { get; }
+
+        /// <summary>May come from any thread.</summary>
+        event EventHandler? PairingChanged;
+
+        void OpenPairing();
+
+        void ConfirmPairing();
+
+        void CancelPairing();
+
+        void Forget(string id);
+    }
+
+    /// <summary>A media stack that may need pairing; null where Grout uses native messaging.</summary>
+    public interface IBrowserPairingSource
+    {
+        IBrowserPairing? Pairing { get; }
+    }
+
     /// <summary>One browser tab's player, with a key that stays the same for that tab.</summary>
     public sealed record BrowserTabPlayer(string Key, BrowserPlayerSnapshot Snapshot);
 

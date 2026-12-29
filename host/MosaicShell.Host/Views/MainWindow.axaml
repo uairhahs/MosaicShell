@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:MosaicShell.Host.ViewModels"
         xmlns:views="using:MosaicShell.Host.Views"
+        xmlns:services="using:MosaicShell.Core.Services"
         xmlns:tessera="using:MosaicShell.Host.Tiles.Tessera"
         xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
@@ -750,26 +751,79 @@
 
             <Separator />
 
-            <!-- Browser media -->
+            <!-- Browser media: Grout's state, and pairing where the copy needs it (HubSettingsLayout.GroutView) -->
             <StackPanel Spacing="10">
               <TextBlock Classes="sectionTitle" Text="Browser media" />
               <TextBlock Classes="sectionHint" Margin="0" TextWrapping="Wrap"
                          Text="Grout, MosaicShell's browser extension, gives the media pop-up the real title, artist and cover from YouTube Music, YouTube, Spotify and SoundCloud, and lets the heart and thumbs-down work." />
               <Grid ColumnDefinitions="Auto,*,Auto">
-                <!-- A status light: green and glowing while Grout is connected, red while it is not. -->
+                <!-- A status light in the colours of Grout's popup: green connected, orange needs you, blue waiting. -->
                 <Panel Width="12" Height="12" Margin="2,0,12,0" VerticalAlignment="Center">
                   <Border Width="12" Height="12" CornerRadius="6" IsVisible="{Binding IsGroutConnected}"
-                          Background="#22C55E" BoxShadow="0 0 8 2 #8022C55E"
+                          Background="#5BE077" BoxShadow="0 0 8 2 #805BE077"
                           AutomationProperties.Name="Grout connected" />
                   <Border Width="12" Height="12" CornerRadius="6" IsVisible="{Binding IsGroutDisconnected}"
-                          Background="#EF4444" BoxShadow="0 0 8 2 #80EF4444"
+                          Background="#E5602B" BoxShadow="0 0 8 2 #80E5602B"
                           AutomationProperties.Name="Grout not connected" />
+                  <Border Width="12" Height="12" CornerRadius="6" IsVisible="{Binding IsGroutWaiting}"
+                          Background="#67B8E7" BoxShadow="0 0 8 2 #8067B8E7"
+                          AutomationProperties.Name="Waiting for Grout" />
                 </Panel>
-                <TextBlock Grid.Column="1" Text="{Binding BrowserMediaStatus}" TextWrapping="Wrap" VerticalAlignment="Center"
-                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                <Button Grid.Column="2" Content="Get Grout" Margin="12,0,0,0" IsVisible="{Binding OffersGroutInstall}"
-                        Command="{Binding OpenGroutCommand}" />
+                <TextBlock Grid.Column="1" Text="{Binding Grout.Status}" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
+                  <Button Content="Get Grout" IsVisible="{Binding Grout.OffersInstall}" Command="{Binding OpenGroutCommand}" />
+                  <Button Classes="accent" Content="{Binding Grout.PairLabel}" IsVisible="{Binding OffersMainPairing}"
+                          Command="{Binding PairGroutCommand}" />
+                </StackPanel>
               </Grid>
+              <Border HorizontalAlignment="Left" Padding="20,10" CornerRadius="8"
+                      Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
+                      IsVisible="{Binding Grout.Code, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Text="{Binding Grout.Code}" FontSize="28" FontWeight="SemiBold" LetterSpacing="2" FontFeatures="tnum"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+              </Border>
+              <TextBlock Classes="sectionHint" Margin="0" TextWrapping="Wrap" Text="{Binding Grout.Hint}"
+                         IsVisible="{Binding Grout.Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Grout.CanCancel}">
+                <Button Classes="accent" Content="Codes match" IsVisible="{Binding Grout.CanConfirm}"
+                        Command="{Binding ConfirmGroutPairingCommand}" />
+                <Button Content="Cancel" Command="{Binding CancelGroutPairingCommand}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding PairedBrowsers}" IsVisible="{Binding PairedBrowsers.Count}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="8" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="services:PairedBrowserInfo">
+                    <Border Padding="12,10" CornerRadius="8" Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <StackPanel VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Browser}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                          <TextBlock Classes="sectionHint" Margin="0" Text="{Binding PairedText}" />
+                        </StackPanel>
+                        <Panel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                          <Border Padding="10,2" CornerRadius="10" IsVisible="{Binding Connected}"
+                                  Background="{DynamicResource AccentFillColorDefaultBrush}">
+                            <TextBlock Text="Connected" FontSize="12" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                          </Border>
+                          <Border Padding="10,2" CornerRadius="10" IsVisible="{Binding !Connected}"
+                                  Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                            <TextBlock Text="Not connected" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                          </Border>
+                        </Panel>
+                        <Button Grid.Column="2" Content="Forget" CommandParameter="{Binding Id}"
+                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).ForgetBrowserCommand}"
+                                AutomationProperties.HelpText="{Binding Browser}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Content="{Binding Grout.PairLabel}" HorizontalAlignment="Left" IsVisible="{Binding OffersOtherPairing}"
+                      Command="{Binding PairGroutCommand}" />
             </StackPanel>
 
             <Separator />

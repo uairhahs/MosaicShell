@@ -84,7 +84,8 @@ Widgets, then Settings and About, and folds to icons on a narrow window. There i
   (`ModuleRemovalPolicy`).
 - **Settings**: General (what closing the window does, as a radio group; start at sign-in, and
   whether that start stays in the tray; reduce motion), Updates,
-  Browser media (Grout's status light, `GroutLight`) and Diagnostics, folded.
+  Browser media (Grout's status light, `GroutLight`; in the Store copy also pairing with Grout, `HubSettingsLayout.GroutView`) and
+  Diagnostics, folded.
 - **First run** (`Install/FirstRunPolicy`, `MainViewModel.FirstRun`): on a new install the Host adds the default
   modules (`Install/DefaultModulesPolicy`), turns them on, and shows one screen with them, each with its switch and,
   for background modules, Show it on screen; Done lands on Home. A new install is one whose data folder held no saved

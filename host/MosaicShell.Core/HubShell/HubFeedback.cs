@@ -1,4 +1,6 @@
 using MosaicShell.Core.HostPlatform;
+using MosaicShell.Core.Services;
+using MosaicShell.Core.Services.BrowserBridge;
 
 namespace MosaicShell.Core.HubShell
 {
@@ -31,12 +33,40 @@ namespace MosaicShell.Core.HubShell
         }
     }
 
-    /// <summary>Browser media's status light: green while Grout is connected, red while not, none without a bridge.</summary>
+    /// <summary>
+    /// Browser media's status light, in the colours of Grout's own popup: green connected, orange when the person has
+    /// something to do, blue while waiting, none without a bridge.
+    /// </summary>
     public enum GroutLight
     {
         None,
         Connected,
         Disconnected,
+        Waiting,
+    }
+
+    /// <summary>
+    /// What Browser media shows: the light and its line, and what can be pressed. A null label leaves its button out.
+    /// </summary>
+    public sealed record GroutSettingsView(GroutLight Light, string Status)
+    {
+        public string? Hint { get; init; }
+
+        /// <summary>The code to compare, in two halves, with Codes match unless the person already agreed.</summary>
+        public string? Code { get; init; }
+
+        public bool CanConfirm { get; init; }
+
+        public bool CanCancel { get; init; }
+
+        public bool OffersInstall { get; init; }
+
+        public string? PairLabel { get; init; }
+
+        /// <summary>Set when pairing is what the person came for; otherwise the button is a quiet one under the list.</summary>
+        public bool PairIsMain { get; init; }
+
+        public IReadOnlyList<PairedBrowserInfo> Browsers { get; init; } = [];
     }
 
     /// <summary>One choice for what closing the Hub window does.</summary>
@@ -101,6 +131,85 @@ namespace MosaicShell.Core.HubShell
                 null => GroutLight.None,
                 0 => GroutLight.Disconnected,
                 _ => GroutLight.Connected,
+            };
+        }
+
+        /// <summary>
+        /// Browser media as a whole. <paramref name="pairing"/> is null where Grout uses native messaging, which needs no
+        /// pairing. The words match Grout's popup, since the two are read side by side.
+        /// </summary>
+        public static GroutSettingsView GroutView(int? connections, BrowserPairingState? pairing)
+        {
+            if (pairing is null)
+            {
+                return new GroutSettingsView(GroutLightFor(connections), BrowserMediaStatus(connections))
+                {
+                    OffersInstall = OffersGroutInstall(connections),
+                };
+            }
+
+            string? code = pairing.Code is { Length: 6 } digits ? digits[..3] + " " + digits[3..] : null;
+            GroutSettingsView view = pairing.Step switch
+            {
+                BrowserPairingStep.Waiting => new GroutSettingsView(
+                    GroutLight.Waiting, "Waiting for Grout. In your browser, open Grout and choose Pair with MosaicShell.")
+                {
+                    Hint = "Closes by itself after 5 minutes.",
+                    CanCancel = true,
+                },
+                BrowserPairingStep.Compare => new GroutSettingsView(GroutLight.Waiting, "Do the codes match?")
+                {
+                    Hint = "Grout in your browser must show this same code. If it shows another code, or none, choose Cancel.",
+                    Code = code,
+                    CanConfirm = true,
+                    CanCancel = true,
+                },
+                BrowserPairingStep.Confirmed => new GroutSettingsView(GroutLight.Waiting, "Waiting for Grout")
+                {
+                    Hint = "Choose Codes match in Grout too.",
+                    Code = code,
+                    CanCancel = true,
+                },
+                BrowserPairingStep.Stopped => new GroutSettingsView(GroutLight.Disconnected, "Pairing stopped. Nothing was paired.")
+                {
+                    PairLabel = "Try again",
+                    PairIsMain = true,
+                },
+                _ => IdleView(connections ?? 0, pairing),
+            };
+            return view with { Browsers = pairing.Browsers };
+        }
+
+        private static GroutSettingsView IdleView(int connections, BrowserPairingState pairing)
+        {
+            return pairing switch
+            {
+                { PortsBusy: true } => new GroutSettingsView(
+                    GroutLight.Disconnected, "Grout cannot connect, because other programs use the ports it looks on.")
+                {
+                    Hint = "MosaicShell tries again every 30 seconds. Restarting your computer usually frees them.",
+                },
+                { NeedsPairingAgain: { } browser } => new GroutSettingsView(
+                    GroutLight.Disconnected, $"Grout in {browser} needs pairing again.")
+                {
+                    PairLabel = "Pair again",
+                    PairIsMain = true,
+                },
+                _ when connections > 0 => new GroutSettingsView(GroutLight.Connected, BrowserMediaStatus(connections))
+                {
+                    PairLabel = "Pair another browser",
+                },
+                { Browsers.Count: > 0 } => new GroutSettingsView(
+                    GroutLight.Waiting, "Grout is paired, and connects when your browser is open.")
+                {
+                    PairLabel = "Pair another browser",
+                },
+                _ => new GroutSettingsView(GroutLight.Disconnected, "Grout is not paired.")
+                {
+                    OffersInstall = true,
+                    PairLabel = "Pair Grout",
+                    PairIsMain = true,
+                },
             };
         }
 

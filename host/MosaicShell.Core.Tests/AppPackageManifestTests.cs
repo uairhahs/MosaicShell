@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Xml.Linq;
 using FluentAssertions;
 using MosaicShell.Core.HostPlatform;
-using MosaicShell.Core.Services;
 
 namespace MosaicShell.Core.Tests
 {
@@ -10,8 +9,6 @@ namespace MosaicShell.Core.Tests
     public class AppPackageManifestTests
     {
         private static readonly XNamespace Desktop = "http://schemas.microsoft.com/appx/manifest/desktop/windows10";
-        private static readonly XNamespace Rescap =
-            "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities";
 
         private static string MsixDir => Path.Combine(SourceTree.RepoRoot(), "packaging", "msix");
 
@@ -30,25 +27,21 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void The_relay_alias_browsers_are_given_is_declared_for_the_relay()
+        public void Full_trust_is_the_only_capability_asked_for()
         {
-            string relay = BrowserSourceStack.RelayFileNameFor(isWindows: true);
-            XElement alias = Manifest().Descendants(Desktop + "ExecutionAlias").Should().ContainSingle().Subject;
+            // The Store refused unvirtualizedResources, and turning write virtualization off needs it.
+            XDocument manifest = Manifest();
 
-            _ = alias.Attribute("Alias")!.Value.Should().Be(relay);
-            _ = alias.Parent!.Parent!.Attribute("Executable")!.Value.Should().Be($@"Host\{relay}");
+            _ = manifest.Descendants().Where(e => e.Name.LocalName == "Capability").Select(c => c.Attribute("Name")!.Value)
+                .Should().Equal("runFullTrust");
+            _ = manifest.Descendants().Where(e => e.Name.LocalName.EndsWith("WriteVirtualization", StringComparison.Ordinal))
+                .Should().BeEmpty();
         }
 
         [Fact]
-        public void Writes_reach_the_real_registry_and_files()
+        public void No_relay_alias_is_declared_because_the_packaged_copy_has_no_Grout()
         {
-            // Without this, Grout's registration lands in the package's private hive where no browser looks.
-            XDocument manifest = Manifest();
-
-            _ = manifest.Descendants(Rescap + "Capability").Select(c => c.Attribute("Name")!.Value)
-                .Should().Contain(["runFullTrust", "unvirtualizedResources"]);
-            _ = manifest.Descendants().Where(e => e.Name.LocalName.EndsWith("WriteVirtualization", StringComparison.Ordinal))
-                .Select(e => e.Value).Should().Equal("disabled", "disabled");
+            _ = Manifest().Descendants(Desktop + "ExecutionAlias").Should().BeEmpty();
         }
 
         [Fact]

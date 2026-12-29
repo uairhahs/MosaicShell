@@ -277,7 +277,8 @@ namespace MosaicShell.Core.Services
         /// <param name="features">What the pretend desktop can do; every feature when omitted.</param>
         /// <param name="transparencyEffects">The desktop's transparency switch; on when omitted.</param>
         /// <param name="accent">The desktop's accent colour; the default blue when omitted.</param>
-        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null)
+        /// <param name="media">The media session; an empty pretend one when omitted.</param>
+        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null)
         {
             return new()
             {
@@ -287,7 +288,7 @@ namespace MosaicShell.Core.Services
                 Audio = new FakeAudioService(),
                 AppAudio = new FakeAppAudioService(),
                 Brightness = new FakeBrightnessService(),
-                Media = new FakeMediaSessionService(),
+                Media = media ?? new FakeMediaSessionService(),
                 Hotkeys = new FakeHotkeyService(),
                 Metrics = new FakeSystemMetricsService(),
                 AudioLevels = new FakeAudioLevelService(),
