@@ -340,6 +340,7 @@ namespace MosaicShell.Host.Tiles
         /// <summary>Where it was put back, until it is moved: its size, and so what fits the screen, comes later.</summary>
         private PixelPoint? _putBackAt;
         private bool _isGone;
+        private readonly OverlayDismissLink? _dismissLink;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi, ITransparencyEffects transparency)
@@ -443,6 +444,10 @@ namespace MosaicShell.Host.Tiles
             shell.PointerCaptureLost += (_, _) => _pressed = null;
             shell.ContextMenu = BuildContextMenu();
             Content = shell;
+            if (!IsDesktopWidget)
+            {
+                _dismissLink = new OverlayDismissLink(this, ModuleId);
+            }
 
             KeyDown += (_, e) =>
             {
@@ -919,6 +924,7 @@ namespace MosaicShell.Host.Tiles
                 Dispatcher.UIThread.Post(() =>
                 {
                     ApplyBackdrop();
+                    _dismissLink?.Follow();
                     _dragged = TileEdge.None;
                     if (_surface is IPlacedTile placed && placed.Place != _place)
                     {

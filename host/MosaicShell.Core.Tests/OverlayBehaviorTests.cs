@@ -46,5 +46,15 @@ namespace MosaicShell.Core.Tests
             _ = ModuleOverlaySettings.CloseOnEscape("Substrate").Should().BeFalse();
             _ = ModuleOverlaySettings.CloseOnEscape("Chord").Should().BeTrue();
         }
+
+        [Theory]
+        [InlineData(true, true, "Esc or click to dismiss")]
+        [InlineData(true, false, "Click to dismiss")]
+        [InlineData(false, true, "Click to dismiss")]
+        public void The_dismiss_button_names_Esc_only_when_Esc_works(bool closeOnEscape, bool hasFocus, string expected)
+        {
+            ModuleSettingsStore.Save("Mixdeck", new MixdeckSettings { CloseOnEscape = closeOnEscape });
+            _ = ModuleOverlaySettings.DismissPrompt("Mixdeck", hasFocus).Should().Be(expected);
+        }
     }
 }

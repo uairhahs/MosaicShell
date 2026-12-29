@@ -1,0 +1,102 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using FluentAssertions;
+using MosaicShell.Core.Capabilities;
+using MosaicShell.Core.Modules;
+using MosaicShell.Core.Modules.Mixdeck;
+using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
+using MosaicShell.Core.Settings;
+using MosaicShell.Host.Capabilities;
+using MosaicShell.Host.Tiles;
+
+namespace MosaicShell.Host.Tests
+{
+    /// <summary>The dismiss button of an overlay, under its window or inside one that covers the screen.</summary>
+    public sealed class OverlayDismissTests : HeadlessHostTest
+    {
+        private readonly List<string> _closed = [];
+        private readonly List<Window> _open = [];
+
+        private AvaloniaTileSurfaceHost Show(string moduleId)
+        {
+            AvaloniaTileSurfaceHost host = new(HostServicesFakes.Create(), NullHostUiBridge.Instance, _closed.Add);
+            using IDisposable watch = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
+            {
+                _open.Add(window);
+                window.Closed += (_, _) => _open.Remove(window);
+            });
+            _ = host.Show(moduleId, out string? error).Should().BeTrue(error);
+            HeadlessPump.For(400);
+            return host;
+        }
+
+        private DismissPill Pill()
+        {
+            return _open.SelectMany(w => w.GetVisualDescendants()).OfType<DismissPill>().Single();
+        }
+
+        private static void Click(DismissPill pill)
+        {
+            Window window = (Window)TopLevel.GetTopLevel(pill)!;
+            Point at = pill.TranslatePoint(new Point(pill.Bounds.Width / 2, pill.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+        }
+
+        [AvaloniaTheory]
+        [InlineData(ModuleIds.Mixdeck)]
+        [InlineData(ModuleIds.Chord)]
+        [InlineData(ModuleIds.Inlay)]
+        [InlineData(ModuleIds.Substrate)]
+        public void A_click_on_it_closes_the_overlay_and_takes_the_button_along(string moduleId)
+        {
+            _ = Show(moduleId);
+            _ = Pill().Label.Should().Contain("dismiss");
+
+            Click(Pill());
+            _ = HeadlessPump.Until(() => _closed.Count == 1).Should().BeTrue();
+            _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public void It_stays_under_an_overlay_that_moves()
+        {
+            AvaloniaTileSurfaceHost host = Show(ModuleIds.Mixdeck);
+            TileOverlayWindow overlay = _open.OfType<TileOverlayWindow>().Single();
+            FlyoutDismissLink link = _open.OfType<FlyoutDismissLink>().Single();
+
+            overlay.Position = new PixelPoint(200, 120);
+            HeadlessPump.For(40);
+            _ = link.Position.Y.Should().BeGreaterThanOrEqualTo(120 + (int)overlay.ClientSize.Height);
+            _ = link.Position.X.Should().BeInRange(200, 200 + (int)overlay.ClientSize.Width);
+
+            host.Close(ModuleIds.Mixdeck);
+            _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public void A_tile_over_the_screen_has_it_inside()
+        {
+            MixdeckSettings settings = ModuleSettingsStore.Load(ModuleIds.Mixdeck, () => new MixdeckSettings());
+            MixdeckLook.Choose(settings, MixdeckLook.FullScreen);
+            ModuleSettingsStore.Save(ModuleIds.Mixdeck, settings);
+
+            _ = Show(ModuleIds.Mixdeck);
+            _ = _open.Should().ContainSingle().Which.Should().BeOfType<ScreenTileWindow>();
+            Click(Pill());
+            _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public void A_widget_on_the_desktop_has_none()
+        {
+            _ = Show(ModuleIds.Canvas);
+            _ = _open.Should().ContainSingle();
+        }
+    }
+}

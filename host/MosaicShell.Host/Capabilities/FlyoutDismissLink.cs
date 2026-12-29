@@ -1,33 +1,18 @@
 using Avalonia;
 using Avalonia.Animation;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Media;
 using MosaicShell.Core.Modules.Tessera;
 
 namespace MosaicShell.Host.Capabilities
 {
     /// <summary>
-    /// The "Dismiss" link under a Tessera flyout cluster (<see cref="TesseraFlyoutDismissSpec"/>). Its own small window,
-    /// because each flyout window is clipped to its card and the link sits outside the card. It acts on release inside
-    /// itself, so sliding off cancels a press, and a lost pointer capture cancels too.
+    /// The <see cref="DismissPill"/> under a Tessera flyout cluster or an overlay. Its own small window, because theirs
+    /// are clipped to their cards and the pill sits outside the card.
     /// </summary>
     internal sealed class FlyoutDismissLink : Window
     {
-        private readonly Border _pill;
-        private readonly TextBlock _text;
-        private bool _pressed;
-        private double _scale = -1;
-
-        /// <summary>Released inside the link.</summary>
-        public event Action? DismissClicked;
-
-        /// <summary>The pointer arrived on the link or left it.</summary>
-        public event Action? HoverChanged;
-
-        public bool IsHovered { get; private set; }
+        public DismissPill Pill { get; } = new();
 
         public FlyoutDismissLink()
         {
@@ -42,23 +27,7 @@ namespace MosaicShell.Host.Capabilities
             SizeToContent = SizeToContent.WidthAndHeight;
             TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
             Background = Brushes.Transparent;
-
-            _text = new TextBlock
-            {
-                Text = TesseraFlyoutDismissSpec.Label,
-                Foreground = Brushes.White,
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI, Cantarell, Noto Sans, sans-serif"),
-                FontWeight = FontWeight.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                IsHitTestVisible = false,
-            };
-            _pill = new Border
-            {
-                Child = _text,
-                Cursor = new Cursor(StandardCursorType.Hand),
-            };
-            Content = _pill;
+            Content = Pill;
             Opacity = 0;
             Transitions =
             [
@@ -68,89 +37,37 @@ namespace MosaicShell.Host.Capabilities
                     Duration = TimeSpan.FromMilliseconds(TesseraFlyoutDismissSpec.FadeMs),
                 },
             ];
-            AutomationProperties.SetName(_pill, TesseraFlyoutDismissSpec.Label);
-            SyncFill();
-
-            _pill.PointerEntered += (_, _) => SetHovered(true);
-            _pill.PointerExited += (_, _) => SetHovered(false);
-            _pill.PointerPressed += OnPressed;
-            _pill.PointerReleased += OnReleased;
-            _pill.PointerCaptureLost += (_, _) => { _pressed = false; SyncFill(); };
         }
 
-        /// <summary>Sizes the pill and its text for the flyout scale; a no-op when the scale is unchanged.</summary>
-        public void ApplyScale(double scale)
+        /// <summary>
+        /// Shows it by <paramref name="cluster"/>, at <paramref name="scale"/>, on the screen <paramref name="beside"/> is on.
+        /// </summary>
+        public void ShowUnder(TesseraFlyoutDismissSpec.PanelBounds cluster, Window beside, double scale = 1)
         {
-            if (Math.Abs(scale - _scale) < 0.001)
+            double monitorScale = beside.RenderScaling > 0.1 ? beside.RenderScaling : 1.0;
+            Pill.ApplyScale(scale);
+            // Measured on the pill itself: a window that has never been shown measures 0x0.
+            Pill.Measure(Size.Infinity);
+            PixelRect work = beside.Screens?.ScreenFromWindow(beside)?.WorkingArea ?? new PixelRect(0, 0, int.MaxValue / 2, int.MaxValue / 2);
+            (int x, int y) = TesseraFlyoutDismissSpec.ResolvePlacement(
+                cluster,
+                (int)Math.Ceiling(Pill.DesiredSize.Width * monitorScale),
+                (int)Math.Ceiling(Pill.DesiredSize.Height * monitorScale),
+                (int)Math.Round(TesseraFlyoutDismissSpec.GapDip * scale * monitorScale),
+                work.Y,
+                work.Bottom);
+            PixelPoint at = new(x, y);
+            if (Position != at)
             {
-                return;
+                Position = at;
             }
 
-            _scale = scale;
-            double height = TesseraFlyoutDismissSpec.HeightDip * scale;
-            _pill.Height = height;
-            _pill.Padding = new Thickness(TesseraFlyoutDismissSpec.PaddingXDip * scale, 0);
-            _pill.CornerRadius = new CornerRadius(height / 2);
-            _text.FontSize = TesseraFlyoutDismissSpec.FontSizeDip * scale;
-        }
-
-        /// <summary>The pill's size in DIP, measured on the control itself: a window that has never been shown measures 0x0.</summary>
-        public Size MeasurePill()
-        {
-            _pill.Measure(Size.Infinity);
-            return _pill.DesiredSize;
-        }
-
-        private void SetHovered(bool hovered)
-        {
-            if (IsHovered == hovered)
+            if (!IsVisible)
             {
-                return;
+                Show();
             }
 
-            IsHovered = hovered;
-            SyncFill();
-            HoverChanged?.Invoke();
-        }
-
-        private void OnPressed(object? sender, PointerPressedEventArgs e)
-        {
-            if (!e.GetCurrentPoint(_pill).Properties.IsLeftButtonPressed)
-            {
-                return;
-            }
-
-            e.Handled = true;
-
-            _pressed = true;
-            e.Pointer.Capture(_pill);
-            SyncFill();
-        }
-
-        private void OnReleased(object? sender, PointerReleasedEventArgs e)
-        {
-            if (!_pressed)
-            {
-                return;
-            }
-
-            _pressed = false;
-            e.Pointer.Capture(null);
-            e.Handled = true;
-            SyncFill();
-            Point at = e.GetPosition(_pill);
-            if (at.X >= 0 && at.Y >= 0 && at.X <= _pill.Bounds.Width && at.Y <= _pill.Bounds.Height)
-            {
-                DismissClicked?.Invoke();
-            }
-        }
-
-        private void SyncFill()
-        {
-            byte alpha = _pressed
-                ? TesseraFlyoutDismissSpec.PillPressedAlpha
-                : IsHovered ? TesseraFlyoutDismissSpec.PillHoverAlpha : TesseraFlyoutDismissSpec.PillAlpha;
-            _pill.Background = new SolidColorBrush(Color.FromArgb(alpha, 0x11, 0x11, 0x1B));
+            Opacity = 1;
         }
     }
 }

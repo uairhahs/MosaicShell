@@ -244,6 +244,8 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Phono     | Media player widget                                               | MIT     |
 | Canvas    | System information widget with three styles                       | MIT     |
 
+Mixdeck, Inlay, Chord and Substrate open with a shortcut. The same shortcut closes them, as do Esc and the button under them.
+
 ### Tessera styles
 
 ![Tessera in its seven flyout styles: Fluent, Material You, Gnome, Meter, CoreUI, Radial and Plain Text, with Fluent and Meter in other arrangements.](.github/res/promo/tessera-styles.png)

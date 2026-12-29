@@ -116,6 +116,7 @@ Armed hotkey opens a **Host overlay** via bridge (same pattern as Mixdeck), not 
 - `ChordSettings.Actions` shown as tiles; typing lights up the best match, the arrow keys move, and Enter opens it and
   closes the overlay (fallback: raw text as path/URI)
 - Styles: `Grid` in the middle of the screen and `Dock` as one row at the bottom; an older saved Bottom becomes Dock
+- The dismiss button under it (`OverlayDismissLink`, shared by every overlay) names Esc only while the overlay has the focus
 - An action with a `Shortcut` opens without the overlay and leaves a notice (`ChordSettings.Notice`); a failure is always said
 - Escape closes overlay
 

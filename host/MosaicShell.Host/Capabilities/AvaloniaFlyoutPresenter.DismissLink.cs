@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Threading;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Tessera;
@@ -20,8 +19,8 @@ namespace MosaicShell.Host.Capabilities
             if (_dismissLink is null)
             {
                 _dismissLink = new FlyoutDismissLink();
-                _dismissLink.DismissClicked += OnDismissLinkActivated;
-                _dismissLink.HoverChanged += OnDismissLinkHoverChanged;
+                _dismissLink.Pill.Clicked += OnDismissLinkActivated;
+                _dismissLink.Pill.HoverChanged += OnDismissLinkHoverChanged;
             }
 
             return _dismissLink;
@@ -50,7 +49,7 @@ namespace MosaicShell.Host.Capabilities
         {
             List<FlyoutWindow> windows = TesseraSessionWindows();
             FlyoutWindow? lead = windows.FirstOrDefault();
-            bool linkHovered = _dismissLink?.IsHovered ?? false;
+            bool linkHovered = _dismissLink?.Pill.IsHovered ?? false;
             bool hovered = linkHovered || windows.Any(static w => w.IsFlyoutHovered);
             bool eligible = lead is not null && TesseraFlyoutDismissSpec.ShowsOn(lead.Kind);
             TesseraFlyoutPhase phase = lead?.Phase ?? TesseraFlyoutPhase.Hidden;
@@ -71,7 +70,7 @@ namespace MosaicShell.Host.Capabilities
                     () =>
                     {
                         _dismissLinkGrace = null;
-                        if (!(_dismissLink?.IsHovered ?? false) && !TesseraSessionWindows().Any(static w => w.IsFlyoutHovered))
+                        if (!(_dismissLink?.Pill.IsHovered ?? false) && !TesseraSessionWindows().Any(static w => w.IsFlyoutHovered))
                         {
                             HideDismissLink();
                         }
@@ -103,33 +102,12 @@ namespace MosaicShell.Host.Capabilities
             }
 
             FlyoutDismissLink link = EnsureDismissLink();
-            double flyoutScale = TesseraFlyoutRequestBuilder.FlyoutScaleFromPayload(lead.FlyoutRequest.Payload);
-            double monitorScale = lead.RenderScaling > 0.1 ? lead.RenderScaling : 1.0;
-            link.ApplyScale(flyoutScale);
-            Size pill = link.MeasurePill();
-            int widthPx = (int)Math.Ceiling(pill.Width * monitorScale);
-            int heightPx = (int)Math.Ceiling(pill.Height * monitorScale);
-            PixelRect work = lead.Screens?.ScreenFromWindow(lead)?.WorkingArea ?? new PixelRect(0, 0, int.MaxValue / 2, int.MaxValue / 2);
-            (int x, int y) = TesseraFlyoutDismissSpec.ResolvePlacement(
-                cluster,
-                widthPx,
-                heightPx,
-                (int)Math.Round(TesseraFlyoutDismissSpec.GapDip * flyoutScale * monitorScale),
-                work.Y,
-                work.Bottom);
-            PixelPoint at = new(x, y);
-            if (link.Position != at)
+            bool wasHidden = !link.IsVisible;
+            link.ShowUnder(cluster, lead, TesseraFlyoutRequestBuilder.FlyoutScaleFromPayload(lead.FlyoutRequest.Payload));
+            if (wasHidden)
             {
-                link.Position = at;
+                Log($"dismiss link shown at={link.Position} cluster={cluster.X},{cluster.Y} {cluster.Width}x{cluster.Height}");
             }
-
-            if (!link.IsVisible)
-            {
-                link.Show();
-                Log($"dismiss link shown at={x},{y} size={widthPx}x{heightPx} cluster={cluster.X},{cluster.Y} {cluster.Width}x{cluster.Height}");
-            }
-
-            link.Opacity = 1;
         }
 
         private void HideDismissLink()
@@ -150,7 +128,7 @@ namespace MosaicShell.Host.Capabilities
 
         private void OnDismissLinkHoverChanged()
         {
-            bool hovered = _dismissLink?.IsHovered ?? false;
+            bool hovered = _dismissLink?.Pill.IsHovered ?? false;
             List<FlyoutWindow> windows = TesseraSessionWindows();
             foreach (FlyoutWindow window in windows)
             {

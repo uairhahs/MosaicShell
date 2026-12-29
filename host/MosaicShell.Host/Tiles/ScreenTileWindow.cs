@@ -48,9 +48,18 @@ namespace MosaicShell.Host.Tiles
             TransparencyBackgroundFallback = CardInk.Dim(1);
 
             bool atSide = look.Place == AlignPreset.TopRight;
+            DismissPill dismiss = new()
+            {
+                Label = ModuleOverlaySettings.DismissPrompt(info.Id, hasFocus: true),
+                HorizontalAlignment = atSide ? HorizontalAlignment.Right : HorizontalAlignment.Center,
+                Margin = new Thickness(0, 12, 0, 0),
+                [DockPanel.DockProperty] = Dock.Bottom,
+            };
+            dismiss.Clicked += Leave;
             _place = new Border
             {
-                Child = surface,
+                // The tile keeps the height that is left, so that a long one still scrolls.
+                Child = new DockPanel { Children = { dismiss, surface } },
                 HorizontalAlignment = atSide ? HorizontalAlignment.Right : HorizontalAlignment.Center,
                 VerticalAlignment = atSide ? VerticalAlignment.Top : VerticalAlignment.Center,
             };

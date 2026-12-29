@@ -16,5 +16,11 @@ namespace MosaicShell.Core.Modules
                 _ => true
             };
         }
+
+        /// <summary>What an overlay's dismiss button says. Esc only reaches an overlay that has the focus.</summary>
+        public static string DismissPrompt(string moduleId, bool hasFocus)
+        {
+            return hasFocus && CloseOnEscape(moduleId) ? "Esc or click to dismiss" : "Click to dismiss";
+        }
     }
 }
