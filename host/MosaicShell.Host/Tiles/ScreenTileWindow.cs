@@ -22,8 +22,7 @@ namespace MosaicShell.Host.Tiles
     /// </summary>
     public sealed class ScreenTileWindow : Window
     {
-        private static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(200);
-        private static readonly TimeSpan Slide = TimeSpan.FromMilliseconds(280);
+        private static readonly TimeSpan Motion = TimeSpan.FromMilliseconds(320);
         private static readonly Thickness Margins = new(36, 32);
 
         private readonly Control _surface;
@@ -57,12 +56,12 @@ namespace MosaicShell.Host.Tiles
             };
             _root = new Panel { Background = CardInk.Dim(look.Dim), Children = { _place } };
             Content = _root;
-            _away = TransformOperations.Parse(atSide ? "translateX(48px)" : "scale(0.97)");
+            _away = TransformOperations.Parse(atSide ? "translateX(80px)" : "scale(0.97)");
             if (!reducedMotion)
             {
                 _root.Opacity = 0;
                 _place.RenderTransform = _away;
-                Move(TimeSpan.Zero, new CubicEaseOut());
+                Move(new CubicEaseOut());
             }
 
             Opened += (_, _) =>
@@ -116,10 +115,11 @@ namespace MosaicShell.Host.Tiles
             Show();
         }
 
-        private void Move(TimeSpan fadeAfter, Easing slide)
+        /// <summary>One curve for the slide and the fade, as the flyouts have: a fade ahead of the slide hides it.</summary>
+        private void Move(Easing curve)
         {
-            _root.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = Fade, Delay = fadeAfter }];
-            _place.Transitions = [new TransformOperationsTransition { Property = RenderTransformProperty, Duration = Slide, Easing = slide }];
+            _root.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = Motion, Easing = curve }];
+            _place.Transitions = [new TransformOperationsTransition { Property = RenderTransformProperty, Duration = Motion, Easing = curve }];
         }
 
         /// <summary>Closes it the way it came, backwards.</summary>
@@ -138,10 +138,10 @@ namespace MosaicShell.Host.Tiles
             }
 
             _root.IsHitTestVisible = false;
-            Move(Slide - Fade, new CubicEaseIn());
+            Move(new CubicEaseIn());
             _root.Opacity = 0;
             _place.RenderTransform = _away;
-            _ = DispatcherTimer.RunOnce(Close, Slide);
+            _ = DispatcherTimer.RunOnce(Close, Motion);
         }
     }
 }
