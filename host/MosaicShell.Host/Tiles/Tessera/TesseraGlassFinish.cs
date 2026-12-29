@@ -29,9 +29,11 @@ namespace MosaicShell.Host.Tiles.Tessera
 
             bool frosted = TesseraPalette.Material.FrostedGlass;
             panel.Children.AddRange(GlassFinish.Layers(corners, frosted, NativeTranslucencyPlatform.Backend));
-            if (!frosted && TesseraStackedBuildContext.Role == TesseraStackedPanelRole.Volume)
+            if (!frosted
+                && TesseraStackedBuildContext.IsActive
+                && !NativeTranslucencyAcrylicSpec.PaintsPlainVeil(NativeTranslucencyPlatform.Backend))
             {
-                panel.Children.AddRange(GlassFinish.VolumeGlow(corners, TesseraPalette.Accent, NativeTranslucencyPlatform.Backend));
+                panel.Children.Add(GlassFinish.Outline(corners));
             }
 
             if (NativeTranslucencyAcrylicSpec.ShadowsContent(NativeTranslucencyPlatform.Backend))

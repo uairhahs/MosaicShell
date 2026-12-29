@@ -49,41 +49,19 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
-        /// <summary>
-        /// What a volume card with a window of its own adds to plain glass: a glow of <paramref name="accent"/>, and an
-        /// outline where <see cref="Layers"/> draws none.
-        /// </summary>
-        public static IEnumerable<Control> VolumeGlow(CornerRadius corners, Color accent, NativeTranslucencyBackend backend)
+        /// <summary>The faint outline of a plain glass card with a window of its own, lit from the top.</summary>
+        public static Border Outline(CornerRadius corners)
         {
-            Color Glow(byte alpha)
+            return Edge(corners, new LinearGradientBrush
             {
-                return Color.FromArgb(alpha, accent.R, accent.G, accent.B);
-            }
-
-            yield return Layer(corners, new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0.3, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0.7, 1, RelativeUnit.Relative),
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
                 GradientStops =
                 {
-                    new GradientStop(Glow(NativeTranslucencyAcrylicSpec.VolumeGlowTopAlpha), 0),
-                    new GradientStop(Glow(NativeTranslucencyAcrylicSpec.VolumeGlowMiddleAlpha), 0.5),
-                    new GradientStop(Glow(NativeTranslucencyAcrylicSpec.VolumeGlowBottomAlpha), 1),
+                    new GradientStop(Color.FromArgb(NativeTranslucencyAcrylicSpec.OutlineTopAlpha, 255, 255, 255), 0),
+                    new GradientStop(Color.FromArgb(NativeTranslucencyAcrylicSpec.OutlineBottomAlpha, 255, 255, 255), 1),
                 },
             });
-            if (!NativeTranslucencyAcrylicSpec.PaintsPlainVeil(backend))
-            {
-                yield return Edge(corners, new LinearGradientBrush
-                {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                    EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                    GradientStops =
-                    {
-                        new GradientStop(Color.FromArgb(NativeTranslucencyAcrylicSpec.VolumeEdgeTopAlpha, 255, 255, 255), 0),
-                        new GradientStop(Color.FromArgb(NativeTranslucencyAcrylicSpec.VolumeEdgeBottomAlpha, 255, 255, 255), 1),
-                    },
-                });
-            }
         }
 
         /// <summary>The shadow that keeps text readable on light glass.</summary>

@@ -121,7 +121,7 @@ namespace MosaicShell.Host.Tests
         [InlineData(StyleIds.Meter, false)]
         [InlineData(StyleIds.Gnome, false)]
         [InlineData(StyleIds.FluentSplit, true)]
-        public void Only_the_volume_card_of_plain_glass_glows_in_the_accent(string layout, bool frosted)
+        public void The_volume_and_the_player_of_plain_glass_have_the_same_outline(string layout, bool frosted)
         {
             NativeTranslucencyBackend before = NativeTranslucencyPlatform.Backend;
             TesseraFlyoutMaterial material = TesseraPalette.Material;
@@ -135,13 +135,12 @@ namespace MosaicShell.Host.Tests
                 {
                     using IDisposable role = TesseraStackedBuildContext.Begin(part);
                     Window window = Show(TesseraStyleFactory.CreateLayoutPanel(layout, Flyout(layout)));
-                    Color glow = Color.FromArgb(
-                        NativeTranslucencyAcrylicSpec.VolumeGlowBottomAlpha, TesseraPalette.Accent.R, TesseraPalette.Accent.G, TesseraPalette.Accent.B);
+                    Color top = Color.FromArgb(NativeTranslucencyAcrylicSpec.OutlineTopAlpha, 255, 255, 255);
 
-                    int glows = window.GetVisualDescendants().OfType<Border>()
-                        .Count(b => b.Background is LinearGradientBrush fill && fill.GradientStops[^1].Color == glow);
+                    int outlines = window.GetVisualDescendants().OfType<Border>()
+                        .Count(b => b.BorderBrush is LinearGradientBrush line && line.GradientStops[0].Color == top);
 
-                    _ = glows.Should().Be(part == TesseraStackedPanelRole.Volume && !frosted ? 1 : 0, $"{layout} {part}");
+                    _ = outlines.Should().Be(frosted ? 0 : 1, $"{layout} {part}");
                     window.Close();
                 }
             }
