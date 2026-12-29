@@ -167,7 +167,9 @@ namespace MosaicShell.Host.Tiles
 
         private void TellClosed(string moduleId, Window window)
         {
-            if (!_reopening.Remove(window))
+            // It can be open again before the last one has gone.
+            bool isOpen = _windows.ContainsKey(moduleId) || _covers.ContainsKey(moduleId);
+            if (!_reopening.Remove(window) && !isOpen)
             {
                 _onClosedByUser?.Invoke(moduleId);
             }
@@ -230,7 +232,15 @@ namespace MosaicShell.Host.Tiles
 
             if (_covers.Remove(moduleId, out ScreenTileWindow? cover))
             {
-                cover.Close();
+                if (_reopening.Contains(cover))
+                {
+                    cover.Close();
+                }
+                else
+                {
+                    cover.Leave();
+                }
+
                 return;
             }
 

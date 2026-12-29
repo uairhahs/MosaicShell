@@ -159,6 +159,24 @@ namespace MosaicShell.Host.Tests
             _ = HeadlessPump.Until(() => closed.Count == 1).Should().BeTrue();
         }
 
+        [AvaloniaFact]
+        public void Opened_again_while_the_last_one_leaves_it_stays_open()
+        {
+            List<string> closed = [];
+            AvaloniaTileSurfaceHost host = new(_services, NullHostUiBridge.Instance, closed.Add);
+            _ = host.Show(ModuleIds.Substrate, out string? error).Should().BeTrue(error);
+            HeadlessPump.For(60);
+
+            host.Close(ModuleIds.Substrate);
+            _ = host.Show(ModuleIds.Substrate, out error).Should().BeTrue(error);
+            HeadlessPump.For(500);
+
+            _ = host.IsCovering(ModuleIds.Substrate).Should().BeTrue();
+            _ = closed.Should().BeEmpty();
+            host.Close(ModuleIds.Substrate);
+            _ = HeadlessPump.Until(() => closed.Count == 1).Should().BeTrue();
+        }
+
         private static void Choose(string style)
         {
             MixdeckSettings settings = ModuleSettingsStore.Load(ModuleIds.Mixdeck, () => new MixdeckSettings());

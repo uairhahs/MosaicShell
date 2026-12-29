@@ -23,11 +23,13 @@ namespace MosaicShell.Host.Tiles
     public sealed class ScreenTileWindow : Window
     {
         private static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(200);
+        private static readonly TimeSpan Slide = TimeSpan.FromMilliseconds(280);
         private static readonly Thickness Margins = new(36, 32);
 
         private readonly Control _surface;
         private readonly Border _place;
         private readonly Panel _root;
+        private readonly TransformOperations _away;
         private readonly bool _reducedMotion;
         private bool _leaving;
 
@@ -55,13 +57,12 @@ namespace MosaicShell.Host.Tiles
             };
             _root = new Panel { Background = CardInk.Dim(look.Dim), Children = { _place } };
             Content = _root;
-            TransformOperations away = TransformOperations.Parse(atSide ? "translateX(48px)" : "scale(0.97)");
+            _away = TransformOperations.Parse(atSide ? "translateX(48px)" : "scale(0.97)");
             if (!reducedMotion)
             {
                 _root.Opacity = 0;
-                _place.RenderTransform = away;
-                _root.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = Fade }];
-                _place.Transitions = [new TransformOperationsTransition { Property = RenderTransformProperty, Duration = Fade * 1.4, Easing = new CubicEaseOut() }];
+                _place.RenderTransform = _away;
+                Move(TimeSpan.Zero, new CubicEaseOut());
             }
 
             Opened += (_, _) =>
@@ -115,8 +116,14 @@ namespace MosaicShell.Host.Tiles
             Show();
         }
 
-        /// <summary>Closes it after a fade.</summary>
-        private void Leave()
+        private void Move(TimeSpan fadeAfter, Easing slide)
+        {
+            _root.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = Fade, Delay = fadeAfter }];
+            _place.Transitions = [new TransformOperationsTransition { Property = RenderTransformProperty, Duration = Slide, Easing = slide }];
+        }
+
+        /// <summary>Closes it the way it came, backwards.</summary>
+        public void Leave()
         {
             if (_leaving)
             {
@@ -131,8 +138,10 @@ namespace MosaicShell.Host.Tiles
             }
 
             _root.IsHitTestVisible = false;
+            Move(Slide - Fade, new CubicEaseIn());
             _root.Opacity = 0;
-            _ = DispatcherTimer.RunOnce(Close, Fade);
+            _place.RenderTransform = _away;
+            _ = DispatcherTimer.RunOnce(Close, Slide);
         }
     }
 }
