@@ -7,7 +7,13 @@ namespace MosaicShell.Core.Services
         event EventHandler? Changed;
     }
 
-    public sealed record AppAudioSession(string Id, string DisplayName, double Volume, bool IsMuted);
+    /// <summary>An app that plays sound.</summary>
+    /// <param name="Id">Names it to <see cref="IAppAudioService"/>.</param>
+    /// <param name="DisplayName">Its name for the user.</param>
+    /// <param name="Volume">From 0 to 1.</param>
+    /// <param name="IsMuted">Whether it is muted.</param>
+    /// <param name="IconSource">What <see cref="IAppIcons"/> finds its icon by, when the system says.</param>
+    public sealed record AppAudioSession(string Id, string DisplayName, double Volume, bool IsMuted, string? IconSource = null);
 
     public interface IAppAudioService : IDisposable
     {
@@ -166,6 +172,9 @@ namespace MosaicShell.Core.Services
 
         /// <summary>The desktop's accent colour; the default blue unless a platform factory says otherwise.</summary>
         public ISystemAccent Accent { get; init; } = new DefaultSystemAccent();
+
+        /// <summary>The icons of the installed apps; none unless a platform factory says otherwise.</summary>
+        public IAppIcons AppIcons { get; init; } = new NoAppIcons();
 
         /// <summary>The time, for whatever shows it.</summary>
         public TimeProvider Clock { get; init; } = TimeProvider.System;
@@ -346,7 +355,8 @@ namespace MosaicShell.Core.Services
                 HostPlatform.DesktopFeatures.Resolve(isWindows: false, desktop),
                 CreateLinuxVolumeKeyStep(desktop),
                 accent,
-                new Linux.SysfsBatteryService());
+                new Linux.SysfsBatteryService(),
+                Linux.LinuxAppIcons.ForCurrentUser());
         }
 
         /// <summary>Capability shortcuts through KDE's KGlobalAccel on Plasma; elsewhere none (GNOME has no route yet).</summary>
@@ -472,13 +482,15 @@ namespace MosaicShell.Core.Services
             HostPlatform.DesktopFeatures? features = null,
             IVolumeKeyStep? volumeKeyStep = null,
             ISystemAccent? accent = null,
-            IBatteryService? battery = null)
+            IBatteryService? battery = null,
+            IAppIcons? appIcons = null)
         {
             return new HostServices
             {
                 VolumeKeyStep = volumeKeyStep ?? new NullVolumeKeyStep(),
                 Accent = accent ?? new DefaultSystemAccent(),
                 Battery = battery ?? new NoBatteryService(),
+                AppIcons = appIcons ?? new NoAppIcons(),
                 Features = features ?? HostPlatform.DesktopFeatures.None,
                 Audio = audio ?? new NullAudioService(),
                 AppAudio = appAudio ?? new NullAppAudioService(),
@@ -536,6 +548,7 @@ namespace MosaicShell.Core.Services
                 TransparencyEffects = new WindowsTransparencyEffects(),
                 Accent = new WindowsSystemAccent(),
                 Battery = new WindowsBatteryService(),
+                AppIcons = new WindowsAppIcons(),
             };
         }
 

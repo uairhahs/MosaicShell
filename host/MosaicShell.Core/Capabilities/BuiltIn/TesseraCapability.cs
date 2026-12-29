@@ -1,4 +1,5 @@
 using MosaicShell.Core.Capabilities.Platform;
+using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
@@ -323,6 +324,13 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
                 EnsureSettingsFresh();
                 try { Services.OsdSuppressor.SuppressBurst(3500); } catch { /* soft-fail */ }
 
+                if (IsShownBySubstrate(kind))
+                {
+                    Flyouts.MarkSeen(Services.Media.Current);
+                    Flyouts.Hide();
+                    return;
+                }
+
                 FlyoutRequest request = BuildRequest(kind, payload);
                 Flyouts.Route(
                     request,
@@ -334,6 +342,15 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
             {
                 System.Diagnostics.Debug.WriteLine($"[TesseraCapability] {ex}");
             }
+        }
+
+        /// <summary>Substrate has the volume, the brightness and the player on screen while it is open.</summary>
+        private bool IsShownBySubstrate(string kind)
+        {
+            return (FlyoutKinds.Is(kind, FlyoutKinds.Volume)
+                    || FlyoutKinds.Is(kind, FlyoutKinds.Media)
+                    || (FlyoutKinds.Is(kind, FlyoutKinds.Brightness) && Services.Brightness.IsSupported))
+                && _ctx.Ui.HostUi.IsOverlayOpen(ModuleIds.Substrate);
         }
 
         /// <summary>

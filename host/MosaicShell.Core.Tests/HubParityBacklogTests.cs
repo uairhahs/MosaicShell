@@ -223,7 +223,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Chord_mvp_bar_documented_and_capability_opens_via_bridge()
         {
-            _ = StyleCatalog.IdsFor("Chord").Should().Contain("Square");
+            _ = StyleCatalog.IdsFor("Chord").Should().Equal("Grid", "Dock");
             _ = typeof(ChordSettings).GetProperty(nameof(ChordSettings.Actions)).Should().NotBeNull();
             _ = typeof(IHostUiBridge).GetMethod(nameof(IHostUiBridge.OpenOverlayAsync)).Should().NotBeNull();
         }
@@ -278,7 +278,7 @@ namespace MosaicShell.Core.Tests
             _ = StyleCatalog.IdsFor("Chrono").Should().Contain("Square");
             _ = StyleCatalog.IdsFor("Phono").Should().Contain("Compact");
             _ = StyleCatalog.IdsFor("Pulse").Should().Contain("Regular");
-            _ = StyleCatalog.IdsFor("Canvas").Should().Contain("DEFAULT");
+            _ = StyleCatalog.IdsFor("Canvas").Should().Contain("Trend");
             _ = ModuleInstaller.IsNativeModuleStub(
                 Path.Combine(FindRepoTiles(), "Chrono")).Should().BeTrue();
             _ = ModuleInstaller.IsNativeModuleStub(

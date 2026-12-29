@@ -38,6 +38,24 @@ namespace MosaicShell.Host.Tiles.Tessera
             return host;
         }
 
+        /// <summary>Fluent's player alone, without a card or an entrance (<see cref="TesseraPlayer"/>).</summary>
+        internal static TesseraLiveHost CreatePlayer(TesseraFlyoutViewModel vm, ISystemAccent systemAccent)
+        {
+            TesseraPalette.ApplyAccentFromSettings(vm.Settings.AccentColor, systemAccent);
+            TesseraLiveHost host = new();
+            TesseraLiveAmbient.Current = host.Bindings;
+            try
+            {
+                host.Content = TesseraMediaPanel.Create(vm, TesseraMediaMode.Fluent);
+            }
+            finally
+            {
+                TesseraLiveAmbient.Current = null;
+            }
+
+            return host;
+        }
+
         internal static Control CreateLayoutPanel(string styleId, TesseraFlyoutViewModel vm)
         {
             return StyleIds.Normalize(styleId) switch

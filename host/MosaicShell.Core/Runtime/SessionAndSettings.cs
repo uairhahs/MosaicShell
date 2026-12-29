@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Settings;
@@ -11,7 +12,12 @@ namespace MosaicShell.Core.Runtime
         int X,
         int Y,
         double Width,
-        double Height);
+        double Height)
+    {
+        /// <summary>For a tile with a place of its own: the one it was moved away from. Elsewhere it opens there again.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MovedFrom { get; init; }
+    }
 
     public sealed class SessionStore
     {
@@ -21,15 +27,25 @@ namespace MosaicShell.Core.Runtime
 
         public static IReadOnlyList<TileSessionState> Load()
         {
+            return Read(StorePath);
+        }
+
+        public static void Save(IEnumerable<TileSessionState> sessions)
+        {
+            Write(StorePath, sessions);
+        }
+
+        internal static IReadOnlyList<TileSessionState> Read(string path)
+        {
             AppPaths.EnsureLayout();
-            if (!File.Exists(StorePath))
+            if (!File.Exists(path))
             {
                 return [];
             }
 
             try
             {
-                string json = File.ReadAllText(StorePath);
+                string json = File.ReadAllText(path);
                 return JsonSerializer.Deserialize<List<TileSessionState>>(json, JsonOptions) ?? [];
             }
             catch
@@ -38,10 +54,10 @@ namespace MosaicShell.Core.Runtime
             }
         }
 
-        public static void Save(IEnumerable<TileSessionState> sessions)
+        internal static void Write(string path, IEnumerable<TileSessionState> sessions)
         {
             AppPaths.EnsureLayout();
-            File.WriteAllText(StorePath, JsonSerializer.Serialize(sessions.ToList(), JsonOptions));
+            File.WriteAllText(path, JsonSerializer.Serialize(sessions.ToList(), JsonOptions));
         }
     }
 

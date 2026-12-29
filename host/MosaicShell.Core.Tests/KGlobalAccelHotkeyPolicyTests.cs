@@ -41,6 +41,7 @@ namespace MosaicShell.Core.Tests
             // System Settings > Shortcuts lists it under MosaicShell, so it reads as the action, not the internal id.
             _ = KGlobalAccelHotkeyPolicy.ActionId("cap:Slate:pause").Should().Equal("mosaicshell", "cap:Slate:pause", "MosaicShell", "Pause Slate");
             _ = KGlobalAccelHotkeyPolicy.ActionId("cap:Mixdeck").Should().Equal("mosaicshell", "cap:Mixdeck", "MosaicShell", "Open Mixdeck");
+            _ = KGlobalAccelHotkeyPolicy.ActionId("cap:Chord:open:2:Text: Editor").Should().Equal("mosaicshell", "cap:Chord:open:2:Text: Editor", "MosaicShell", "Open Text: Editor");
             _ = KGlobalAccelHotkeyPolicy.ActionId("other").Should().Equal("mosaicshell", "other", "MosaicShell", "other");
         }
 

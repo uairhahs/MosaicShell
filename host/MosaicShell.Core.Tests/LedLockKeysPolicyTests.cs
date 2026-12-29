@@ -6,7 +6,7 @@ namespace MosaicShell.Core.Tests
 {
     /// <summary>
     /// Caps, Num and Scroll Lock read from the keyboard LEDs in <c>/sys/class/leds</c>, for desktops without KWin's
-    /// keystate protocol (GNOME). Names as found on taizo: input3, input17, input23 and input46 each carry
+    /// keystate protocol (GNOME). Names as found on a laptop: input3, input17, input23 and input46 each carry
     /// <c>::capslock</c>, <c>::numlock</c> and <c>::scrolllock</c>, beside unrelated LEDs (<c>::compose</c>, network ports).
     /// </summary>
     public sealed class LedLockKeysPolicyTests

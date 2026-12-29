@@ -5,7 +5,7 @@
 [`host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutTweenTargetCatalog.cs`](../host/MosaicShell.Core/Modules/Tessera/TesseraFlyoutTweenTargetCatalog.cs),
 is the **single source of truth** for "what does style X do".
 
-Rule and rationale: the "Style-capability rule" section of [`development.md`](development.md). This page is the concrete map: check it **before** writing another
+Rule and rationale: the "Style-capability rule" section of [`development.md`](development.md) and [ADR-0001](adr/0001-tessera-style-profile.md). This page is the concrete map: check it **before** writing another
 `switch (styleId)`.
 
 ## The rule in one line

@@ -36,15 +36,15 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         public void RegisterBuiltIns()
         {
-            Register(new DelegateTileViewFactory("Canvas", s => new CanvasTileView(s.Metrics)));
+            Register(new DelegateTileViewFactory("Canvas", s => new CanvasTileView(s.Metrics, s.Accent, s.Clock)));
             Register(new DelegateTileViewFactory("Chrono", s => new ChronoTileView(s.Clock, static () => ReducedMotion.IsOn, s.Accent)));
             Register(new DelegateTileViewFactory("Phono", s => new PhonoTileView(s.Media, s.Accent, static () => ReducedMotion.IsOn)));
             Register(new DelegateTileViewFactory("Pulse", s => new PulseTileView(s.AudioLevels, s.Media, s.Accent)));
             Register(new DelegateTileViewFactory(ModuleIds.Tessera, s => new TesseraTileView(s.Audio, s.Brightness, s.Media)));
-            Register(new DelegateTileViewFactory("Mixdeck", s => new MixdeckTileView(s.AppAudio, s.Audio)));
+            Register(new DelegateTileViewFactory("Mixdeck", s => new MixdeckTileView(s.AppAudio, s.Audio, s.Accent, s.AppIcons)));
             Register(new DelegateTileViewFactory("Inlay", _ => new InlayTileView()));
-            Register(new DelegateTileViewFactory("Chord", _ => new ChordTileView()));
-            Register(new DelegateTileViewFactory("Substrate", s => new SubstrateTileView(s.Audio, s.Brightness, s.Media)));
+            Register(new DelegateTileViewFactory("Chord", s => new ChordTileView(s.Accent, s.AppIcons)));
+            Register(new DelegateTileViewFactory("Substrate", s => new SubstrateTileView(s, ModuleCatalog.IsInstalled)));
         }
 
         /// <summary>

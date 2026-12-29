@@ -391,7 +391,7 @@ namespace MosaicShell.Host.Capabilities
             _stackedAutoDismiss.Tick += (_, _) =>
             {
                 UpdateStackedClusterHover();
-                if (_stackedClusterHovered || (_dismissLink?.IsHovered ?? false))
+                if (_stackedClusterHovered || (_dismissPill?.IsHovered ?? false))
                 {
                     return;
                 }

@@ -46,5 +46,18 @@ namespace MosaicShell.Core.Tests
             _ = ModuleOverlaySettings.CloseOnEscape("Substrate").Should().BeFalse();
             _ = ModuleOverlaySettings.CloseOnEscape("Chord").Should().BeTrue();
         }
+
+        [Fact]
+        public void Only_Mixdeck_can_be_pinned_and_it_is_remembered()
+        {
+            foreach (string id in new[] { "Mixdeck", "Chord", "Inlay", "Substrate" })
+            {
+                ModuleOverlaySettings.TogglePin(id);
+                _ = ModuleOverlaySettings.IsPinned(id).Should().Be(id == "Mixdeck");
+            }
+
+            ModuleOverlaySettings.TogglePin("Mixdeck");
+            _ = ModuleOverlaySettings.IsPinned("Mixdeck").Should().BeFalse();
+        }
     }
 }

@@ -79,6 +79,7 @@ namespace MosaicShell.Core.Styles
                 [Compact] = "Compact",
                 [PlainText] = "Plain Text",
                 [Radial] = "Radial",
+                [Modules.Mixdeck.MixdeckLook.FullScreen] = "Full screen",
             };
 
         /// <summary>Map legacy or current id to the canonical StyleCatalog id.</summary>

@@ -31,6 +31,41 @@ namespace MosaicShell.Host.Tiles.Surfaces
         event EventHandler? CornerChanged;
     }
 
+    /// <summary>A tile that opens at a place of its own, and stays there as it grows, until the user moves it.</summary>
+    public interface IPlacedTile
+    {
+        AlignPreset Place { get; }
+    }
+
+    /// <summary>A tile that can send the user to its page in the Hub.</summary>
+    public interface IConfigurableTile
+    {
+        event EventHandler? ConfigureRequested;
+    }
+
+    /// <summary>How a tile covers the screen.</summary>
+    /// <param name="Place">In the middle, or at the top right.</param>
+    /// <param name="Dim">How dark the desktop gets, from 0 to 1.</param>
+    /// <param name="Blur">Whether the desktop is blurred too, where the system can.</param>
+    public sealed record ScreenLook(AlignPreset Place, double Dim, bool Blur);
+
+    /// <summary>A tile that can take a whole screen instead of a window of its own.</summary>
+    public interface IScreenTile
+    {
+        /// <summary>Null while it is in a window of its own.</summary>
+        ScreenLook? Look { get; }
+
+        /// <summary>It started or stopped covering the screen.</summary>
+        event EventHandler? LookChanged;
+    }
+
+    /// <summary>A tile with buttons for other modules.</summary>
+    public interface IModuleLinks
+    {
+        /// <summary>Asks for a module by its id.</summary>
+        event EventHandler<string>? ModuleRequested;
+    }
+
     /// <summary>
     /// What the drawn widgets share: a drawing scaled to its window, settings that show as soon as they are saved, and a
     /// timer that runs only while the widget is on screen.

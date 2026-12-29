@@ -28,7 +28,7 @@ namespace MosaicShell.Core.Tests
         [InlineData("Inlay")]
         [InlineData("Chord")]
         [InlineData("Substrate")]
-        public async Task Armed_hotkey_invokes_overlay_bridge_not_flyout(string moduleId)
+        public async Task Armed_hotkey_toggles_its_overlay_and_no_flyout(string moduleId)
         {
             HostServices services = HostServicesFakes.Create();
             FakeHotkeyService hotkeys = (FakeHotkeyService)services.Hotkeys;
@@ -45,10 +45,48 @@ namespace MosaicShell.Core.Tests
 
             await cap.ArmAsync();
             _ = hotkeys.TryInvoke("cap:" + moduleId).Should().BeTrue();
-            _ = hostUi.OpenCount.Should().Be(1);
-            _ = hostUi.LastOpenedModule.Should().Be(moduleId);
+            _ = hostUi.Toggled.Should().Equal(moduleId);
             _ = flyouts.ShowCount.Should().Be(0);
             await cap.DisarmAsync();
+        }
+
+        [Theory]
+        [InlineData("Mixdeck")]
+        [InlineData("Inlay")]
+        [InlineData("Chord")]
+        [InlineData("Substrate")]
+        [InlineData("Slate")]
+        public async Task Turning_a_module_off_closes_what_it_has_open(string moduleId)
+        {
+            _ = Directory.CreateDirectory(Path.Combine(AppPaths.ModulesDirectory, moduleId));
+            ModuleManifest.WriteDefault(moduleId);
+            CapabilityRegistry registry = new();
+            BuiltInCapabilityFactories.RegisterAll(registry);
+            RecordingHostUiBridge hostUi = new();
+            using CapabilityDaemon daemon = new(registry, HostServicesFakes.Create(), new BridgeUi(new CountingFlyouts(), hostUi));
+            _ = (await daemon.ArmAsync(moduleId)).Should().BeTrue();
+            _ = hostUi.CloseCount.Should().Be(0);
+
+            _ = (await daemon.DisarmAsync(moduleId)).Should().BeTrue();
+
+            _ = hostUi.LastClosedModule.Should().Be(moduleId);
+        }
+
+        [Fact]
+        public async Task Starting_again_for_a_changed_setting_leaves_it_open()
+        {
+            _ = Directory.CreateDirectory(Path.Combine(AppPaths.ModulesDirectory, "Chord"));
+            ModuleManifest.WriteDefault("Chord");
+            CapabilityRegistry registry = new();
+            BuiltInCapabilityFactories.RegisterAll(registry);
+            RecordingHostUiBridge hostUi = new();
+            using CapabilityDaemon daemon = new(registry, HostServicesFakes.Create(), new BridgeUi(new CountingFlyouts(), hostUi));
+            _ = await daemon.ArmAsync("Chord");
+
+            _ = (await daemon.ReArmAsync("Chord")).Should().BeTrue();
+
+            _ = hostUi.CloseCount.Should().Be(0);
+            _ = daemon.IsArmed("Chord").Should().BeTrue();
         }
 
         [Fact]

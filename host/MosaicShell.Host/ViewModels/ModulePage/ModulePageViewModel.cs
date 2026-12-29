@@ -94,7 +94,7 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         public bool HasDeveloperNotes => DeveloperNotes.Count > 0;
 
         /// <summary>The shortcut row listening for a key press, if any; the window routes key presses to it.</summary>
-        [ObservableProperty] private HotkeyRowViewModel? _capturingHotkey;
+        [ObservableProperty] private ShortcutListener? _capturingHotkey;
 
         public SettingRowViewModel Row(string key)
         {

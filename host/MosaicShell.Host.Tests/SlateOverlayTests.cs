@@ -53,6 +53,7 @@ namespace MosaicShell.Host.Tests
             _ = window.Face.Lines.Second.Should().BeEmpty("this computer has no battery");
             Avalonia.Platform.Screen screen = window.Screens.Primary!;
             _ = window.Bounds.Size.Should().Be(new Avalonia.Size(screen.Bounds.Width, screen.Bounds.Height));
+            _ = window.WindowState.Should().Be(Avalonia.Controls.WindowState.Normal, "full screen would switch adaptive sync");
 
             overlay.Close(fade: false);
             _ = overlay.IsOpen.Should().BeFalse();

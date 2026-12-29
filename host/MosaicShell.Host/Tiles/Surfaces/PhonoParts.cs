@@ -14,30 +14,55 @@ using MosaicShell.Core.Modules.Phono;
 
 namespace MosaicShell.Host.Tiles.Surfaces
 {
-    /// <summary>A round button with only a symbol, in Phono's own look instead of the theme's.</summary>
-    internal sealed class PhonoButton : Button
+    /// <summary>A button that is only what it shows, with a round veil under the pointer, instead of the theme's.</summary>
+    internal class QuietButton : Button
     {
         private const string Veil = "Veil";
-        private readonly MaterialIcon _icon = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
-        public PhonoButton(string name, MaterialIconKind symbol, Action press)
+        public QuietButton(Control content, Action press)
         {
             Background = Brushes.Transparent;
-            Template = new FuncControlTemplate<PhonoButton>((button, _) => new Panel
+            Padding = new Thickness(2);
+            CornerRadius = new CornerRadius(9);
+            HorizontalAlignment = HorizontalAlignment.Center;
+            Template = new FuncControlTemplate<QuietButton>((button, _) => new Panel
             {
                 Children =
                 {
                     new Border { [!Border.CornerRadiusProperty] = button[!CornerRadiusProperty], [!Border.BackgroundProperty] = button[!BackgroundProperty] },
                     new Border { Name = Veil, [!Border.CornerRadiusProperty] = button[!CornerRadiusProperty], BorderThickness = new Thickness(2) },
-                    new ContentPresenter { [!ContentPresenter.ContentProperty] = button[!ContentProperty] },
+                    new ContentPresenter { [!ContentPresenter.ContentProperty] = button[!ContentProperty], [!ContentPresenter.PaddingProperty] = button[!PaddingProperty] },
                 },
             });
             AddLook(":pointerover", Border.BackgroundProperty, new SolidColorBrush(Colors.White, 0.14));
             AddLook(":pressed", Border.BackgroundProperty, new SolidColorBrush(Colors.White, 0.26));
             AddLook(":focus-visible", Border.BorderBrushProperty, Brushes.White);
-            Content = _icon;
-            Show(name, symbol, Brushes.White);
+            Content = content;
             Click += (_, _) => press();
+        }
+
+        private void AddLook(string state, AvaloniaProperty property, IBrush brush)
+        {
+            Styles.Add(new Style(x => x.Is<QuietButton>().Class(state).Template().Name(Veil)) { Setters = { new Setter(property, brush) } });
+        }
+    }
+
+    /// <summary>A round button with only a symbol.</summary>
+    internal sealed class PhonoButton : QuietButton
+    {
+        private readonly MaterialIcon _icon;
+
+        public PhonoButton(string name, MaterialIconKind symbol, Action press)
+            : this(new MaterialIcon { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }, press)
+        {
+            Show(name, symbol, Brushes.White);
+        }
+
+        private PhonoButton(MaterialIcon icon, Action press)
+            : base(icon, press)
+        {
+            _icon = icon;
+            Padding = default;
         }
 
         public void Resize(Size size, double symbol)
@@ -52,11 +77,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             AutomationProperties.SetName(this, name);
             _icon.Kind = symbol;
             _icon.Foreground = colour;
-        }
-
-        private void AddLook(string state, AvaloniaProperty property, IBrush brush)
-        {
-            Styles.Add(new Style(x => x.OfType<PhonoButton>().Class(state).Template().Name(Veil)) { Setters = { new Setter(property, brush) } });
         }
     }
 

@@ -2,10 +2,12 @@
 
 Canvas (Plainext) runs as an Avalonia **widget** via `TileRuntime`.
 
-| Path                                                                    | Role                              |
-| ----------------------------------------------------------------------- | --------------------------------- |
-| `host/MosaicShell.Host/Tiles/Surfaces/LiveTilesA.cs` (`CanvasTileView`) | CPU / RAM / disk / host text      |
-| `host/MosaicShell.Core/Settings/ModuleSettings.cs` (`CanvasSettings`)   | Section toggles + Compact/DEFAULT |
+| Path                                                     | Role                                      |
+| -------------------------------------------------------- | ----------------------------------------- |
+| `host/MosaicShell.Core/Modules/Canvas/`                  | The styles, the figures and their history |
+| `host/MosaicShell.Host/Tiles/Surfaces/CanvasTileView.cs` | CPU / RAM / drives / computer name        |
+
+Styles: Trend (the default), Text and Plain. Compact is a setting.
 
 ## Install
 

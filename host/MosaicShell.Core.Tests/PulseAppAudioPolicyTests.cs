@@ -33,7 +33,7 @@ namespace MosaicShell.Core.Tests
         {
             IReadOnlyList<PulseApp> apps = PulseAppAudioPolicy.ParseApps(List(Stream(367, "Microsoft Edge", "msedge", 65536, 65536, mute: false)));
 
-            _ = apps.Select(a => a.ToSession()).Should().Equal(new AppAudioSession("app:msedge", "Microsoft Edge", 1.0, false));
+            _ = apps.Select(a => a.ToSession()).Should().Equal(new AppAudioSession("app:msedge", "Microsoft Edge", 1.0, false, "msedge"));
         }
 
         [Fact]
@@ -46,8 +46,8 @@ namespace MosaicShell.Core.Tests
                 Stream(371, "Microsoft Edge", "msedge", 49152, 49152, mute: false)));
 
             _ = apps.Select(a => a.ToSession()).Should().Equal(
-                new AppAudioSession("app:msedge", "Microsoft Edge", 0.75, false),
-                new AppAudioSession("app:spotify", "Spotify", 1.0, true));
+                new AppAudioSession("app:msedge", "Microsoft Edge", 0.75, false, "msedge"),
+                new AppAudioSession("app:spotify", "Spotify", 1.0, true, "spotify"));
             _ = apps[0].Streams.Select(s => s.Index).Should().Equal(367u, 371u);
         }
 

@@ -1,4 +1,8 @@
+using System.Text.Json.Serialization;
+using MosaicShell.Core.Modules.Canvas;
+using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Modules.Chrono;
+using MosaicShell.Core.Modules.Mixdeck;
 using MosaicShell.Core.Modules.Phono;
 using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Modules.Slate;
@@ -92,24 +96,54 @@ namespace MosaicShell.Core.Settings
         }
     }
 
-    public sealed class CanvasSettings : IWidgetSettings
+    public sealed class CanvasSettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
-        public string Style { get; set; } = "DEFAULT";
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 for a file from before Trend, Text and Plain.</summary>
+        public int Version { get; set; }
+
+        public string Style { get; set; } = CanvasLook.Trend;
         public string Background { get; set; } = WidgetBackgrounds.Native;
+        public int Scale { get; set; } = 100;
+        public int Corner { get; set; } = 20;
+
+        /// <summary>Only the figures: one line of them, or Plain's bars.</summary>
+        public bool Compact { get; set; }
+
+        /// <summary>How far back Trend looks; one of <see cref="CanvasFigures.Spans"/>.</summary>
+        public int Minutes { get; set; } = 1;
+
+        /// <summary>Plain's text against its right side.</summary>
+        public bool AlignRight { get; set; }
+
         public bool ShowCpu { get; set; } = true;
         public bool ShowRam { get; set; } = true;
         public bool ShowDisk { get; set; } = true;
         public bool ShowHost { get; set; } = true;
+
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old || Style is not (CanvasLook.Trend or CanvasLook.Text or CanvasLook.Plain))
+            {
+                CanvasLook.Replace(this);
+                old = true;
+            }
+
+            Minutes = CanvasFigures.Spans.Contains(Minutes) ? Minutes : 1;
+            Version = CurrentVersion;
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            return old;
+        }
     }
 
-    public sealed class PhonoSettings : IUpgradableSettings, IScaledWidgetSettings
+    public sealed class PhonoSettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
         private const int CurrentVersion = 1;
 
-        public const int MinScale = 50;
-        public const int MaxScale = 400;
         public const int DefaultCorner = 16;
-        public const int MaxCorner = 40;
 
         /// <summary>0 for a file from before Compact and Square were redrawn and took the other styles' place.</summary>
         public int Version { get; set; }
@@ -141,8 +175,8 @@ namespace MosaicShell.Core.Settings
             }
 
             Version = CurrentVersion;
-            Scale = Math.Clamp(Scale, MinScale, MaxScale);
-            Corner = Math.Clamp(Corner, 0, MaxCorner);
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
             return old;
         }
     }
@@ -403,13 +437,49 @@ namespace MosaicShell.Core.Settings
         }
     }
 
-    public sealed class MixdeckSettings
+    public sealed class MixdeckSettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
-        public string Style { get; set; } = "Fluent";
-        /// <summary>YourMixer-inspired palette (Default, Dark, Light, Accent, Frost, Midnight, Sunset).</summary>
-        public string ColorScheme { get; set; } = "Default";
+        public const int DefaultCorner = 20;
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 for a file from before Faders and Lines.</summary>
+        public int Version { get; set; }
+
+        public string Style { get; set; } = MixdeckLook.Faders;
+        public string Background { get; set; } = WidgetBackgrounds.Native;
+        public int Scale { get; set; } = 100;
+        public int Corner { get; set; } = DefaultCorner;
+
+        /// <summary>Dark text on a light card.</summary>
+        public bool Light { get; set; }
+
+        /// <summary>The apps' icons as they are, instead of in one colour.</summary>
+        public bool ColourIcons { get; set; } = true;
+
+        /// <summary>The palette of a file from before version 1; read once.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ColorScheme { get; set; }
+
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+X";
         public bool CloseOnEscape { get; set; } = true;
+
+        /// <summary>Stays open while other windows are used.</summary>
+        public bool Pinned { get; set; }
+
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old || !MixdeckLook.IsKnown(Style))
+            {
+                MixdeckLook.Replace(this);
+                old = true;
+            }
+
+            Version = CurrentVersion;
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            return old;
+        }
     }
 
     public sealed class InlaySettings
@@ -422,10 +492,22 @@ namespace MosaicShell.Core.Settings
         public List<string> Pins { get; set; } = OperatingSystem.IsWindows() ? ["notepad", "calc"] : [];
     }
 
-    public sealed class ChordSettings
+    public sealed class ChordSettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
-        public string Style { get; set; } = "Square";
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 for a file from before the grid of tiles.</summary>
+        public int Version { get; set; }
+
+        /// <summary>One of <see cref="ChordLook"/>.</summary>
+        public string Style { get; set; } = ChordLook.Grid;
+        public string Background { get; set; } = WidgetBackgrounds.Native;
+        public int Scale { get; set; } = 100;
+        public int Corner { get; set; } = 20;
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+K";
+
+        /// <summary>One of <see cref="ChordNotices"/>, for an action opened with its own shortcut.</summary>
+        public string Notice { get; set; } = ChordNotices.Bottom;
         public bool CloseOnEscape { get; set; } = true;
         public List<ChordAction> Actions { get; set; } =
         [
@@ -433,19 +515,47 @@ namespace MosaicShell.Core.Settings
             new() { Name = "Calculator", Target = "calc" },
             new() { Name = "Settings", Target = "ms-settings:" }
         ];
+
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            // Bottom was the one older style with a row at the bottom.
+            Style = Style is "Bottom" or ChordLook.Dock ? ChordLook.Dock : ChordLook.Grid;
+            Version = CurrentVersion;
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            return old;
+        }
     }
 
     public sealed class ChordAction
     {
         public string Name { get; set; } = "";
         public string Target { get; set; } = "";
+
+        /// <summary>Opens it from anywhere, for example <c>Ctrl+Alt+B</c>; empty for none.</summary>
+        public string Shortcut { get; set; } = "";
     }
 
-    public sealed class SubstrateSettings
+    public sealed class SubstrateSettings : IUpgradableSettings, ICardSettings
     {
+        /// <summary>Dark text on light cards.</summary>
+        public bool Light { get; set; }
+
+        /// <summary>Blurs the desktop behind the cards, besides dimming it.</summary>
+        public bool BlurDesktop { get; set; } = true;
+        public int Scale { get; set; } = 100;
+        public int Corner { get; set; } = 18;
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+Q";
         public bool ShowMute { get; set; } = true;
         public bool CloseOnEscape { get; set; } = true;
+
+        public bool Upgrade()
+        {
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            return false;
+        }
     }
 
     public sealed class SlateSettings : IUpgradableSettings

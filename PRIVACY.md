@@ -23,8 +23,8 @@ Only what its modules need, and only while they are switched on:
   [Grout's privacy policy](https://github.com/uairhahs/Grout/blob/main/PRIVACY.md).
 - **Open windows, when you open the player:** clicking the cover, title or artist in the media flyout looks through the
   titles and program names of your open windows once, to bring the playing app to the front. Nothing about them is kept.
-- **Sound:** your audio devices and their volume; for Mixdeck, which apps are playing sound, with their names and
-  volumes; for Pulse, the sound level of what is playing (to draw the visualizer, never recorded).
+- **Sound:** your audio devices and their volume; for Mixdeck, which apps are playing sound, with their names, icons
+  and volumes; for Pulse, the sound level of what is playing (to draw the visualizer, never recorded).
 - **Display:** screen brightness, and whether a full-screen app is in front (so flyouts can stay out of its way).
 - **Keyboard:** the volume, media and lock keys, through a keyboard hook, so MosaicShell's flyouts can replace the
   system's own. The hook reacts only to those keys and to the shortcuts you set for modules; it records and keeps no
@@ -32,7 +32,8 @@ Only what its modules need, and only while they are switched on:
 - **System information:** for the Canvas widget, figures such as processor and memory use; for Slate, how long the
   computer has been idle, whether media is playing and the battery level.
 - **Pictures:** for Slate, the picture you choose for it, opened from where it is on your computer.
-- **Apps:** for Inlay's launcher, the shortcuts in your Start menu, or on Linux the installed apps' `.desktop` files.
+- **Apps:** for Inlay's launcher, the shortcuts in your Start menu, or on Linux the installed apps' `.desktop` files. For
+  Chord, the icons of the apps, files and folders you add to it.
 
 ## What goes over the network
 

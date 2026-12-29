@@ -2,10 +2,11 @@
 
 Substrate runs as an **Avalonia capability** inside `MosaicShell.Host`.
 
-| Path                                          | Role                              |
-| --------------------------------------------- | --------------------------------- |
-| `host/MosaicShell.Core/Capabilities/BuiltIn/` | Arm / hotkey (default Ctrl+Alt+Q) |
-| `host/MosaicShell.Host/Tiles/Surfaces/`       | Quick-settings shade overlay      |
+| Path                                                        | Role                                       |
+| ----------------------------------------------------------- | ------------------------------------------ |
+| `host/MosaicShell.Core/Capabilities/BuiltIn/`               | Arm / hotkey (default Ctrl+Alt+Q)          |
+| `host/MosaicShell.Host/Tiles/Surfaces/SubstrateTileView.cs` | The cards: buttons, bars and the player    |
+| `host/MosaicShell.Host/Tiles/ScreenTileWindow.cs`           | The dimmed screen that Mixdeck can use too |
 
 ## Install / arm
 

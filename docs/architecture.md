@@ -160,8 +160,8 @@ The remaining nine catalog modules follow the same shape (thin `Tiles/{Id}` stub
 | Pulse     | Widget              | Spectrum visualizer (bars, circle, waves) from `IAudioLevelService`, MVP |
 | Canvas    | Widget              | CPU/RAM/disk/host system metrics overlay, MVP                            |
 | Inlay     | Capability (hotkey) | Hotkey-triggered launcher overlay, MVP                                   |
-| Chord     | Capability (hotkey) | Hotkey-triggered action list, MVP                                        |
-| Substrate | Capability (hotkey) | Hotkey-triggered mute/volume/brightness tile, MVP                        |
+| Chord     | Capability (hotkey) | Hotkey-triggered actions as tiles, each with an optional shortcut, MVP   |
+| Substrate | Capability (hotkey) | Hotkey-triggered quick settings and player over the dimmed screen, MVP   |
 | Slate     | Capability          | Idle-triggered overlay with live clock, MVP                              |
 
 Legacy Rainmeter-era promised behavior for each module (what the original skins did, not how) lives in `docs/legacy/{module}.md`.
@@ -206,6 +206,7 @@ Phase C is post-B5 optional polish, gated by `*_layout_fidelity` flags; never fl
 ## Further reading
 
 - `docs/development.md`: TDD workflow, dependency hierarchy, and the style-capability rule (ADR-0001) that governs Tessera's per-style code.
+- `docs/rules/`, `docs/git-workflow.md` and `docs/adr/`: the short rules, how changes reach `dev` and `main`, and the decision records.
 - `docs/tessera-style-profile.md`: the per-style profile ADR-0001 governs, check it before writing another `switch (styleId)`.
 - `docs/module-sdk.md`: third-party module contract (manifest, install, factory signatures).
 - `docs/capability-platform.md`: the `ICapabilityContext`/`CapabilityFlyoutSession`/`MediaSessionPlatform` API surface.

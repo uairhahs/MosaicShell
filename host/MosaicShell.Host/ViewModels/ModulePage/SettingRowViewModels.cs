@@ -243,49 +243,40 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         }
     }
 
-    public sealed partial class HotkeyRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
-        : SettingRowViewModel(page, row, availability)
+    /// <summary>Takes the next key press as a shortcut, for one row or for one entry of a list.</summary>
+    /// <param name="page">Hands its key presses to the one that listens.</param>
+    /// <param name="idleHint">What to say while it does not listen.</param>
+    /// <param name="chosen">Called with the shortcut.</param>
+    public sealed partial class ShortcutListener(ModulePageViewModel page, string idleHint, Action<string> chosen) : ObservableObject
     {
-        private const string IdleHint = "Choose Change, then press the new shortcut.";
-
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(GestureText), nameof(CanClear))]
-        private string _gesture = "";
+        [NotifyPropertyChangedFor(nameof(Hint))]
+        private bool _isCapturing;
 
-        public string GestureText => Gesture.Length > 0 ? Gesture : "None";
+        /// <summary>What was wrong with the last try, while it listens.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(Hint))]
+        private string? _refusal;
 
-        public bool CanClear => Row.CanBeEmpty && Gesture.Length > 0;
-
-        [RelayCommand]
-        private void Clear()
-        {
-            CancelCapture();
-            Gesture = "";
-            Changed("");
-        }
-
-        [ObservableProperty] private bool _isCapturing;
-        [ObservableProperty] private string _hint = IdleHint;
-
-        protected override void Apply(object value)
-        {
-            Gesture = (string)value;
-        }
+        public string Hint => !IsCapturing ? idleHint : Refusal ?? "Press the shortcut now. Esc cancels.";
 
         [RelayCommand]
-        private void BeginCapture()
+        private void Begin()
         {
+            page.CapturingHotkey?.Cancel();
             IsCapturing = true;
-            Hint = "Press the shortcut now. Esc cancels.";
-            Page.CapturingHotkey = this;
+            Refusal = null;
+            page.CapturingHotkey = this;
         }
 
         [RelayCommand]
-        private void CancelCapture()
+        public void Cancel()
         {
-            IsCapturing = false;
-            Hint = IdleHint;
-            Page.CapturingHotkey = null;
+            if (IsCapturing)
+            {
+                IsCapturing = false;
+                page.CapturingHotkey = null;
+            }
         }
 
         /// <summary>Takes a key press while capturing; true when the press was used.</summary>
@@ -298,7 +289,7 @@ namespace MosaicShell.Host.ViewModels.ModulePage
 
             if (e.Key == Avalonia.Input.Key.Escape)
             {
-                CancelCapture();
+                Cancel();
                 e.Handled = true;
                 return true;
             }
@@ -309,22 +300,58 @@ namespace MosaicShell.Host.ViewModels.ModulePage
             }
 
             e.Handled = true;
-            return Capture(gesture);
+            Capture(gesture);
+            return true;
         }
 
         /// <summary>Uses <paramref name="gesture"/> as the new shortcut unless the OS keeps it.</summary>
-        public bool Capture(string gesture)
+        public void Capture(string gesture)
         {
             if (HotkeyGestureParser.IsLikelyOsReserved(gesture))
             {
-                Hint = HostPlatformText.Current.ReservedShortcut(gesture);
-                return true;
+                Refusal = HostPlatformText.Current.ReservedShortcut(gesture);
+                return;
             }
 
-            CancelCapture();
+            Cancel();
+            chosen(gesture);
+        }
+    }
+
+    public sealed partial class HotkeyRowViewModel : SettingRowViewModel
+    {
+        public HotkeyRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
+            : base(page, row, availability)
+        {
+            Listener = new ShortcutListener(page, "Choose Change, then press the new shortcut.", Use);
+        }
+
+        public ShortcutListener Listener { get; }
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(GestureText), nameof(CanClear))]
+        private string _gesture = "";
+
+        public string GestureText => Gesture.Length > 0 ? Gesture : "None";
+
+        public bool CanClear => Row.CanBeEmpty && Gesture.Length > 0;
+
+        [RelayCommand]
+        private void Clear()
+        {
+            Listener.Cancel();
+            Use("");
+        }
+
+        private void Use(string gesture)
+        {
             Gesture = gesture;
             Changed(gesture);
-            return true;
+        }
+
+        protected override void Apply(object value)
+        {
+            Gesture = (string)value;
         }
     }
 
@@ -410,11 +437,48 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         }
     }
 
+    /// <summary>One entry of a list of named targets.</summary>
+    public sealed partial class ActionItemViewModel : ObservableObject
+    {
+        private readonly Action _changed;
+
+        public ActionItemViewModel(ModulePageViewModel page, SettingPair pair, bool canHaveShortcut, Action changed)
+        {
+            (Pair, CanHaveShortcut, _changed) = (pair, canHaveShortcut, changed);
+            Listener = new ShortcutListener(page, "", Use);
+        }
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasShortcut), nameof(ShortcutText))]
+        private SettingPair _pair;
+
+        public bool CanHaveShortcut { get; }
+
+        public ShortcutListener Listener { get; }
+
+        public bool HasShortcut => !string.IsNullOrEmpty(Pair.Shortcut);
+
+        public string ShortcutText => HasShortcut ? Pair.Shortcut! : "Add shortcut";
+
+        [RelayCommand]
+        private void ClearShortcut()
+        {
+            Listener.Cancel();
+            Use("");
+        }
+
+        private void Use(string gesture)
+        {
+            Pair = Pair with { Shortcut = gesture };
+            _changed();
+        }
+    }
+
     /// <summary>A list of named targets (Chord's actions).</summary>
     public sealed partial class ActionListRowViewModel(ModulePageViewModel page, SettingRow row, SettingAvailability availability)
         : SettingRowViewModel(page, row, availability)
     {
-        public ObservableCollection<SettingPair> Items { get; } = [];
+        public ObservableCollection<ActionItemViewModel> Items { get; } = [];
 
         public IReadOnlyList<string> Choices => Page.LaunchTargetLabels;
 
@@ -423,12 +487,24 @@ namespace MosaicShell.Host.ViewModels.ModulePage
 
         public bool IsEmpty => Items.Count == 0;
 
+        private ActionItemViewModel Item(SettingPair pair)
+        {
+            return new ActionItemViewModel(Page, pair, Row.HasShortcuts, Push);
+        }
+
         protected override void Apply(object value)
         {
-            Items.Clear();
-            foreach (SettingPair pair in (IReadOnlyList<SettingPair>)value)
+            IReadOnlyList<SettingPair> pairs = (IReadOnlyList<SettingPair>)value;
+            if (Items.Select(i => i.Pair).SequenceEqual(pairs))
             {
-                Items.Add(pair);
+                // The same entries: one of them may be waiting for its shortcut.
+                return;
+            }
+
+            Items.Clear();
+            foreach (SettingPair pair in pairs)
+            {
+                Items.Add(Item(pair));
             }
 
             OnPropertyChanged(nameof(IsEmpty));
@@ -442,17 +518,18 @@ namespace MosaicShell.Host.ViewModels.ModulePage
                 return;
             }
 
-            Items.Add(new SettingPair(string.IsNullOrWhiteSpace(Name) ? display : Name.Trim(), target));
+            Items.Add(Item(new SettingPair(string.IsNullOrWhiteSpace(Name) ? display : Name.Trim(), target, Row.HasShortcuts ? "" : null)));
             Name = "";
             Query = "";
             Push();
         }
 
         [RelayCommand]
-        private void Remove(SettingPair? item)
+        private void Remove(ActionItemViewModel? item)
         {
             if (item is not null && Items.Remove(item))
             {
+                item.Listener.Cancel();
                 Push();
             }
         }
@@ -460,7 +537,7 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         private void Push()
         {
             OnPropertyChanged(nameof(IsEmpty));
-            Changed((IReadOnlyList<SettingPair>)[.. Items]);
+            Changed((IReadOnlyList<SettingPair>)[.. Items.Select(i => i.Pair)]);
         }
     }
 

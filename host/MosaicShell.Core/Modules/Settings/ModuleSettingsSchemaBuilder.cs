@@ -259,19 +259,21 @@ namespace MosaicShell.Core.Modules.Settings
             Func<TSettings, IEnumerable<SettingPair>> get,
             Action<TSettings, IReadOnlyList<SettingPair>> set,
             SettingApplyEffect apply,
-            string? description = null)
+            string? description = null,
+            bool shortcuts = false)
         {
             static IReadOnlyList<SettingPair> Clean(IReadOnlyList<SettingPair> pairs)
             {
                 return [.. pairs
                     .Where(p => !string.IsNullOrWhiteSpace(p.Value))
-                    .Select(p => new SettingPair(string.IsNullOrWhiteSpace(p.Name) ? p.Value.Trim() : p.Name.Trim(), p.Value.Trim()))];
+                    .Select(p => p with { Name = string.IsNullOrWhiteSpace(p.Name) ? p.Value.Trim() : p.Name.Trim(), Value = p.Value.Trim() })];
             }
 
             return Add(
                 new SettingRow(key, SettingKind.ActionList, label, s => (IReadOnlyList<SettingPair>)[.. get((TSettings)s)], (s, v) => set((TSettings)s, Clean((IReadOnlyList<SettingPair>)v)))
                 {
                     Apply = apply,
+                    HasShortcuts = shortcuts,
                     Description = description,
                 });
         }

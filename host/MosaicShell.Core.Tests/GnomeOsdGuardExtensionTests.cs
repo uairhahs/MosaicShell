@@ -29,7 +29,7 @@ namespace MosaicShell.Core.Tests
 
             _ = doc.RootElement.GetProperty("uuid").GetString().Should().Be(GnomeOsdGuardExtension.Uuid);
             string?[] versions = [.. doc.RootElement.GetProperty("shell-version").EnumerateArray().Select(static v => v.GetString())];
-            _ = versions.Should().Contain("51", "taizo runs GNOME 51");
+            _ = versions.Should().Contain("51", "GNOME 51 is supported");
             _ = versions.Should().Contain("45", "ES module extensions start at 45");
         }
 
