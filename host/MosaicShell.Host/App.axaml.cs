@@ -100,7 +100,7 @@ namespace MosaicShell.Host
 
                 _tileHost = new AvaloniaTileSurfaceHost(_services, _hostUi, id =>
                     _tileRuntime?.NotifySurfaceClosed(id));
-                _tileRuntime = new TileRuntime(new RestoringSurfaceHost(_tileHost));
+                _tileRuntime = new TileRuntime(_tileHost);
 
                 _vm = new MainViewModel(_tileRuntime, _services, _tileHost, _capabilityHost, _hostUi);
 

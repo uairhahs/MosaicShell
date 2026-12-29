@@ -32,6 +32,7 @@ namespace MosaicShell.Host.Tiles
 
         /// <summary>Closed only to open again, which nobody has to hear about.</summary>
         private readonly HashSet<Window> _reopening = [];
+        private readonly TilePlaces _places = new();
         private readonly HostServices _services = services;
         private readonly IHostUiBridge _hostUi = hostUi;
         private readonly Action<string>? _onClosedByUser = onClosedByUser;
@@ -40,7 +41,7 @@ namespace MosaicShell.Host.Tiles
 
         public bool Show(string moduleId, out string? error)
         {
-            return Show(moduleId, null, out error);
+            return Show(moduleId, _places.Find(moduleId), out error);
         }
 
         public bool Show(string moduleId, TileSessionState? restore, out string? error)
@@ -92,6 +93,7 @@ namespace MosaicShell.Host.Tiles
                 TileOverlayWindow window = new(info, surface, _hostUi, _services.TransparencyEffects);
                 window.Closing += (_, e) =>
                 {
+                    Remember(window);
                     // Sign-out and shutdown close every window, in any order, before the Host tears down.
                     if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown)
                     {
@@ -126,7 +128,7 @@ namespace MosaicShell.Host.Tiles
                         window.Height = Math.Max(window.MinHeight, restore.Height);
                     }
 
-                    window.Position = new PixelPoint(restore.X, restore.Y);
+                    window.PutBack(restore);
                 }
                 else
                 {
@@ -171,8 +173,8 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
-        /// <summary>Whether it covers a screen now, so that its shortcut has nothing to bring forward and closes it instead.</summary>
-        public bool IsCovering(string moduleId)
+        /// <summary>Whether it covers a screen now.</summary>
+        internal bool IsCovering(string moduleId)
         {
             return _covers.ContainsKey(moduleId);
         }
@@ -247,7 +249,7 @@ namespace MosaicShell.Host.Tiles
             TileSessionState? state = null;
             if (_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
             {
-                state = new(moduleId, window.Position.X, window.Position.Y, window.Width, window.Height);
+                state = window.CurrentPlace;
                 _ = _reopening.Add(window);
             }
             else if (_covers.TryGetValue(moduleId, out ScreenTileWindow? cover))
@@ -280,13 +282,19 @@ namespace MosaicShell.Host.Tiles
                 return;
             }
 
-            List<TileSessionState> states = [.. _windows.Values.Select(w => new TileSessionState(
-                w.ModuleId,
-                w.Position.X,
-                w.Position.Y,
-                w.ClientSize.Width,
-                w.ClientSize.Height))];
-            SessionStore.Save(states);
+            SessionStore.Save(_windows.Values.Select(w => w.State));
+            foreach (TileOverlayWindow window in _windows.Values)
+            {
+                Remember(window);
+            }
+        }
+
+        private void Remember(TileOverlayWindow window)
+        {
+            if (!_leaving)
+            {
+                _places.Remember(window.ModuleId, window.CurrentPlace);
+            }
         }
     }
 
@@ -324,6 +332,9 @@ namespace MosaicShell.Host.Tiles
         /// <summary>Where the tile was last put.</summary>
         private AlignPreset? _place;
         private bool _movedByHand;
+
+        /// <summary>Where it was put back, until it is moved: its size, and so what fits the screen, comes later.</summary>
+        private PixelPoint? _putBackAt;
         private bool _isGone;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
@@ -643,7 +654,15 @@ namespace MosaicShell.Host.Tiles
                 MaxHeight = screen.WorkingArea.Height / screen.Scaling;
             }
 
-            PutInPlace();
+            if (_movedByHand)
+            {
+                KeepOnScreen();
+            }
+            else
+            {
+                PutInPlace();
+            }
+
             if (!TileZLayerPolicy.IsBelow(_layer))
             {
                 return;
@@ -658,6 +677,47 @@ namespace MosaicShell.Host.Tiles
                 // After the map has reached the window manager: EWMH applies a state message to a mapped window only.
                 Dispatcher.UIThread.Post(() => ApplyLayer(_layer), DispatcherPriority.Background);
             }
+        }
+
+        /// <summary>Where and how big it is now.</summary>
+        public TileSessionState State => new(ModuleId, Position.X, Position.Y, ClientSize.Width, ClientSize.Height);
+
+        /// <summary>What to come back to: null for a tile that is where it always opens.</summary>
+        public TileSessionState? CurrentPlace => _surface is not IPlacedTile
+            ? State
+            : _movedByHand ? State with { MovedFrom = _place.ToString() } : null;
+
+        /// <summary>Puts it where it was, unless its tile now opens somewhere else than it was moved from.</summary>
+        public void PutBack(TileSessionState place)
+        {
+            if (_surface is IPlacedTile placed)
+            {
+                if (place.MovedFrom != placed.Place.ToString())
+                {
+                    return;
+                }
+
+                (_place, _movedByHand) = (placed.Place, true);
+            }
+
+            _putBackAt = new PixelPoint(place.X, place.Y);
+            Position = _putBackAt.Value;
+        }
+
+        /// <summary>Moves an overlay that would reach past its screen, or was left on one that is gone, back onto it.</summary>
+        private void KeepOnScreen()
+        {
+            if (IsDesktopWidget || (Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen)
+            {
+                return;
+            }
+
+            PixelPoint at = _putBackAt ?? Position;
+            PixelRect free = screen.WorkingArea;
+            PixelSize size = PixelSize.FromSize(ClientSize, screen.Scaling);
+            Position = new PixelPoint(
+                Math.Clamp(at.X, free.X, Math.Max(free.X, free.Right - size.Width)),
+                Math.Clamp(at.Y, free.Y, Math.Max(free.Y, free.Bottom - size.Height)));
         }
 
         /// <summary>Puts the window where its tile opens (<see cref="IPlacedTile"/>).</summary>
@@ -721,7 +781,7 @@ namespace MosaicShell.Host.Tiles
             MenuItem item = new() { Header = header };
             item.Click += (_, _) =>
             {
-                _movedByHand = true;
+                (_movedByHand, _putBackAt) = (true, null);
                 AlignTo(preset);
             };
             return item;
@@ -787,9 +847,16 @@ namespace MosaicShell.Host.Tiles
                 ShapeBlur();
             }
 
-            if (change.Property == BoundsProperty && _place is not null && !_movedByHand && _dragged == TileEdge.None)
+            if (change.Property == BoundsProperty && _place is not null && _dragged == TileEdge.None)
             {
-                PutInPlace();
+                if (_movedByHand)
+                {
+                    KeepOnScreen();
+                }
+                else
+                {
+                    PutInPlace();
+                }
             }
 
             if (change.Property == ClientSizeProperty && _dragged != TileEdge.None)
@@ -924,7 +991,7 @@ namespace MosaicShell.Host.Tiles
             if (_pressed is { } press && Point.Distance(press.GetPosition(this), e.GetPosition(this)) > DragDistance)
             {
                 _pressed = null;
-                _movedByHand = true;
+                (_movedByHand, _putBackAt) = (true, null);
                 BeginMoveDrag(press);
             }
         }

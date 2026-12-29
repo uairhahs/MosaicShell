@@ -20,27 +20,40 @@ namespace MosaicShell.Host.Capabilities
 
         public Task OpenOverlayAsync(string moduleId)
         {
+            return Dispatcher.UIThread.InvokeAsync(() => Open(moduleId)).GetTask();
+        }
+
+        public Task ToggleOverlayAsync(string moduleId)
+        {
             return Dispatcher.UIThread.InvokeAsync(() =>
             {
-                TileRuntime runtime = getRuntime();
-                AvaloniaTileSurfaceHost tileHost = getTileHost();
-                if (tileHost.IsCovering(moduleId))
+                if (getRuntime().IsRunning(moduleId))
                 {
-                    _ = runtime.Stop(moduleId);
-                }
-                else if (runtime.IsRunning(moduleId))
-                {
-                    tileHost.Focus(moduleId);
-                    DiagnosticLog.Append("hotkeys.log", $"{moduleId} overlay focused");
+                    _ = getRuntime().Stop(moduleId);
+                    DiagnosticLog.Append("hotkeys.log", $"{moduleId} overlay closed");
                 }
                 else
                 {
-                    ModuleLaunchResult started = runtime.Start(moduleId);
-                    DiagnosticLog.Append(
-                        "hotkeys.log",
-                        $"{moduleId} overlay start -> {started.Started} {started.Blocker} {started.Message}");
+                    Open(moduleId);
                 }
             }).GetTask();
+        }
+
+        private void Open(string moduleId)
+        {
+            TileRuntime runtime = getRuntime();
+            if (runtime.IsRunning(moduleId))
+            {
+                getTileHost().Focus(moduleId);
+                DiagnosticLog.Append("hotkeys.log", $"{moduleId} overlay focused");
+            }
+            else
+            {
+                ModuleLaunchResult started = runtime.Start(moduleId);
+                DiagnosticLog.Append(
+                    "hotkeys.log",
+                    $"{moduleId} overlay start -> {started.Started} {started.Blocker} {started.Message}");
+            }
         }
 
         public void CloseOverlay(string moduleId)

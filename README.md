@@ -299,7 +299,7 @@ wallpaper with bars made of slashes. A figure turns orange from 90%. Compact lea
 ### Chord
 
 Chord shows your actions as tiles, with the icons your system uses for them. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
-Its Grid style opens in the middle of the screen and Dock as one row at the bottom. It closes once something opens.
+Its Grid style opens in the middle of the screen and Dock as one row at the bottom. It closes once something opens, or when you press its shortcut again.
 
 An action can have a shortcut of its own, which opens it without Chord; add one on Chord's page. A short notice then says what
 opened, at the bottom, in the middle or at the side of the screen, or not at all.
@@ -312,7 +312,8 @@ Chord and Slate, bars for the volume and brightness, and what is playing. Esc or
 ### Moving and resizing widgets
 
 Drag a widget to move it, or drag an edge or corner to resize it. Pulse, Chrono, Phono and Canvas scale their drawing to fit. Widgets come
-back where you left them the next time MosaicShell starts.
+back where you left them the next time MosaicShell starts. So do Mixdeck, Inlay and Chord when you open them again; Chord goes back
+to its own place when you change its style.
 
 Each widget's page has a Background: None, Solid, Frosted, or Native Translucency where the system can blur what is behind
 a window. Chrono and Pulse start with None, Canvas and Phono with Native Translucency.

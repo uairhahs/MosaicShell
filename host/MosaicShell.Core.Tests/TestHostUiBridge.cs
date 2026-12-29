@@ -7,6 +7,7 @@ namespace MosaicShell.Core.Tests
 {
     internal sealed class RecordingHostUiBridge : IHostUiBridge
     {
+        public List<string> Toggled { get; } = [];
         public int OpenCount { get; private set; }
         public int CloseCount { get; private set; }
         public string? LastOpenedModule { get; private set; }
@@ -23,6 +24,12 @@ namespace MosaicShell.Core.Tests
         {
             OpenCount++;
             LastOpenedModule = moduleId;
+            return Task.CompletedTask;
+        }
+
+        public Task ToggleOverlayAsync(string moduleId)
+        {
+            Toggled.Add(moduleId);
             return Task.CompletedTask;
         }
 

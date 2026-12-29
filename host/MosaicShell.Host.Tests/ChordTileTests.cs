@@ -6,6 +6,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using FluentAssertions;
+using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Runtime;
@@ -193,6 +194,43 @@ namespace MosaicShell.Host.Tests
             Type(window, "f");
             Press(window, Key.Enter);
             _ = _opened.Should().Equal("/apps/f");
+        }
+
+        [AvaloniaTheory]
+        [InlineData(ChordLook.Grid, 300, 200, true)]
+        [InlineData(ChordLook.Dock, 300, 200, false)]
+        [InlineData(ChordLook.Grid, 90000, 200, false)]
+        public void It_goes_back_to_where_it_was_moved_in_the_same_style(string style, int x, int y, bool stays)
+        {
+            Open(style, "A", "B").Close();
+            ChordTileView view = new(HostServicesFakes.Create().Accent, new NoAppIcons(), _ => true);
+            _ = ModuleCatalog.TryGet(ModuleIds.Chord, out ModuleInfo? info);
+            TileOverlayWindow window = new(info!, view, NullHostUiBridge.Instance, HostServicesFakes.Create().TransparencyEffects);
+            window.PutBack(new TileSessionState(ModuleIds.Chord, x, y, 100, 100) { MovedFrom = nameof(AlignPreset.Center) });
+            window.Show();
+            HeadlessPump.For(60);
+
+            _ = (window.Position == new PixelPoint(x, y)).Should().Be(stays);
+            _ = window.CurrentPlace?.MovedFrom.Should().Be(nameof(AlignPreset.Center));
+            _ = (window.CurrentPlace is null).Should().Be(style == ChordLook.Dock, "it is where Dock always opens");
+            _ = window.Screens.Primary!.WorkingArea.Contains(new PixelRect(window.Position, PixelSize.FromSize(window.ClientSize, 1))).Should().BeTrue();
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Put_back_at_the_edge_it_makes_room_as_it_grows_and_returns()
+        {
+            TileOverlayWindow window = Open(ChordLook.Dock, "A", "B");
+            PixelRect screen = window.Screens.Primary!.WorkingArea;
+            PixelPoint at = new(40, screen.Bottom - (int)Math.Ceiling(window.ClientSize.Height));
+            window.PutBack(new TileSessionState(ModuleIds.Chord, at.X, at.Y, 0, 0) { MovedFrom = nameof(AlignPreset.BottomCenter) });
+
+            Type(window, "a");
+            _ = (window.Position.Y + window.ClientSize.Height).Should().BeLessThanOrEqualTo(screen.Bottom);
+            _ = window.Position.Y.Should().BeLessThan(at.Y);
+            Press(window, Key.Back);
+            _ = window.Position.Should().Be(at);
+            window.Close();
         }
 
         [AvaloniaFact]

@@ -5,7 +5,7 @@ using MosaicShell.Core.Settings;
 
 namespace MosaicShell.Core.Capabilities.BuiltIn
 {
-    /// <summary>Armed hotkey opens Host overlay via <see cref="IHostUiBridge"/>.</summary>
+    /// <summary>Armed hotkey opens and closes its Host overlay via <see cref="IHostUiBridge"/>.</summary>
     public class HotkeyOverlayCapability(
         string moduleId,
         ICapabilityContext context,
@@ -92,9 +92,9 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
 
         private void OnHotkey()
         {
-            DiagnosticLog.Append("hotkeys.log", $"{ModuleId} pressed, opening its overlay");
-            _ = _hostUi.OpenOverlayAsync(ModuleId).ContinueWith(
-                t => DiagnosticLog.Append("hotkeys.log", $"{ModuleId} open failed: {t.Exception?.GetBaseException().Message}"),
+            DiagnosticLog.Append("hotkeys.log", $"{ModuleId} pressed");
+            _ = _hostUi.ToggleOverlayAsync(ModuleId).ContinueWith(
+                t => DiagnosticLog.Append("hotkeys.log", $"{ModuleId} toggle failed: {t.Exception?.GetBaseException().Message}"),
                 CancellationToken.None,
                 TaskContinuationOptions.OnlyOnFaulted,
                 TaskScheduler.Default);

@@ -28,7 +28,7 @@ namespace MosaicShell.Core.Tests
         [InlineData("Inlay")]
         [InlineData("Chord")]
         [InlineData("Substrate")]
-        public async Task Armed_hotkey_invokes_overlay_bridge_not_flyout(string moduleId)
+        public async Task Armed_hotkey_toggles_its_overlay_and_no_flyout(string moduleId)
         {
             HostServices services = HostServicesFakes.Create();
             FakeHotkeyService hotkeys = (FakeHotkeyService)services.Hotkeys;
@@ -45,8 +45,7 @@ namespace MosaicShell.Core.Tests
 
             await cap.ArmAsync();
             _ = hotkeys.TryInvoke("cap:" + moduleId).Should().BeTrue();
-            _ = hostUi.OpenCount.Should().Be(1);
-            _ = hostUi.LastOpenedModule.Should().Be(moduleId);
+            _ = hostUi.Toggled.Should().Equal(moduleId);
             _ = flyouts.ShowCount.Should().Be(0);
             await cap.DisarmAsync();
         }

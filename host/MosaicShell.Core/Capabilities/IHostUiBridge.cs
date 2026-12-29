@@ -8,7 +8,11 @@ namespace MosaicShell.Core.Capabilities
     /// </summary>
     public interface IHostUiBridge
     {
+        /// <summary>Opens it, or brings it to the front.</summary>
         Task OpenOverlayAsync(string moduleId);
+
+        /// <summary>Opens it, or closes it when it is open: what its shortcut does.</summary>
+        Task ToggleOverlayAsync(string moduleId);
         void CloseOverlay(string moduleId);
         void FocusOverlay(string moduleId);
         void OpenModuleConfig(string moduleId);
@@ -25,6 +29,11 @@ namespace MosaicShell.Core.Capabilities
         public static NullHostUiBridge Instance { get; } = new();
 
         public Task OpenOverlayAsync(string moduleId)
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task ToggleOverlayAsync(string moduleId)
         {
             return Task.CompletedTask;
         }

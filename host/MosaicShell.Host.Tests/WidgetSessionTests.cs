@@ -16,8 +16,7 @@ namespace MosaicShell.Host.Tests
             TileSessionState[] saved = [new("Inlay", 60, 70, 480, 440), new("Phono", 500, 200, 372, 128)];
             SessionStore.Save(saved);
             using HostServices services = HostServicesFakes.Create();
-            AvaloniaTileSurfaceHost windows = new(services, NullHostUiBridge.Instance);
-            RestoringSurfaceHost host = new(windows);
+            AvaloniaTileSurfaceHost host = new(services, NullHostUiBridge.Instance);
 
             foreach (TileSessionState widget in saved)
             {
@@ -25,7 +24,7 @@ namespace MosaicShell.Host.Tests
             }
 
             HeadlessPump.For(100);
-            windows.PersistAll();
+            host.PersistAll();
             _ = SessionStore.Load().Should().BeEquivalentTo(saved);
 
             foreach (TileSessionState widget in saved)
@@ -40,22 +39,44 @@ namespace MosaicShell.Host.Tests
             TileSessionState[] saved = [new("Inlay", 60, 70, 480, 440), new("Phono", 500, 200, 372, 128)];
             SessionStore.Save(saved);
             using HostServices services = HostServicesFakes.Create();
-            AvaloniaTileSurfaceHost windows = new(services, NullHostUiBridge.Instance);
-            RestoringSurfaceHost host = new(windows);
+            AvaloniaTileSurfaceHost host = new(services, NullHostUiBridge.Instance);
             foreach (TileSessionState widget in saved)
             {
                 _ = host.Show(widget.ModuleId, out string? error).Should().BeTrue(error);
             }
 
             HeadlessPump.For(100);
-            windows.SaveForNextStart();
+            host.SaveForNextStart();
             foreach (TileSessionState widget in saved)
             {
                 host.Close(widget.ModuleId);
             }
 
-            windows.PersistAll();
+            host.PersistAll();
             _ = SessionStore.Load().Should().BeEquivalentTo(saved);
+        }
+
+        [AvaloniaTheory]
+        [InlineData("Mixdeck")]
+        [InlineData("Inlay")]
+        [InlineData("Chrono")]
+        public void A_closed_tile_opens_again_where_it_was(string moduleId)
+        {
+            using HostServices services = HostServicesFakes.Create();
+            AvaloniaTileSurfaceHost host = new(services, NullHostUiBridge.Instance);
+            _ = host.Show(moduleId, new TileSessionState(moduleId, 210, 160, 300, 200), out _).Should().BeTrue();
+            HeadlessPump.For(60);
+            host.Close(moduleId);
+            _ = SessionStore.Load().Should().BeEmpty();
+
+            foreach (AvaloniaTileSurfaceHost next in new[] { host, new(services, NullHostUiBridge.Instance) })
+            {
+                _ = next.Show(moduleId, out string? error).Should().BeTrue(error);
+                HeadlessPump.For(60);
+                TileSessionState now = SessionStore.Load().Should().ContainSingle().Subject;
+                _ = (now.X, now.Y).Should().Be((210, 160));
+                next.Close(moduleId);
+            }
         }
 
         [AvaloniaFact]
