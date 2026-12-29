@@ -70,7 +70,7 @@ namespace MosaicShell.Host.Tests
         {
             AvaloniaTileSurfaceHost host = Show(ModuleIds.Mixdeck);
             TileOverlayWindow overlay = _open.OfType<TileOverlayWindow>().Single();
-            FlyoutDismissLink link = _open.OfType<FlyoutDismissLink>().Single();
+            PillLink link = _open.OfType<PillLink>().Single(l => l.Content is DismissPill);
 
             overlay.Position = new PixelPoint(200, 120);
             HeadlessPump.For(40);
@@ -112,10 +112,11 @@ namespace MosaicShell.Host.Tests
             _ = Show(ModuleIds.Mixdeck);
             PinPill pin = _open.SelectMany(w => w.GetVisualDescendants()).OfType<PinPill>().Single();
             PixelPoint at = pin.PointToScreen(default);
+            _ = at.X.Should().BeGreaterThan(Pill().PointToScreen(default).X, "the pin has the corner");
             Click(pin);
             HeadlessPump.For(60);
             _ = pin.PointToScreen(default).Should().Be(at, "it stays under the pointer");
-            _ = Pill().IsVisible.Should().BeFalse("a pinned overlay is there to stay");
+            _ = TopLevel.GetTopLevel(Pill()).Should().BeOfType<PillLink>().Which.IsVisible.Should().BeFalse("a pinned overlay is there to stay");
             _ = AutomationProperties.GetName(pin).Should().StartWith("Pinned");
 
             UseAnother();
@@ -123,8 +124,7 @@ namespace MosaicShell.Host.Tests
             _ = _closed.Should().BeEmpty();
 
             ModuleOverlaySettings.TogglePin(ModuleIds.Mixdeck);
-            Window link = _open.OfType<FlyoutDismissLink>().Single();
-            link.MouseMove(new Point(-50, -50));
+            ((Window)TopLevel.GetTopLevel(pin)!).MouseMove(new Point(-50, -50));
             _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
         }
 
@@ -132,7 +132,7 @@ namespace MosaicShell.Host.Tests
         public void It_keeps_its_place_and_width_when_the_overlay_loses_the_focus()
         {
             _ = Show(ModuleIds.Mixdeck);
-            FlyoutDismissLink link = _open.OfType<FlyoutDismissLink>().Single();
+            PillLink link = _open.OfType<PillLink>().Single(l => l.Content is DismissPill);
             (PixelPoint, double) before = (link.Position, link.ClientSize.Width);
 
             UseAnother();
@@ -147,7 +147,7 @@ namespace MosaicShell.Host.Tests
         {
             AvaloniaTileSurfaceHost host = Show(ModuleIds.Mixdeck);
             TileOverlayWindow overlay = _open.OfType<TileOverlayWindow>().Single();
-            FlyoutDismissLink link = _open.OfType<FlyoutDismissLink>().Single();
+            PillLink link = _open.OfType<PillLink>().Single(l => l.Content is DismissPill);
             _ = link.Opacity.Should().Be(1);
 
             overlay.MouseMove(new Point(40, 40));

@@ -9,7 +9,7 @@ using MosaicShell.Host.Capabilities;
 namespace MosaicShell.Host.Tiles
 {
     /// <summary>
-    /// How an overlay's window goes away: the <see cref="FlyoutDismissLink"/> under it, and using another window, unless
+    /// How an overlay's window goes away: the <see cref="DismissPill"/> under it, and using another window, unless
     /// it is pinned. The button is out of the way while the pointer is on the overlay, and its Esc key is dimmed while the
     /// overlay is without the focus, because the key does not reach it then. A pinned overlay has only its pin.
     /// </summary>
@@ -19,7 +19,9 @@ namespace MosaicShell.Host.Tiles
         private readonly string _moduleId;
         private readonly Func<bool> _isInUse;
         private readonly PinPill? _pin;
-        private readonly FlyoutDismissLink _link;
+        private readonly PillLink? _pinLink;
+        private readonly DismissPill _dismiss = new();
+        private readonly PillLink _dismissLink;
 
         /// <summary>
         /// Runs while the overlay is without the focus it had. Not at once: a shortcut or a drag can take the focus for a
@@ -42,10 +44,11 @@ namespace MosaicShell.Host.Tiles
                     // The click took the focus, and Esc with it.
                     overlay.Activate();
                 };
+                _pinLink = new PillLink(_pin, "Pin");
             }
 
-            _link = new FlyoutDismissLink(_pin);
-            _link.Pill.Clicked += overlay.Close;
+            _dismiss.Clicked += overlay.Close;
+            _dismissLink = new PillLink(_dismiss, TesseraFlyoutDismissSpec.Label);
             _away.Tick += (_, _) => CloseIfLeft();
             // A second window that shows before the overlay has the focus keeps KWin from giving it. The overlay may not
             // get it at all, so the wait ends.
@@ -68,7 +71,8 @@ namespace MosaicShell.Host.Tiles
             {
                 _settled = false;
                 _away.Stop();
-                _link.Close();
+                _dismissLink.Close();
+                _pinLink?.Close();
             };
         }
 
@@ -83,7 +87,7 @@ namespace MosaicShell.Host.Tiles
 
         private void CloseIfLeft()
         {
-            if (!_isInUse() && !_link.Pill.IsHovered && _pin?.IsHovered != true)
+            if (!_isInUse() && !_dismiss.IsHovered && _pin?.IsHovered != true)
             {
                 _overlay.Close();
             }
@@ -101,14 +105,26 @@ namespace MosaicShell.Host.Tiles
             _away.IsEnabled = _overlay.IsVisible && _hadFocus && !_overlay.IsActive && !pinned;
             if (!_overlay.IsVisible)
             {
-                _link.Hide();
+                _dismissLink.Hide();
+                _pinLink?.Hide();
                 return;
             }
 
             _pin?.ShowPinned(pinned);
-            _link.Pill.ShowEsc(ModuleOverlaySettings.CloseOnEscape(_moduleId), _overlay.IsActive);
+            _dismiss.ShowEsc(ModuleOverlaySettings.CloseOnEscape(_moduleId), _overlay.IsActive);
             PixelSize size = PixelSize.FromSize(_overlay.ClientSize, _overlay.RenderScaling);
-            _link.ShowUnder(new TesseraFlyoutDismissSpec.PanelBounds(_overlay.Position.X, _overlay.Position.Y, size.Width, size.Height), _overlay, shown: !_overlay.IsPointerOver, dismiss: !pinned);
+            TesseraFlyoutDismissSpec.PanelBounds at = new(_overlay.Position.X, _overlay.Position.Y, size.Width, size.Height);
+            bool shown = !_overlay.IsPointerOver;
+            // The pin has the corner and its own window, so it stays put when the button beside it goes.
+            _pinLink?.ShowUnder(at, _overlay, shown: shown);
+            if (pinned)
+            {
+                _dismissLink.Hide();
+            }
+            else
+            {
+                _dismissLink.ShowUnder(at, _overlay, shown: shown, inset: _pin is null ? 0 : _pin.Width + TesseraFlyoutDismissSpec.GapDip);
+            }
         }
     }
 }
