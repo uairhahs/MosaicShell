@@ -175,12 +175,6 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
-        /// <summary>Whether it covers a screen now.</summary>
-        internal bool IsCovering(string moduleId)
-        {
-            return _covers.ContainsKey(moduleId);
-        }
-
         /// <summary>Slate covers every screen, so it has windows of its own and no place to remember.</summary>
         private static bool IsSlate(string moduleId)
         {

@@ -167,17 +167,18 @@ namespace MosaicShell.Host.Tests
         public void Mixdeck_moves_between_its_card_and_the_whole_screen_while_it_is_open()
         {
             ((FakeAppAudioService)_services.AppAudio).Sessions.Add(new("a", "Browser", 0.3, false));
+            using IDisposable watch = WatchCovers(out List<ScreenTileWindow> covers);
             List<string> closed = [];
             AvaloniaTileSurfaceHost host = new(_services, NullHostUiBridge.Instance, closed.Add);
             Choose(MixdeckLook.Faders);
             _ = host.Show(ModuleIds.Mixdeck, out string? error).Should().BeTrue(error);
-            _ = host.IsCovering(ModuleIds.Mixdeck).Should().BeFalse();
+            _ = covers.Should().BeEmpty();
 
             Choose(MixdeckLook.FullScreen);
-            _ = HeadlessPump.Until(() => host.IsCovering(ModuleIds.Mixdeck)).Should().BeTrue();
+            _ = HeadlessPump.Until(() => covers.Count == 1).Should().BeTrue();
 
             Choose(MixdeckLook.Lines);
-            _ = HeadlessPump.Until(() => !host.IsCovering(ModuleIds.Mixdeck)).Should().BeTrue();
+            _ = HeadlessPump.Until(() => covers.Count == 0).Should().BeTrue();
             HeadlessPump.For(300);
             _ = closed.Should().BeEmpty("it only moved");
 
@@ -188,6 +189,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Opened_again_while_the_last_one_leaves_it_stays_open()
         {
+            using IDisposable watch = WatchCovers(out List<ScreenTileWindow> covers);
             List<string> closed = [];
             AvaloniaTileSurfaceHost host = new(_services, NullHostUiBridge.Instance, closed.Add);
             _ = host.Show(ModuleIds.Substrate, out string? error).Should().BeTrue(error);
@@ -197,10 +199,21 @@ namespace MosaicShell.Host.Tests
             _ = host.Show(ModuleIds.Substrate, out error).Should().BeTrue(error);
             HeadlessPump.For(500);
 
-            _ = host.IsCovering(ModuleIds.Substrate).Should().BeTrue();
+            _ = covers.Should().ContainSingle();
             _ = closed.Should().BeEmpty();
             host.Close(ModuleIds.Substrate);
             _ = HeadlessPump.Until(() => closed.Count == 1).Should().BeTrue();
+        }
+
+        /// <summary>Keeps <paramref name="covers"/> to the windows that cover a screen now, until disposed.</summary>
+        private static IDisposable WatchCovers(out List<ScreenTileWindow> covers)
+        {
+            List<ScreenTileWindow> open = covers = [];
+            return Window.WindowOpenedEvent.AddClassHandler<ScreenTileWindow>((window, _) =>
+            {
+                open.Add(window);
+                window.Closed += (_, _) => open.Remove(window);
+            });
         }
 
         private static void Choose(string style)
