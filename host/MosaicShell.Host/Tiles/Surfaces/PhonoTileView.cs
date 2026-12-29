@@ -232,8 +232,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _buttons.Like.Resize(new Size(36, 36), 22);
             _buttons.Dislike.Resize(new Size(36, 36), 22);
             // In opposite corners: side by side they would cover a round cover's ring.
-            _buttons.Like.HorizontalAlignment = HorizontalAlignment.Right;
-            _buttons.Dislike.HorizontalAlignment = HorizontalAlignment.Left;
+            _buttons.Like.HorizontalAlignment = HorizontalAlignment.Left;
+            _buttons.Dislike.HorizontalAlignment = HorizontalAlignment.Right;
             _buttons.Like.VerticalAlignment = _buttons.Dislike.VerticalAlignment = VerticalAlignment.Top;
             shade.IsHitTestVisible = false;
             _onPointing = new Panel
@@ -255,7 +255,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                         VerticalAlignment = VerticalAlignment.Top,
                         Children = { _buttons.Previous, _buttons.Play, _buttons.Next },
                     },
-                    new Panel { Margin = new Thickness(10), Children = { _buttons.Dislike, _buttons.Like } },
+                    new Panel { Margin = new Thickness(10), Children = { _buttons.Like, _buttons.Dislike } },
                 },
             };
             return (Panel)_onPointing;
