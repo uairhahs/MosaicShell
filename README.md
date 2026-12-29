@@ -33,6 +33,10 @@
   - [Pulse: your music on the desktop](#pulse-your-music-on-the-desktop)
   - [Chrono: a clock on your desktop](#chrono-a-clock-on-your-desktop)
   - [Phono: what is playing](#phono-what-is-playing)
+  - [Mixdeck: a level for each app](#mixdeck-a-level-for-each-app)
+  - [Canvas: what your computer is doing](#canvas-what-your-computer-is-doing)
+  - [Chord: your apps and folders](#chord-your-apps-and-folders)
+  - [Substrate: quick settings](#substrate-quick-settings)
   - [Moving and resizing widgets](#moving-and-resizing-widgets)
 - [Credits](#credits)
   - [Original project](#original-project)
@@ -288,15 +292,23 @@ Compact is a small row; Square is the cover itself, and its buttons appear when 
 cover or take its colours from the cover, and you can leave out the artist or the progress. The heart and
 thumbs-down show where the player has them to press. Click the cover, title or artist to open the app that is playing.
 
-### Mixdeck and Canvas
+### Mixdeck: a level for each app
+
+![Mixdeck in its four styles: Faders, Lines, Fluent and Full screen.](.github/res/promo/mixdeck-styles.png)
 
 Mixdeck's Faders style has an upright fader for each app, Lines a fine line under a large figure for the main volume, and
 Fluent accent lines with one-colour icons. Full screen dims the desktop and puts white lines on it. Drag a level, or click an icon to mute.
 
+### Canvas: what your computer is doing
+
+![Canvas in its three styles, Trend, Text and Plain, and Compact.](.github/res/promo/canvas-styles.png)
+
 Canvas's Trend style draws the last minute of the processor and memory, Text lists the figures, and Plain writes them on the
 wallpaper with bars made of slashes. A figure turns orange from 90%. Compact leaves only the figures.
 
-### Chord
+### Chord: your apps and folders
+
+![Chord in its two styles, Grid and Dock, and finding an app by typing.](.github/res/promo/chord-styles.png)
 
 Chord shows your actions as tiles, with the icons your system uses for them. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
 Its Grid style opens in the middle of the screen and Dock as one row at the bottom. It closes once something opens, or when you press its shortcut again.
@@ -304,7 +316,9 @@ Its Grid style opens in the middle of the screen and Dock as one row at the bott
 An action can have a shortcut of its own, which opens it without Chord; add one on Chord's page. A short notice then says what
 opened, at the bottom, in the middle or at the side of the screen, or not at all.
 
-### Substrate
+### Substrate: quick settings
+
+![Substrate over the dimmed desktop, with dark and with light cards.](.github/res/promo/substrate.png)
 
 Substrate dims and blurs the desktop and slides its cards in at the top right, under the time: buttons for mute, Mixdeck,
 Chord and Slate, bars for the volume and brightness, and the player from Tessera's Fluent style. The player follows
