@@ -1,4 +1,5 @@
 using MosaicShell.Core.Modules.Canvas;
+using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Modules.Mixdeck;
 using MosaicShell.Core.Runtime;
 
@@ -35,7 +36,7 @@ namespace MosaicShell.Core.Styles
             ],
             ["Mixdeck"] = [MixdeckLook.Faders, MixdeckLook.Lines, MixdeckLook.Fluent, MixdeckLook.FullScreen],
             ["Inlay"] = ["ClassicWavy", "Flat", "SideBar", "Windows11"],
-            ["Chord"] = [StyleIds.Base],
+            ["Chord"] = [ChordLook.Grid, ChordLook.Dock],
             ["Slate"] = [StyleIds.Base, "String", "CoreUI", "Picture"],
             ["Substrate"] = [StyleIds.Base],
             ["Canvas"] = [CanvasLook.Trend, CanvasLook.Text, CanvasLook.Plain],

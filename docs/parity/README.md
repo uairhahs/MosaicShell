@@ -115,7 +115,7 @@ Armed hotkey opens a **Host overlay** via bridge (same pattern as Mixdeck), not 
 - Hotkey opens Host overlay via bridge
 - `ChordSettings.Actions` shown as tiles; typing lights up the best match, the arrow keys move, and Enter opens it and
   closes the overlay (fallback: raw text as path/URI)
-- One design; `Place` puts it in the middle as a grid or at the bottom as one row, and an older saved Bottom keeps its place
+- Styles: `Grid` in the middle of the screen and `Dock` as one row at the bottom; an older saved Bottom becomes Dock
 - An action with a `Shortcut` opens without the overlay and leaves a notice (`ChordSettings.Notice`); a failure is always said
 - Escape closes overlay
 

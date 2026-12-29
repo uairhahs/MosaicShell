@@ -36,7 +36,6 @@ namespace MosaicShell.Host.Tiles
             (_surface, _reducedMotion) = (surface, reducedMotion);
             Title = $"MosaicShell: {info.DisplayName}";
             WindowDecorations = WindowDecorations.None;
-            CanResize = false;
             ShowInTaskbar = false;
             Topmost = true;
             WindowStartupLocation = WindowStartupLocation.Manual;

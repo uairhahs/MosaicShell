@@ -51,6 +51,45 @@ namespace MosaicShell.Core.Tests
             await cap.DisarmAsync();
         }
 
+        [Theory]
+        [InlineData("Mixdeck")]
+        [InlineData("Inlay")]
+        [InlineData("Chord")]
+        [InlineData("Substrate")]
+        [InlineData("Slate")]
+        public async Task Turning_a_module_off_closes_what_it_has_open(string moduleId)
+        {
+            _ = Directory.CreateDirectory(Path.Combine(AppPaths.ModulesDirectory, moduleId));
+            ModuleManifest.WriteDefault(moduleId);
+            CapabilityRegistry registry = new();
+            BuiltInCapabilityFactories.RegisterAll(registry);
+            RecordingHostUiBridge hostUi = new();
+            using CapabilityDaemon daemon = new(registry, HostServicesFakes.Create(), new BridgeUi(new CountingFlyouts(), hostUi));
+            _ = (await daemon.ArmAsync(moduleId)).Should().BeTrue();
+            _ = hostUi.CloseCount.Should().Be(0);
+
+            _ = (await daemon.DisarmAsync(moduleId)).Should().BeTrue();
+
+            _ = hostUi.LastClosedModule.Should().Be(moduleId);
+        }
+
+        [Fact]
+        public async Task Starting_again_for_a_changed_setting_leaves_it_open()
+        {
+            _ = Directory.CreateDirectory(Path.Combine(AppPaths.ModulesDirectory, "Chord"));
+            ModuleManifest.WriteDefault("Chord");
+            CapabilityRegistry registry = new();
+            BuiltInCapabilityFactories.RegisterAll(registry);
+            RecordingHostUiBridge hostUi = new();
+            using CapabilityDaemon daemon = new(registry, HostServicesFakes.Create(), new BridgeUi(new CountingFlyouts(), hostUi));
+            _ = await daemon.ArmAsync("Chord");
+
+            _ = (await daemon.ReArmAsync("Chord")).Should().BeTrue();
+
+            _ = hostUi.CloseCount.Should().Be(0);
+            _ = daemon.IsArmed("Chord").Should().BeTrue();
+        }
+
         [Fact]
         public async Task Slate_idle_opens_bridge_and_respects_fullscreen_hide()
         {

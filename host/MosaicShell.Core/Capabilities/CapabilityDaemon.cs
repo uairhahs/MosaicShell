@@ -84,7 +84,7 @@ namespace MosaicShell.Core.Capabilities
 
         public async Task<bool> ReArmAsync(string moduleId, CancellationToken cancellationToken = default)
         {
-            _ = await DisarmAsync(moduleId, persist: false, cancellationToken).ConfigureAwait(false);
+            _ = await StopAsync(moduleId, cancellationToken).ConfigureAwait(false);
             return await ArmAsync(moduleId, persist: true, cancellationToken).ConfigureAwait(false);
         }
 
@@ -133,7 +133,25 @@ namespace MosaicShell.Core.Capabilities
             return true;
         }
 
+        /// <summary>Turns a module off, and closes what it has open.</summary>
         public async Task<bool> DisarmAsync(string moduleId, bool persist = true, CancellationToken cancellationToken = default)
+        {
+            if (!await StopAsync(moduleId, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            _ui.HostUi.CloseOverlay(moduleId);
+            if (persist)
+            {
+                Persist();
+            }
+
+            return true;
+        }
+
+        /// <summary>Stops a module's capability. What it has open stays, for one that only starts again.</summary>
+        private async Task<bool> StopAsync(string moduleId, CancellationToken cancellationToken)
         {
             IModuleCapability? capability;
             lock (_gate)
@@ -154,11 +172,6 @@ namespace MosaicShell.Core.Capabilities
 
             _flyoutPlatform.RemoveSession(moduleId);
             _ui.Flyouts.Hide(moduleId);
-            if (persist)
-            {
-                Persist();
-            }
-
             return true;
         }
 

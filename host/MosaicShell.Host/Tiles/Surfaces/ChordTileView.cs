@@ -58,7 +58,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         public event EventHandler? ConfigureRequested;
 
-        private bool InRow => Settings.Place == ChordPlaces.Bottom;
+        private bool InRow => Settings.Style == ChordLook.Dock;
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {

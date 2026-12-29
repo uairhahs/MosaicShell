@@ -8,18 +8,18 @@ namespace MosaicShell.Host.Tiles
     internal static class ScreenCover
     {
         /// <summary>Fills <paramref name="screen"/>, its panels included; without one the window gets a usual screen's size.</summary>
+        /// <remarks>
+        /// Never as <see cref="WindowState.FullScreen"/>: KWin turns adaptive sync on for a focused full-screen window, and
+        /// some monitors go dark or lose the signal each time it changes. A window of a fixed size may cover the panels.
+        /// </remarks>
         public static void Fill(Window window, Screen? screen)
         {
             double scale = Scale(screen);
             PixelRect bounds = screen?.Bounds ?? new PixelRect(0, 0, 1920, 1080);
+            window.CanResize = false;
             window.Position = bounds.Position;
             window.Width = bounds.Width / scale;
             window.Height = bounds.Height / scale;
-            if (screen is not null && !OperatingSystem.IsWindows())
-            {
-                // KWin keeps an ordinary window clear of the panels.
-                window.WindowState = WindowState.FullScreen;
-            }
         }
 
         /// <summary>How much of the screen its panels take at each side.</summary>

@@ -57,23 +57,23 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData("Bottom", ChordPlaces.Bottom)]
-        [InlineData("Square", ChordPlaces.Middle)]
-        [InlineData("VectorSlide", ChordPlaces.Middle)]
-        public void A_saved_style_becomes_a_position_once(string style, string place)
+        [InlineData("Bottom", ChordLook.Dock)]
+        [InlineData("Square", ChordLook.Grid)]
+        [InlineData("VectorSlide", ChordLook.Grid)]
+        public void An_older_style_becomes_the_closest_one_once(string saved, string style)
         {
             string path = ModuleSettingsStore.PathFor("Chord");
             _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, $$"""{"Style":"{{style}}","HotkeyGesture":"Ctrl+Alt+L","Actions":[{"Name":"Mail","Target":"mail"}]}""");
+            File.WriteAllText(path, $$"""{"Style":"{{saved}}","HotkeyGesture":"Ctrl+Alt+L","Actions":[{"Name":"Mail","Target":"mail"}]}""");
 
             ChordSettings now = ModuleSettingsStore.Load("Chord", () => new ChordSettings());
-            _ = (now.Place, now.HotkeyGesture, now.Actions.Single().Name).Should().Be((place, "Ctrl+Alt+L", "Mail"));
-            _ = File.ReadAllText(path).Should().NotContain("Style");
+            _ = (now.Style, now.HotkeyGesture, now.Actions.Single().Name).Should().Be((style, "Ctrl+Alt+L", "Mail"));
+            _ = File.ReadAllText(path).Should().Contain($"\"Style\": \"{style}\"");
 
             int saves = 0;
             void Count(string id) => saves++;
             ModuleSettingsStore.Saved += Count;
-            _ = ModuleSettingsStore.Load("Chord", () => new ChordSettings()).Place.Should().Be(place);
+            _ = ModuleSettingsStore.Load("Chord", () => new ChordSettings()).Style.Should().Be(style);
             ModuleSettingsStore.Saved -= Count;
             _ = saves.Should().Be(0, "reading must not write, or an open Chord would load for ever");
         }

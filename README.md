@@ -299,7 +299,7 @@ wallpaper with bars made of slashes. A figure turns orange from 90%. Compact lea
 ### Chord
 
 Chord shows your actions as tiles, with the icons your system uses for them. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
-It opens as a grid in the middle of the screen or as one row at the bottom, and closes once something opens.
+Its Grid style opens in the middle of the screen and Dock as one row at the bottom. It closes once something opens.
 
 An action can have a shortcut of its own, which opens it without Chord; add one on Chord's page. A short notice then says what
 opened, at the bottom, in the middle or at the side of the screen, or not at all.

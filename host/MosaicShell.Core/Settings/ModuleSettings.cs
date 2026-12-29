@@ -492,13 +492,8 @@ namespace MosaicShell.Core.Settings
         /// <summary>0 for a file from before the grid of tiles.</summary>
         public int Version { get; set; }
 
-        /// <summary>The style of a file from before version 1; read once.</summary>
-        [JsonPropertyName("Style")]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? SavedStyle { get; set; }
-
-        /// <summary>One of <see cref="ChordPlaces"/>.</summary>
-        public string Place { get; set; } = ChordPlaces.Middle;
+        /// <summary>One of <see cref="ChordLook"/>.</summary>
+        public string Style { get; set; } = ChordLook.Grid;
         public string Background { get; set; } = WidgetBackgrounds.Native;
         public int Scale { get; set; } = 100;
         public int Corner { get; set; } = 20;
@@ -517,8 +512,8 @@ namespace MosaicShell.Core.Settings
         public bool Upgrade()
         {
             bool old = Version < CurrentVersion;
-            Place = SavedStyle == ChordPlaces.Bottom || Place == ChordPlaces.Bottom ? ChordPlaces.Bottom : ChordPlaces.Middle;
-            SavedStyle = null;
+            // Bottom was the one older style with a row at the bottom.
+            Style = Style is "Bottom" or ChordLook.Dock ? ChordLook.Dock : ChordLook.Grid;
             Version = CurrentVersion;
             Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
             Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);

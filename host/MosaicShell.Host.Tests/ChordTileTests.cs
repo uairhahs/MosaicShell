@@ -24,12 +24,12 @@ namespace MosaicShell.Host.Tests
         private bool _opens = true;
         private bool _closed;
 
-        private TileOverlayWindow Open(string place = ChordPlaces.Middle, params string[] names)
+        private TileOverlayWindow Open(string style = ChordLook.Grid, params string[] names)
         {
             ModuleSettingsStore.Save(ModuleIds.Chord, new ChordSettings
             {
                 Version = 1,
-                Place = place,
+                Style = style,
                 Actions = [.. names.Select(n => new ChordAction { Name = n, Target = "/apps/" + n.ToLowerInvariant() })],
             });
             TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, new ChordTileView(HostServicesFakes.Create().Accent, new NoAppIcons(), target =>
@@ -63,11 +63,11 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaTheory]
-        [InlineData(ChordPlaces.Middle)]
-        [InlineData(ChordPlaces.Bottom)]
-        public void Typing_right_away_and_pressing_Enter_opens_the_match_and_closes(string place)
+        [InlineData(ChordLook.Grid)]
+        [InlineData(ChordLook.Dock)]
+        public void Typing_right_away_and_pressing_Enter_opens_the_match_and_closes(string style)
         {
-            TileOverlayWindow window = Open(place, "Browser", "Files", "Calculator");
+            TileOverlayWindow window = Open(style, "Browser", "Files", "Calculator");
 
             Type(window, "cal");
             _ = Tile(window, "Browser").Opacity.Should().BeLessThan(0.5);
@@ -81,7 +81,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void The_arrow_keys_move_through_the_grid()
         {
-            TileOverlayWindow window = Open(ChordPlaces.Middle, "A", "B", "C", "D", "E", "F");
+            TileOverlayWindow window = Open(ChordLook.Grid, "A", "B", "C", "D", "E", "F");
 
             Press(window, Key.Right, Key.Down, Key.Enter);
 
@@ -92,7 +92,7 @@ namespace MosaicShell.Host.Tests
         public void A_click_opens_a_tile_and_a_failure_is_said()
         {
             _opens = false;
-            TileOverlayWindow window = Open(ChordPlaces.Middle, "Browser", "Files");
+            TileOverlayWindow window = Open(ChordLook.Grid, "Browser", "Files");
             Button files = Tile(window, "Files");
             Point at = files.TranslatePoint(new Point(files.Bounds.Width / 2, files.Bounds.Height / 2), window)!.Value;
 
@@ -146,7 +146,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void What_fits_nothing_opens_as_it_was_typed()
         {
-            TileOverlayWindow window = Open(ChordPlaces.Middle, "Browser");
+            TileOverlayWindow window = Open(ChordLook.Grid, "Browser");
 
             Type(window, "/home/photos");
             Press(window, Key.Enter);
@@ -157,15 +157,15 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void It_opens_in_the_middle_or_at_the_bottom_and_stays_centred_as_it_grows()
         {
-            foreach (string place in new[] { ChordPlaces.Middle, ChordPlaces.Bottom })
+            foreach (string style in new[] { ChordLook.Grid, ChordLook.Dock })
             {
-                TileOverlayWindow window = Open(place, "A", "B");
+                TileOverlayWindow window = Open(style, "A", "B");
                 PixelRect screen = window.Screens.Primary!.WorkingArea;
                 void IsPlaced()
                 {
                     PixelRect at = new(window.Position, PixelSize.FromSize(window.ClientSize, window.RenderScaling));
                     _ = Math.Abs(at.Center.X - screen.Center.X).Should().BeLessThanOrEqualTo(1);
-                    _ = (place == ChordPlaces.Bottom ? Math.Abs(screen.Bottom - 16 - at.Bottom) : Math.Abs(at.Center.Y - screen.Center.Y)).Should().BeLessThanOrEqualTo(1);
+                    _ = (style == ChordLook.Dock ? Math.Abs(screen.Bottom - 16 - at.Bottom) : Math.Abs(at.Center.Y - screen.Center.Y)).Should().BeLessThanOrEqualTo(1);
                 }
 
                 IsPlaced();
@@ -178,13 +178,13 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
-        public void A_change_of_position_shows_while_it_is_open()
+        public void A_change_of_style_shows_while_it_is_open()
         {
-            TileOverlayWindow window = Open(ChordPlaces.Middle, "A", "B", "C", "D", "E", "F");
+            TileOverlayWindow window = Open(ChordLook.Grid, "A", "B", "C", "D", "E", "F");
             double grid = window.ClientSize.Width;
 
             ChordSettings settings = ModuleSettingsStore.Load(ModuleIds.Chord, () => new ChordSettings());
-            settings.Place = ChordPlaces.Bottom;
+            settings.Style = ChordLook.Dock;
             ModuleSettingsStore.Save(ModuleIds.Chord, settings);
             HeadlessPump.For(80);
 
@@ -214,7 +214,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void Many_actions_scroll_to_the_highlighted_one()
         {
-            TileOverlayWindow window = Open(ChordPlaces.Middle, [.. Enumerable.Range(1, 40).Select(i => "App " + i)]);
+            TileOverlayWindow window = Open(ChordLook.Grid, [.. Enumerable.Range(1, 40).Select(i => "App " + i)]);
             ScrollViewer view = window.GetVisualDescendants().OfType<ScrollViewer>().First();
 
             Press(window, [.. Enumerable.Repeat(Key.Down, 9)]);

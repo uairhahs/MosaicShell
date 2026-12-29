@@ -2,13 +2,13 @@
 
 Chord runs as an **Avalonia capability** inside `MosaicShell.Host`.
 
-| Path                                                    | Role                                     |
-| ------------------------------------------------------- | ---------------------------------------- |
-| `host/MosaicShell.Core/Capabilities/BuiltIn/`           | Arm / hotkey (default Ctrl+Alt+K)        |
-| `host/MosaicShell.Core/Modules/Chord/`                  | Finding an action, and where Chord opens |
-| `host/MosaicShell.Host/Tiles/Surfaces/ChordTileView.cs` | The actions as tiles, with search        |
+| Path                                                    | Role                                  |
+| ------------------------------------------------------- | ------------------------------------- |
+| `host/MosaicShell.Core/Capabilities/BuiltIn/`           | Arm / hotkey (default Ctrl+Alt+K)     |
+| `host/MosaicShell.Core/Modules/Chord/`                  | Finding an action, and Chord's styles |
+| `host/MosaicShell.Host/Tiles/Surfaces/ChordTileView.cs` | The actions as tiles, with search     |
 
-It opens as a grid in the middle of the screen, or as one row at the bottom. Each tile shows the app's own
+Its styles are Grid, in the middle of the screen, and Dock, one row at the bottom. Each tile shows the app's own
 icon, or its first letter when the system has none.
 
 An action can have its own shortcut (`ChordCapability`). It opens without Chord, and

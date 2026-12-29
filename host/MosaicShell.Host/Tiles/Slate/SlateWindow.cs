@@ -36,7 +36,6 @@ namespace MosaicShell.Host.Tiles.Slate
             _wake = wake;
             Title = "MosaicShell: Slate";
             WindowDecorations = WindowDecorations.None;
-            CanResize = false;
             ShowInTaskbar = false;
             Topmost = true;
             WindowStartupLocation = WindowStartupLocation.Manual;

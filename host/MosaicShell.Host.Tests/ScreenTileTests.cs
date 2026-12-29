@@ -70,6 +70,7 @@ namespace MosaicShell.Host.Tests
             Rect at = new(view.TranslatePoint(default, window)!.Value, view.Bounds.Size);
 
             _ = window.ClientSize.Should().Be(new Size(screen.Width, screen.Height));
+            _ = (window.WindowState, window.CanResize).Should().Be((WindowState.Normal, false), "full screen would switch adaptive sync");
             _ = at.Right.Should().BeInRange(screen.Width - 60, screen.Width - 20);
             _ = at.Y.Should().BeLessThan(100);
             window.Close();
