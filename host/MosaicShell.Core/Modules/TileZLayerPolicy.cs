@@ -39,6 +39,15 @@ namespace MosaicShell.Core.Modules
             return layer == TileZLayer.Desktop;
         }
 
+        /// <summary>
+        /// Whether Windows may move the window in the stack. A click, or another window of ours showing, raises a window;
+        /// one on the desktop only ever goes to the bottom.
+        /// </summary>
+        public static bool MayRestack(TileZLayer layer, bool toBottom)
+        {
+            return toBottom || !IsBelow(layer);
+        }
+
         /// <summary>Whether this system has a way to put a window under the others.</summary>
         public static bool CanPlaceBelow(bool isWindows, bool hasX11Display)
         {

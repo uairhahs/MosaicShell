@@ -227,6 +227,9 @@ namespace MosaicShell.Host.Tiles
     /// </summary>
     public sealed class TileOverlayWindow : Window
     {
+        /// <summary>How far a press moves before it is a drag.</summary>
+        private const double DragDistance = 4;
+
         public string ModuleId { get; }
         public bool IsDesktopWidget { get; }
 
@@ -246,6 +249,7 @@ namespace MosaicShell.Host.Tiles
         private TileZLayer _layer;
         private TileEdge _edge;
         private TileEdge _dragged;
+        private PointerPressedEventArgs? _pressed;
         private bool _isSavingSize;
         private bool _isGone;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -298,6 +302,9 @@ namespace MosaicShell.Host.Tiles
             WindowDecorations = WindowDecorations.None;
             Topmost = TileZLayerPolicy.IsTopmost(_layer);
             ShowInTaskbar = false;
+            // Turning a widget on in the Hub must not take the focus from the Hub.
+            ShowActivated = !TileZLayerPolicy.IsBelow(_layer);
+            Win32WindowChrome.GuardZOrder(this, toBottom => TileZLayerPolicy.MayRestack(_layer, toBottom));
             X11WindowState.ReassertOnShow(this);
             PropertyChanged += (_, e) =>
             {
@@ -338,6 +345,9 @@ namespace MosaicShell.Host.Tiles
             AddHandler(PointerMovedEvent, OnPointerMovedOverEdges, RoutingStrategies.Tunnel);
             AddHandler(PointerPressedEvent, OnEdgePointerPressed, RoutingStrategies.Tunnel);
             shell.PointerPressed += OnSurfacePointerPressed;
+            shell.PointerMoved += OnSurfacePointerMoved;
+            AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel);
+            shell.PointerCaptureLost += (_, _) => _pressed = null;
             shell.ContextMenu = BuildContextMenu();
             Content = shell;
 
@@ -554,6 +564,7 @@ namespace MosaicShell.Host.Tiles
         protected override void OnOpened(EventArgs e)
         {
             base.OnOpened(e);
+            Win32WindowChrome.StandAlone(this);
             ShapeBlur();
             if (FitsItsContent && (Screens.ScreenFromWindow(this) ?? Screens.Primary) is { } screen)
             {
@@ -805,7 +816,20 @@ namespace MosaicShell.Host.Tiles
                 return;
             }
 
-            BeginMoveDrag(e);
+            _pressed = e;
+        }
+
+        /// <summary>
+        /// Dragging starts once the pointer has moved, not at the press: the window manager then takes the pointer, and a
+        /// part that can be clicked would never see it released.
+        /// </summary>
+        private void OnSurfacePointerMoved(object? sender, PointerEventArgs e)
+        {
+            if (_pressed is { } press && Point.Distance(press.GetPosition(this), e.GetPosition(this)) > DragDistance)
+            {
+                _pressed = null;
+                BeginMoveDrag(press);
+            }
         }
 
         private static bool AncestorsContainInteractive(Control control)

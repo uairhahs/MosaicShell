@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Material.Icons.Avalonia;
 using MosaicShell.Core.Modules.Tessera;
 
@@ -76,7 +77,15 @@ namespace MosaicShell.Host.Tiles.Tessera
             // When using native translucency, the stacked window itself provides the blur; the finish is drawn with
             // plain brushes over it (no Skia layer, which could leave artifacts).
             return TesseraStackedBuildContext.IsActive && TesseraGlass.UseNativeTranslucencyChrome
-                ? TesseraGlassFinish.Over(inner, TesseraStackedPlacementSpec.GnomePillCornerRadiusDip)
+                ? TesseraGlassFinish.Over(
+                    new Border
+                    {
+                        Width = TesseraStackedPlacementSpec.GnomeVolumeWidthDip,
+                        Height = TesseraStackedPlacementSpec.GnomeVolumeHeightDip,
+                        Background = Brushes.Transparent,
+                        Child = inner,
+                    },
+                    TesseraStackedPlacementSpec.GnomePillCornerRadiusDip)
                 : TesseraChrome.Glass(inner, 28, new Thickness(14, 10), w: 240);
         }
     }

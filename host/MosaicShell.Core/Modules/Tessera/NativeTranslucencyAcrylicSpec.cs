@@ -32,6 +32,15 @@ namespace MosaicShell.Core.Modules.Tessera
 
         public const byte PlainTintAlpha = 26;
 
+        /// <summary>
+        /// The outline of a card with a window of its own where <see cref="PlainEdgeAlpha"/> is not drawn, lit from the top.
+        /// Over a dark, even part of the desktop the blur has no colour to show, so without it the card cannot be seen. Only
+        /// a line: a grey veil read as a milky film, and an accent glow as colour bleeding in.
+        /// </summary>
+        public const byte OutlineTopAlpha = 34;
+
+        public const byte OutlineBottomAlpha = 14;
+
         /// <summary>About 12%: a light shade under the frost. Legibility comes from the content's shadow, not from here.</summary>
         public const byte TintAlpha = 30;
 

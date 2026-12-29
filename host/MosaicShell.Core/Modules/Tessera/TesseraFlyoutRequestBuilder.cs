@@ -86,6 +86,8 @@ namespace MosaicShell.Core.Modules.Tessera
             p["flyoutScale"] = Math.Clamp(settings.FlyoutScalePercent, 50, 150).ToString();
             p["backdropBlur"] = settings.UseBackdropBlur ? "1" : "0";
             p["bakedFrost"] = settings.UseBackdropBlur ? "1" : "0";
+            p["artworkPlace"] = settings.ArtworkPlace;
+            p["showProgress"] = settings.ShowProgress ? "1" : "0";
             p["accent"] = TesseraAccentColor.NormalizeOrEmpty(settings.AccentColor);
 
             if (FlyoutKinds.Is(kind, FlyoutKinds.Locks)

@@ -49,6 +49,21 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
+        /// <summary>The faint outline of a plain glass card with a window of its own, lit from the top.</summary>
+        public static Border Outline(CornerRadius corners)
+        {
+            return Edge(corners, new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new GradientStop(Color.FromArgb(NativeTranslucencyAcrylicSpec.OutlineTopAlpha, 255, 255, 255), 0),
+                    new GradientStop(Color.FromArgb(NativeTranslucencyAcrylicSpec.OutlineBottomAlpha, 255, 255, 255), 1),
+                },
+            });
+        }
+
         /// <summary>The shadow that keeps text readable on light glass.</summary>
         public static DropShadowEffect ContentShadow(bool frosted)
         {
@@ -74,11 +89,16 @@ namespace MosaicShell.Host.Tiles
 
         private static Border Edge(CornerRadius corners, byte alpha)
         {
+            return Edge(corners, Solid(alpha, 255, 255, 255));
+        }
+
+        private static Border Edge(CornerRadius corners, IBrush line)
+        {
             return new Border
             {
                 CornerRadius = corners,
                 BorderThickness = new Thickness(1),
-                BorderBrush = Solid(alpha, 255, 255, 255),
+                BorderBrush = line,
                 IsHitTestVisible = false,
             };
         }

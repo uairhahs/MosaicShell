@@ -29,6 +29,13 @@ namespace MosaicShell.Host.Tiles.Tessera
 
             bool frosted = TesseraPalette.Material.FrostedGlass;
             panel.Children.AddRange(GlassFinish.Layers(corners, frosted, NativeTranslucencyPlatform.Backend));
+            if (!frosted
+                && TesseraStackedBuildContext.IsActive
+                && !NativeTranslucencyAcrylicSpec.PaintsPlainVeil(NativeTranslucencyPlatform.Backend))
+            {
+                panel.Children.Add(GlassFinish.Outline(corners));
+            }
+
             if (NativeTranslucencyAcrylicSpec.ShadowsContent(NativeTranslucencyPlatform.Backend))
             {
                 card.Effect = GlassFinish.ContentShadow(frosted);

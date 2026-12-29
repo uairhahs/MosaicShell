@@ -137,8 +137,12 @@ namespace MosaicShell.Core.Services
             return Task.CompletedTask;
         }
 
+        /// <summary>The last dislike asked for: true to dislike, false to remove it.</summary>
+        public bool? DislikeAsked { get; private set; }
+
         public Task ToggleDislikeAsync(bool wantDisliked)
         {
+            DislikeAsked = wantDisliked;
             return Task.CompletedTask;
         }
 
