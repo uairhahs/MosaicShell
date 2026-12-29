@@ -26,6 +26,19 @@ Outputs:
 - `packaging/stage/` - Host (self-contained), Tiles
 - `packaging/output/MosaicShell-Setup-{version}.exe`
 
+### Setup's look
+
+[`MosaicShell.iss`](MosaicShell.iss) uses Inno's dark style on MosaicShell's violet. `setup/` holds the pictures: `panel-*.png` for the
+first and last page and `logo-*.png` for the corner of the others, one size per display scale (100, 125, 150, 200 and 250%).
+Setup picks the closest.
+
+### Replacing the browser relay
+
+A browser with Grout keeps `MosaicShell.BrowserRelay.exe` running, and starts it again within a second of losing it. That
+used to lock files halfway through an update. So Setup moves the relay's program aside, closes the relays
+started from the folder it is installing to, and installs the new program after every other file. A cancelled
+install puts the old program back. Uninstall does the same first, so nothing stays behind.
+
 ## CI
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) installs **Inno Setup 7.1.0** from the upstream GitHub release (SHA-pinned; Chocolatey still only packages 6.x), stamps `yyyy.M.d-b{run_number}`, and attaches Setup.exe + portable zip. Signing is **optional** (deferred): if Azure Trusted Signing secrets/vars are missing, the job publishes unsigned builds.
