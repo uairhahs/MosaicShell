@@ -22,15 +22,18 @@ namespace MosaicShell.Core.Modules.Widgets
         string Background { get; set; }
     }
 
-    /// <summary>A widget that draws itself at a size the user can drag.</summary>
-    public interface IScaledWidgetSettings : IWidgetSettings
+    /// <summary>A tile at a size the user can choose.</summary>
+    public interface IScaledSettings
     {
         /// <summary>In percent.</summary>
         int Scale { get; set; }
     }
 
-    /// <summary>A widget on a card whose corners the user can round.</summary>
-    public interface ICardSettings : IScaledWidgetSettings
+    /// <summary>A widget that draws itself at a size the user can drag.</summary>
+    public interface IScaledWidgetSettings : IWidgetSettings, IScaledSettings;
+
+    /// <summary>A tile on a card whose corners the user can round.</summary>
+    public interface ICardSettings : IScaledSettings
     {
         /// <summary>In pixels at full size.</summary>
         int Corner { get; set; }

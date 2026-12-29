@@ -16,12 +16,20 @@ namespace MosaicShell.Core.Modules.Mixdeck
         /// <summary>Accent lines with upright handles and one-colour icons.</summary>
         public const string Fluent = StyleIds.Fluent;
 
+        /// <summary>White lines on the dimmed screen, without a card.</summary>
+        public const string FullScreen = "FullScreen";
+
+        public static bool IsKnown(string style)
+        {
+            return style is Faders or Lines or Fluent or FullScreen;
+        }
+
         /// <summary>Chooses <paramref name="style"/>, with the corners and icons it is drawn with. Faders for one Mixdeck does not have.</summary>
         public static void Choose(MixdeckSettings settings, string style)
         {
-            settings.Style = style is Lines or Fluent ? style : Faders;
+            settings.Style = IsKnown(style) ? style : Faders;
             settings.Corner = settings.Style == Fluent ? 12 : MixdeckSettings.DefaultCorner;
-            settings.ColourIcons = settings.Style != Fluent;
+            settings.ColourIcons = settings.Style is not (Fluent or FullScreen);
         }
 
         /// <summary>

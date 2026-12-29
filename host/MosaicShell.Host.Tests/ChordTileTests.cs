@@ -11,6 +11,7 @@ using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
+using MosaicShell.Host.Capabilities;
 using MosaicShell.Host.Tiles;
 using MosaicShell.Host.Tiles.Surfaces;
 
@@ -103,6 +104,43 @@ namespace MosaicShell.Host.Tests
             _ = _closed.Should().BeFalse();
             _ = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text).Should().Contain("Files could not be opened");
             window.Close();
+        }
+
+        [AvaloniaFact]
+        public void A_tile_shows_the_shortcut_of_its_action()
+        {
+            ModuleSettingsStore.Save(ModuleIds.Chord, new ChordSettings
+            {
+                Version = 1,
+                Actions = [new() { Name = "Browser", Target = "b", Shortcut = "Ctrl+Alt+B" }, new() { Name = "Files", Target = "f" }],
+            });
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord);
+            HeadlessPump.For(60);
+
+            _ = Tile(window, "Browser").GetVisualDescendants().OfType<TextBlock>().Should().Contain(t => t.IsVisible && t.Text == "Ctrl Alt B");
+            _ = Tile(window, "Files").Bounds.Size.Should().Be(Tile(window, "Browser").Bounds.Size);
+            window.Close();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(ChordNotices.Bottom)]
+        [InlineData(ChordNotices.Centre)]
+        [InlineData(ChordNotices.Side)]
+        public void The_notice_of_a_shortcut_names_what_opened_and_goes_by_itself(string place)
+        {
+            LaunchNoticeWindow window = new(new LaunchNotice("Files", "files", place, Opened: true), new NoAppIcons(), HostServicesFakes.Create().Accent, reducedMotion: true);
+            bool closed = false;
+            window.Closed += (_, _) => closed = true;
+
+            window.Appear();
+            HeadlessPump.For(60);
+
+            _ = window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Should().Contain("Files");
+            _ = (window.ShowActivated, window.IsHitTestVisible).Should().Be((false, false));
+            PixelRect screen = window.Screens.Primary!.Bounds;
+            _ = screen.Contains(new PixelRect(window.Position, PixelSize.FromSize(window.ClientSize, 1))).Should().BeTrue();
+            _ = (window.ClientSize.Width >= screen.Width).Should().Be(place == ChordNotices.Centre);
+            _ = HeadlessPump.Until(() => closed).Should().BeTrue();
         }
 
         [AvaloniaFact]

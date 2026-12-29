@@ -96,7 +96,7 @@ namespace MosaicShell.Core.Settings
         }
     }
 
-    public sealed class CanvasSettings : IUpgradableSettings, ICardSettings
+    public sealed class CanvasSettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
         private const int CurrentVersion = 1;
 
@@ -135,7 +135,7 @@ namespace MosaicShell.Core.Settings
         }
     }
 
-    public sealed class PhonoSettings : IUpgradableSettings, ICardSettings
+    public sealed class PhonoSettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
         private const int CurrentVersion = 1;
 
@@ -433,7 +433,7 @@ namespace MosaicShell.Core.Settings
         }
     }
 
-    public sealed class MixdeckSettings : IUpgradableSettings, ICardSettings
+    public sealed class MixdeckSettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
         public const int DefaultCorner = 20;
         private const int CurrentVersion = 1;
@@ -462,7 +462,7 @@ namespace MosaicShell.Core.Settings
         public bool Upgrade()
         {
             bool old = Version < CurrentVersion;
-            if (old || Style is not (MixdeckLook.Faders or MixdeckLook.Lines or MixdeckLook.Fluent))
+            if (old || !MixdeckLook.IsKnown(Style))
             {
                 MixdeckLook.Replace(this);
                 old = true;
@@ -485,7 +485,7 @@ namespace MosaicShell.Core.Settings
         public List<string> Pins { get; set; } = OperatingSystem.IsWindows() ? ["notepad", "calc"] : [];
     }
 
-    public sealed class ChordSettings : IUpgradableSettings, ICardSettings
+    public sealed class ChordSettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
         private const int CurrentVersion = 1;
 
@@ -503,6 +503,9 @@ namespace MosaicShell.Core.Settings
         public int Scale { get; set; } = 100;
         public int Corner { get; set; } = 20;
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+K";
+
+        /// <summary>One of <see cref="ChordNotices"/>, for an action opened with its own shortcut.</summary>
+        public string Notice { get; set; } = ChordNotices.Bottom;
         public bool CloseOnEscape { get; set; } = true;
         public List<ChordAction> Actions { get; set; } =
         [
@@ -527,13 +530,30 @@ namespace MosaicShell.Core.Settings
     {
         public string Name { get; set; } = "";
         public string Target { get; set; } = "";
+
+        /// <summary>Opens it from anywhere, for example <c>Ctrl+Alt+B</c>; empty for none.</summary>
+        public string Shortcut { get; set; } = "";
     }
 
-    public sealed class SubstrateSettings
+    public sealed class SubstrateSettings : IUpgradableSettings, ICardSettings
     {
+        /// <summary>Dark text on light cards.</summary>
+        public bool Light { get; set; }
+
+        /// <summary>Blurs the desktop behind the cards, besides dimming it.</summary>
+        public bool BlurDesktop { get; set; } = true;
+        public int Scale { get; set; } = 100;
+        public int Corner { get; set; } = 18;
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+Q";
         public bool ShowMute { get; set; } = true;
         public bool CloseOnEscape { get; set; } = true;
+
+        public bool Upgrade()
+        {
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            return false;
+        }
     }
 
     public sealed class SlateSettings : IUpgradableSettings

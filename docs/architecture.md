@@ -160,8 +160,8 @@ The remaining nine catalog modules follow the same shape (thin `Tiles/{Id}` stub
 | Pulse     | Widget              | Spectrum visualizer (bars, circle, waves) from `IAudioLevelService`, MVP |
 | Canvas    | Widget              | CPU/RAM/disk/host system metrics overlay, MVP                            |
 | Inlay     | Capability (hotkey) | Hotkey-triggered launcher overlay, MVP                                   |
-| Chord     | Capability (hotkey) | Hotkey-triggered action list, MVP                                        |
-| Substrate | Capability (hotkey) | Hotkey-triggered mute/volume/brightness tile, MVP                        |
+| Chord     | Capability (hotkey) | Hotkey-triggered actions as tiles, each with an optional shortcut, MVP   |
+| Substrate | Capability (hotkey) | Hotkey-triggered quick settings and player over the dimmed screen, MVP   |
 | Slate     | Capability          | Idle-triggered overlay with live clock, MVP                              |
 
 Legacy Rainmeter-era promised behavior for each module (what the original skins did, not how) lives in `docs/legacy/{module}.md`.

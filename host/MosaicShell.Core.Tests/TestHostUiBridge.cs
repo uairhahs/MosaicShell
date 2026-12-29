@@ -1,5 +1,6 @@
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Capabilities.Platform;
+using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Services;
 
 namespace MosaicShell.Core.Tests
@@ -11,6 +12,12 @@ namespace MosaicShell.Core.Tests
         public string? LastOpenedModule { get; private set; }
         public string? LastClosedModule { get; private set; }
         public int PreviewCount { get; private set; }
+        public List<LaunchNotice> Notices { get; } = [];
+
+        public void ShowLaunchNotice(LaunchNotice notice)
+        {
+            Notices.Add(notice);
+        }
 
         public Task OpenOverlayAsync(string moduleId)
         {

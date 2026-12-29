@@ -33,7 +33,7 @@ namespace MosaicShell.Core.Styles
             [
                 "Regular", "Gradient", "Circ", "Smooth", "Screen", "Boxes"
             ],
-            ["Mixdeck"] = [MixdeckLook.Faders, MixdeckLook.Lines, MixdeckLook.Fluent],
+            ["Mixdeck"] = [MixdeckLook.Faders, MixdeckLook.Lines, MixdeckLook.Fluent, MixdeckLook.FullScreen],
             ["Inlay"] = ["ClassicWavy", "Flat", "SideBar", "Windows11"],
             ["Chord"] = [StyleIds.Base],
             ["Slate"] = [StyleIds.Base, "String", "CoreUI", "Picture"],

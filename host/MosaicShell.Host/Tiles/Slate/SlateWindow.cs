@@ -66,17 +66,7 @@ namespace MosaicShell.Host.Tiles.Slate
         /// <summary>Fills <paramref name="screen"/>; without one the window keeps a usual screen's size.</summary>
         public void Cover(Screen? screen, bool hasClock)
         {
-            double scale = screen is { Scaling: > 0.1 } ? screen.Scaling : 1;
-            PixelRect bounds = screen?.Bounds ?? new PixelRect(0, 0, 1920, 1080);
-            Position = bounds.Position;
-            Width = bounds.Width / scale;
-            Height = bounds.Height / scale;
-            if (screen is not null && !OperatingSystem.IsWindows())
-            {
-                // KWin keeps an ordinary window clear of the panels.
-                WindowState = WindowState.FullScreen;
-            }
-
+            ScreenCover.Fill(this, screen);
             Size size = new(Width, Height);
             _root.Children.Clear();
             _root.Children.Add(SlateFace.CreateBackground(_settings, hasClock));

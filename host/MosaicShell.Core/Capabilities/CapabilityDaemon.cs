@@ -65,7 +65,7 @@ namespace MosaicShell.Core.Capabilities
                 return _instances.TryGetValue(moduleId, out IModuleCapability? c)
                     ? c switch
                     {
-                        BuiltIn.HotkeyOverlayCapability hot => hot.HotkeyRegistered ? null : hot.HotkeyError,
+                        BuiltIn.HotkeyOverlayCapability hot => hot.HotkeyError,
                         BuiltIn.SlateCapability slate => slate.HotkeyError,
                         _ => null,
                     }

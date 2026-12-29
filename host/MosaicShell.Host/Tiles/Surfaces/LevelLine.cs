@@ -33,7 +33,10 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         public Orientation Orientation { get; }
 
-        public IBrush Rest { get; init; } = Brushes.Gray;
+        public IBrush Rest { get; init; } = Brushes.Transparent;
+
+        /// <summary>Ends straight instead of round, for a line inside something that rounds it.</summary>
+        public bool IsSquare { get; init; }
 
         public event Action<double>? Moved;
 
@@ -60,7 +63,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             {
                 double side = (across - width) / 2;
                 Rect bar = upright ? new(side, length - to, width, to - from) : new(from, side, to - from, width);
-                double corner = Math.Min(width, to - from) / 2;
+                double corner = IsSquare ? 0 : Math.Min(width, to - from) / 2;
                 context.DrawRectangle(brush, null, bar, corner, corner);
             }
 

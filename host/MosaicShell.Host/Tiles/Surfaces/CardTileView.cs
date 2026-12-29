@@ -57,6 +57,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
             ModuleSettingsStore.Save(_moduleId, Settings);
         }
 
+        /// <summary>The settings changed, and are drawn.</summary>
+        protected virtual void OnReloaded()
+        {
+        }
+
         /// <summary>Draws again, for something other than a changed value.</summary>
         protected void Redraw()
         {
@@ -124,6 +129,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             Settings = Load();
             Redraw();
             CornerChanged?.Invoke(this, EventArgs.Empty);
+            OnReloaded();
         }
     }
 }

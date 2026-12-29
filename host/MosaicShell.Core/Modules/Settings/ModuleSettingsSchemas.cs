@@ -161,13 +161,21 @@ namespace MosaicShell.Core.Modules.Settings
 
         private static ModuleSettingsSchema Mixdeck()
         {
+            static string? NoCard(MixdeckSettings s)
+            {
+                return s.Style == MixdeckLook.FullScreen ? "Full screen has no card." : null;
+            }
+
             return ModuleSettingsSchema.For<MixdeckSettings>(ModuleIds.Mixdeck)
                 .Section("Look")
                 .Style(s => s.Style, MixdeckLook.Choose, Live)
                 .Background()
+                .UnusedWhen(NoCard)
                 .Toggle("Light", "Light card", s => s.Light, (s, v) => s.Light = v, Live)
+                .UnusedWhen(NoCard)
                 .Toggle("ColourIcons", "App icons in colour", s => s.ColourIcons, (s, v) => s.ColourIcons = v, Live)
                 .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .UnusedWhen(NoCard)
                 .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the mixer from any app.")
@@ -339,16 +347,29 @@ namespace MosaicShell.Core.Modules.Settings
                 .ActionList(
                     "Actions",
                     "Actions",
-                    s => s.Actions.Select(a => new SettingPair(a.Name, a.Target)),
-                    (s, v) => s.Actions = [.. v.Select(p => new ChordAction { Name = p.Name, Target = p.Value })],
-                    Live,
-                    "Each one opens an app, a file or a link.")
+                    s => s.Actions.Select(a => new SettingPair(a.Name, a.Target, a.Shortcut)),
+                    (s, v) => s.Actions = [.. v.Select(p => new ChordAction { Name = p.Name, Target = p.Value, Shortcut = p.Shortcut ?? "" })],
+                    ReArm,
+                    "Each one opens an app, a file or a link. With a shortcut of its own, it opens from anywhere.",
+                    shortcuts: true)
+                .Choice(
+                    "Notice",
+                    "When a shortcut opens one",
+                    [new(ChordNotices.Bottom, "Show its name at the bottom"), new(ChordNotices.Centre, "Show its name in the middle"), new(ChordNotices.Side, "Show its name at the side"), new(ChordNotices.None, "Show nothing")],
+                    s => s.Notice,
+                    (s, v) => s.Notice = v,
+                    Live)
                 .Build();
         }
 
         private static ModuleSettingsSchema Substrate()
         {
             return ModuleSettingsSchema.For<SubstrateSettings>(ModuleIds.Substrate)
+                .Section("Look")
+                .Toggle("Light", "Light cards", s => s.Light, (s, v) => s.Light = v, Live)
+                .Toggle("BlurDesktop", "Blur the desktop", s => s.BlurDesktop, (s, v) => s.BlurDesktop = v, Live, "Where the system can. It is dimmed either way.")
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the quick settings from any app.")
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)

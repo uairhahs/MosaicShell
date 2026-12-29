@@ -96,7 +96,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _status.HorizontalAlignment = HorizontalAlignment.Center;
             _status.Margin = new Thickness(0, Gap, 0, 0);
             _tiles.Clear();
-            _tiles.AddRange(Settings.Actions.Select(action => new Tile(action, InRow ? 80 : 92, ink, _icons, () => Open(action.Target, action.Name))));
+            // All of them are as tall as the ones that show a shortcut.
+            double extra = Settings.Actions.Any(a => a.Shortcut.Length > 0) ? 16 : 0;
+            _tiles.AddRange(Settings.Actions.Select(action => new Tile(action, InRow ? 80 : 92, extra, ink, _icons, () => Open(action.Target, action.Name))));
 
             StackPanel all = new()
             {
@@ -115,7 +117,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             double step = _tiles[0].Width + Gap;
             WrapPanel grid = new() { Width = (ChordFinder.Columns * step) - Gap, ItemSpacing = Gap, LineSpacing = Gap };
             grid.Children.AddRange(_tiles);
-            return _tiles.Count > Rows * ChordFinder.Columns ? CardScroll.Limit(grid, Orientation.Vertical, (Rows + 0.5) * step, step) : grid;
+            return _tiles.Count > Rows * ChordFinder.Columns ? CardScroll.Limit(grid, Orientation.Vertical, (Rows + 0.5) * (_tiles[0].Height + Gap), _tiles[0].Height + Gap) : grid;
         }
 
         private Control Row()
@@ -295,24 +297,30 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _status.IsVisible = text is not null;
         }
 
-        /// <summary>One action: its mark over its name.</summary>
+        /// <summary>One action: its mark over its name, and its shortcut.</summary>
         private sealed class Tile : QuietButton
         {
             private readonly Border _face;
             private readonly CardInk _ink;
+            private readonly TextBlock _shortcut;
 
-            public Tile(ChordAction action, double side, CardInk ink, IAppIcons icons, Action open)
-                : base(new Border { Width = side, Height = side, CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(2) }, open)
+            public Tile(ChordAction action, double side, double extra, CardInk ink, IAppIcons icons, Action open)
+                : base(new Border { Width = side, Height = side + extra, CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(2) }, open)
             {
                 (Action, _ink, _face) = (action, ink, (Border)Content!);
-                (Width, Height, Padding, CornerRadius) = (side, side, default, _face.CornerRadius);
+                (Width, Height, Padding, CornerRadius) = (side, side + extra, default, _face.CornerRadius);
                 // The search box keeps the keyboard.
                 Focusable = false;
                 TextBlock name = CardInk.Write(12, ink.Text, text: action.Name);
                 name.TextAlignment = TextAlignment.Center;
                 name.Margin = new Thickness(6, 0);
-                _face.Child = new StackPanel { Spacing = side > 80 ? 9 : 6, VerticalAlignment = VerticalAlignment.Center, Children = { new AppMark(action.Name, 40, true, ink, icons, action.Target), name } };
-                ToolTip.SetTip(this, action.Name);
+                _shortcut = CardInk.Write(11, ink.Quiet, text: action.Shortcut.Replace('+', ' '));
+                _shortcut.TextAlignment = TextAlignment.Center;
+                // Kept empty beside tiles that have one, so that all the marks are on one line.
+                _shortcut.IsVisible = extra > 0;
+                StackPanel words = new() { Children = { name, _shortcut } };
+                _face.Child = new StackPanel { Spacing = side > 80 ? 9 : 6, VerticalAlignment = VerticalAlignment.Center, Children = { new AppMark(action.Name, 40, true, ink, icons, action.Target), words } };
+                ToolTip.SetTip(this, action.Shortcut.Length > 0 ? $"{action.Name} ({action.Shortcut})" : action.Name);
                 // Below the tile, where it does not cover the name.
                 ToolTip.SetPlacement(this, PlacementMode.Bottom);
                 AutomationProperties.SetName(this, action.Name);
@@ -324,8 +332,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
             /// <summary>Lights up the one that Enter opens.</summary>
             public void Light(bool on)
             {
-                _face.Background = on ? new SolidColorBrush(((ISolidColorBrush)_ink.Accent).Color, 0.42) : TileFill;
+                _face.Background = on ? _ink.AccentWash : TileFill;
                 _face.BorderBrush = on ? _ink.Accent : Brushes.Transparent;
+                _shortcut.Foreground = on ? _ink.Text : _ink.Quiet;
             }
         }
     }

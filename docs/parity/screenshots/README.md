@@ -17,7 +17,7 @@ Archive references: [Jax-Core](https://github.com/Jax-Core) module READMEs and [
 | Mixdeck   | Fluent                | `MixdeckTileView`   | YourMixer          | [ ] Color scheme palettes [ ] Session list polish                                       |
 | Inlay     | Windows11             | `InlayTileView`     | ValliStart         | [ ] Two-column pins [ ] Catalog search                                                  |
 | Chord     | Base                  | `ChordTileView`     | Keylaunch          | [ ] Grid [ ] One row                                                                    |
-| Substrate | Base                  | `SubstrateTileView` | MIUI-Shade         | [ ] SMTC mini-tile [ ] Quick settings grid                                              |
+| Substrate | Base                  | `SubstrateTileView` | MIUI-Shade         | [ ] Shade over the dimmed screen [ ] Player card                                        |
 | Slate     | Base                  | `SlateFace`         | IdleStyle          | [ ] Four styles [ ] Clock on the chosen screen [ ] Video deferred                       |
 
 ## How to add proof

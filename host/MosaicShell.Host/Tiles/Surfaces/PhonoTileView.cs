@@ -3,7 +3,6 @@ using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Material.Icons;
 using Material.Icons.Avalonia;
@@ -11,7 +10,6 @@ using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Phono;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
-using MosaicShell.Host.Tiles.Tessera;
 
 namespace MosaicShell.Host.Tiles.Surfaces
 {
@@ -32,11 +30,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private readonly Func<bool> _reducedMotion;
         private readonly EventHandler _onChanged;
 
-        private readonly PhonoButton _previous;
-        private readonly PhonoButton _play;
-        private readonly PhonoButton _next;
-        private readonly PhonoButton _like;
-        private readonly PhonoButton _dislike;
+        private readonly PlayerButtons _buttons;
+        private readonly CoverArt _art = new();
 
         // Made again by Draw for each look.
         private TextBlock _title = new();
@@ -49,10 +44,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private Control? _idle;
         private Control[] _opensApp = [];
 
-        private byte[]? _picture;
-        private Bitmap? _bitmap;
         private CoverPalette? _palette;
-        private int _rating;
 
         public PhonoTileView(IMediaSessionService media, ISystemAccent systemAccent, Func<bool> reducedMotion)
             : base(ModuleIds.Phono)
@@ -60,11 +52,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _media = media;
             _systemAccent = systemAccent;
             _reducedMotion = reducedMotion;
-            _previous = new PhonoButton("Previous", MaterialIconKind.SkipPrevious, () => _ = _media.PreviousAsync());
-            _play = new PhonoButton("Play", MaterialIconKind.Play, () => _ = _media.PlayPauseAsync());
-            _next = new PhonoButton("Next", MaterialIconKind.SkipNext, () => _ = _media.NextAsync());
-            _like = new PhonoButton("Like", MaterialIconKind.HeartOutline, Like);
-            _dislike = new PhonoButton("Dislike", MaterialIconKind.ThumbDownOutline, Dislike);
+            _buttons = new PlayerButtons(media);
             _onChanged = (_, _) => Dispatcher.UIThread.Post(Update);
         }
 
@@ -106,7 +94,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         protected override Control Draw()
         {
-            foreach (PhonoButton button in new[] { _previous, _play, _next, _like, _dislike })
+            foreach (PhonoButton button in _buttons.All)
             {
                 _ = (button.Parent as Panel)?.Children.Remove(button);
             }
@@ -131,17 +119,17 @@ namespace MosaicShell.Host.Tiles.Surfaces
         {
             _cover = CoverFrame(CoverSide, Settings.RoundCover ? CoverSide / 2 : Math.Max(Settings.Corner - 6, 2));
             _opensApp = [_cover];
-            _previous.Resize(new Size(36, 36), 22);
-            _next.Resize(new Size(36, 36), 22);
-            _play.Resize(new Size(52, 36), 22);
-            _like.Resize(new Size(36, 36), 20);
-            _dislike.Resize(new Size(36, 36), 20);
-            _like.HorizontalAlignment = _dislike.HorizontalAlignment = HorizontalAlignment.Stretch;
-            _like.VerticalAlignment = _dislike.VerticalAlignment = VerticalAlignment.Center;
+            _buttons.Previous.Resize(new Size(36, 36), 22);
+            _buttons.Next.Resize(new Size(36, 36), 22);
+            _buttons.Play.Resize(new Size(52, 36), 22);
+            _buttons.Like.Resize(new Size(36, 36), 20);
+            _buttons.Dislike.Resize(new Size(36, 36), 20);
+            _buttons.Like.HorizontalAlignment = _buttons.Dislike.HorizontalAlignment = HorizontalAlignment.Stretch;
+            _buttons.Like.VerticalAlignment = _buttons.Dislike.VerticalAlignment = VerticalAlignment.Center;
             _progress.Height = 4;
             _progress.VerticalAlignment = VerticalAlignment.Bottom;
             _progress.Margin = new Thickness(0, 0, 0, 44);
-            StackPanel rating = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { _like, _dislike } };
+            StackPanel rating = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { _buttons.Like, _buttons.Dislike } };
             Panel side = new()
             {
                 Margin = new Thickness(14, 0, 0, 0),
@@ -152,7 +140,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                     new Panel
                     {
                         VerticalAlignment = VerticalAlignment.Bottom,
-                        Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _play, _previous, _next } }, rating },
+                        Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _buttons.Play, _buttons.Previous, _buttons.Next } }, rating },
                     },
                 },
             };
@@ -238,15 +226,15 @@ namespace MosaicShell.Host.Tiles.Surfaces
         /// <summary>The buttons over a cover, which appear with the pointer or the keyboard.</summary>
         private Panel ShownOnPointing(Border shade, double buttonsAt, Size size)
         {
-            _previous.Resize(new Size(44, 44), 28);
-            _next.Resize(new Size(44, 44), 28);
-            _play.Resize(new Size(60, 60), 30);
-            _like.Resize(new Size(36, 36), 22);
-            _dislike.Resize(new Size(36, 36), 22);
+            _buttons.Previous.Resize(new Size(44, 44), 28);
+            _buttons.Next.Resize(new Size(44, 44), 28);
+            _buttons.Play.Resize(new Size(60, 60), 30);
+            _buttons.Like.Resize(new Size(36, 36), 22);
+            _buttons.Dislike.Resize(new Size(36, 36), 22);
             // In opposite corners: side by side they would cover a round cover's ring.
-            _like.HorizontalAlignment = HorizontalAlignment.Right;
-            _dislike.HorizontalAlignment = HorizontalAlignment.Left;
-            _like.VerticalAlignment = _dislike.VerticalAlignment = VerticalAlignment.Top;
+            _buttons.Like.HorizontalAlignment = HorizontalAlignment.Right;
+            _buttons.Dislike.HorizontalAlignment = HorizontalAlignment.Left;
+            _buttons.Like.VerticalAlignment = _buttons.Dislike.VerticalAlignment = VerticalAlignment.Top;
             shade.IsHitTestVisible = false;
             _onPointing = new Panel
             {
@@ -265,9 +253,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
                         Margin = new Thickness(0, buttonsAt, 0, 0),
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Children = { _previous, _play, _next },
+                        Children = { _buttons.Previous, _buttons.Play, _buttons.Next },
                     },
-                    new Panel { Margin = new Thickness(10), Children = { _dislike, _like } },
+                    new Panel { Margin = new Thickness(10), Children = { _buttons.Dislike, _buttons.Like } },
                 },
             };
             return (Panel)_onPointing;
@@ -313,19 +301,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             (Color accent, Color onAccent) = Colours();
             SolidColorBrush accentBrush = new(accent);
-            bool isPlaying = now?.IsPlaying == true;
-            _play.Show(isPlaying ? "Pause" : "Play", isPlaying ? MaterialIconKind.Pause : MaterialIconKind.Play, playing ? new SolidColorBrush(onAccent) : Muted);
-            _play.Background = playing ? accentBrush : NoCoverFill;
-            foreach (PhonoButton button in new[] { _previous, _play, _next })
-            {
-                button.IsEnabled = playing;
-                button.Opacity = playing ? 1 : 0.6;
-            }
-
-            // Only where the player has them to press.
-            _like.IsVisible = playing && now!.Capabilities.HasFlag(BrowserMediaCapabilities.Rating);
-            _dislike.IsVisible = playing && now!.Capabilities.HasFlag(BrowserMediaCapabilities.Dislike);
-            ShowRating(now?.LikeRating ?? MediaLikePolicy.Unrated, accentBrush);
+            _buttons.Show(playing ? now : null, accentBrush, Brushes.White, playing ? new SolidColorBrush(onAccent) : Muted);
+            _buttons.Play.Background = playing ? accentBrush : NoCoverFill;
 
             _progress.Accent = accentBrush;
             _progress.IsVisible = playing && Settings.ShowProgress && now!.DurationSeconds > 0;
@@ -353,44 +330,14 @@ namespace MosaicShell.Host.Tiles.Surfaces
             return (ColorOf(accent), ColorOf(accent.ContrastWith(ink) >= accent.ContrastWith(white) ? ink : white));
         }
 
-        private void Like()
-        {
-            bool liked = !MediaLikePolicy.ShouldShowLikedHeart(_rating);
-            // At once: the player's answer takes a moment.
-            ShowRating(liked ? MediaLikePolicy.Liked : MediaLikePolicy.Unrated, new SolidColorBrush(Colours().Accent));
-            _ = _media.ToggleLikeAsync(liked);
-        }
-
-        private void Dislike()
-        {
-            bool disliked = !MediaLikePolicy.ShouldShowDislikedThumb(_rating);
-            ShowRating(disliked ? MediaLikePolicy.Disliked : MediaLikePolicy.Unrated, new SolidColorBrush(Colours().Accent));
-            _ = _media.ToggleDislikeAsync(disliked);
-        }
-
-        /// <summary>One rating for both buttons, so choosing one lets go of the other, as the player does.</summary>
-        private void ShowRating(int rating, IBrush accent)
-        {
-            _rating = rating;
-            bool liked = MediaLikePolicy.ShouldShowLikedHeart(rating);
-            bool disliked = MediaLikePolicy.ShouldShowDislikedThumb(rating);
-            _dislike.Show(disliked ? "Remove dislike" : "Dislike", disliked ? MaterialIconKind.ThumbDown : MaterialIconKind.ThumbDownOutline, disliked ? accent : Brushes.White);
-            _like.Show(liked ? "Remove like" : "Like", liked ? MaterialIconKind.Heart : MaterialIconKind.HeartOutline, liked ? accent : Brushes.White);
-        }
-
         private void ShowPicture(byte[]? picture)
         {
-            if (!ReferenceEquals(picture, _picture) && (picture is null || _picture is null || !picture.AsSpan().SequenceEqual(_picture)))
+            if (_art.Take(picture, () => _cover.Background = null))
             {
-                Bitmap? old = _bitmap;
-                _bitmap = TesseraMediaPanel.TryCreateBitmap(picture, 640);
-                _palette = picture is null || _bitmap is null ? null : PhonoCover.ReadPalette(picture);
-                _cover.Background = null;
-                old?.Dispose();
+                _palette = picture is null || _art.Picture is null ? null : PhonoCover.ReadPalette(picture);
             }
 
-            _picture = picture;
-            if (_bitmap is null)
+            if (_art.Picture is not { } bitmap)
             {
                 _cover.Background = IsSquare && !Settings.RoundCover
                     ? new LinearGradientBrush
@@ -404,7 +351,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
             else if (_cover.Background is not ImageBrush)
             {
-                _cover.Background = new ImageBrush(_bitmap) { Stretch = Stretch.UniformToFill };
+                _cover.Background = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
                 _cover.Child = null;
             }
         }

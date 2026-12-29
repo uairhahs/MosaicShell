@@ -247,6 +247,8 @@ namespace MosaicShell.Core.Tests
         [InlineData("Mixdeck", "Light", SettingApplyEffect.Live)]
         [InlineData("Inlay", "Pins", SettingApplyEffect.Live)]
         [InlineData("Substrate", "CloseOnEscape", SettingApplyEffect.Live)]
+        [InlineData("Chord", "Actions", SettingApplyEffect.ReArm)]
+        [InlineData("Chord", "Notice", SettingApplyEffect.Live)]
         public void Each_row_says_when_its_change_takes_effect(string moduleId, string key, SettingApplyEffect effect)
         {
             _ = Schema(moduleId).Row(key).Apply.Should().Be(effect);

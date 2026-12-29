@@ -116,14 +116,16 @@ Armed hotkey opens a **Host overlay** via bridge (same pattern as Mixdeck), not 
 - `ChordSettings.Actions` shown as tiles; typing lights up the best match, the arrow keys move, and Enter opens it and
   closes the overlay (fallback: raw text as path/URI)
 - One design; `Place` puts it in the middle as a grid or at the bottom as one row, and an older saved Bottom keeps its place
+- An action with a `Shortcut` opens without the overlay and leaves a notice (`ChordSettings.Notice`); a failure is always said
 - Escape closes overlay
 
 ### Substrate (`tile_substrate_mvp`)
 
 - Hotkey opens Host overlay via bridge
-- Mute / volume (±) wired to `IAudioService`; brightness when `IBrightnessService.IsSupported`
+- Mute and the volume bar wired to `IAudioService`; the brightness bar when `IBrightnessService.IsSupported`
+- The player follows `IMediaSessionService`; Mixer, Apps and Slate open those modules when they are installed
 - `ShowMute` hides mute tile when false
-- StyleCatalog DEFAULT; Escape closes
+- One design over the dimmed screen; Escape or a click beside the cards closes
 
 ## Slate MVP bar (B4, must hold for `tile_slate_mvp`)
 

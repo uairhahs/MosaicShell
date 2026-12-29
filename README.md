@@ -230,11 +230,11 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Module    | Description                                                       | License |
 | --------- | ----------------------------------------------------------------- | ------- |
 | Tessera   | Volume, brightness and media pop-ups in place of the system's own | MPL-2.0 |
-| Mixdeck   | A volume mixer with three styles and a level for each app         | MPL-2.0 |
+| Mixdeck   | A volume mixer with four styles and a level for each app          | MPL-2.0 |
 | Inlay     | A start-menu launcher with pinned apps and search                 | MPL-2.0 |
 | Slate     | A full-screen clock with four styles for when you step away       | MPL-2.0 |
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
-| Substrate | Quick settings for mute, volume and brightness                    | MPL-2.0 |
+| Substrate | Quick settings: volume, brightness and what is playing            | MPL-2.0 |
 | Pulse     | Audio visualizer widget with six styles                           | MIT     |
 | Chrono    | Clock widget with seven styles                                    | MIT     |
 | Phono     | Media player widget                                               | MIT     |
@@ -291,7 +291,7 @@ thumbs-down show where the player has them to press. Click the cover, title or a
 ### Mixdeck and Canvas
 
 Mixdeck's Faders style has an upright fader for each app, Lines a fine line under a large figure for the main volume, and
-Fluent accent lines with one-colour icons. Drag a level, or click an icon to mute.
+Fluent accent lines with one-colour icons. Full screen dims the desktop and puts white lines on it. Drag a level, or click an icon to mute.
 
 Canvas's Trend style draws the last minute of the processor and memory, Text lists the figures, and Plain writes them on the
 wallpaper with bars made of slashes. A figure turns orange from 90%. Compact leaves only the figures.
@@ -300,6 +300,14 @@ wallpaper with bars made of slashes. A figure turns orange from 90%. Compact lea
 
 Chord shows your actions as tiles, with the icons your system uses for them. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
 It opens as a grid in the middle of the screen or as one row at the bottom, and closes once something opens.
+
+An action can have a shortcut of its own, which opens it without Chord; add one on Chord's page. A short notice then says what
+opened, at the bottom, in the middle or at the side of the screen, or not at all.
+
+### Substrate
+
+Substrate dims and blurs the desktop and slides its cards in at the top right, under the time: buttons for mute, Mixdeck,
+Chord and Slate, bars for the volume and brightness, and what is playing. Esc or a click beside the cards closes it.
 
 ### Moving and resizing widgets
 

@@ -15,7 +15,7 @@ using MosaicShell.Core.Settings;
 namespace MosaicShell.Host.Tiles.Surfaces
 {
     /// <summary>The main volume and a level for each app that plays, in one of <see cref="MixdeckLook"/>'s styles.</summary>
-    public sealed class MixdeckTileView : CardTileView<MixdeckSettings>
+    public sealed class MixdeckTileView : CardTileView<MixdeckSettings>, IScreenTile
     {
         /// <summary>How many apps show before the rest scroll.</summary>
         private const int Columns = 7;
@@ -28,6 +28,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private readonly EventHandler _onChanged;
         private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
 
+        /// <summary>Whether it covers the screen, as its window knows it.</summary>
+        private bool _covers;
+
         // Made again by Draw.
         private readonly List<Channel> _channels = [];
         private Channel? _mainChannel;
@@ -39,8 +42,22 @@ namespace MosaicShell.Host.Tiles.Surfaces
         {
             (_apps, _main, _accent, _icons) = (apps, main, accent, icons);
             _ink = CardInk.For(accent, Settings.Light);
+            _covers = Look is not null;
             _onChanged = (_, _) => Dispatcher.UIThread.Post(Refresh);
             _timer.Tick += (_, _) => Refresh();
+        }
+
+        public ScreenLook? Look => Settings.Style == MixdeckLook.FullScreen ? new(AlignPreset.Center, 0.72, Blur: true) : null;
+
+        public event EventHandler? LookChanged;
+
+        protected override void OnReloaded()
+        {
+            if (_covers != Look is not null)
+            {
+                _covers = !_covers;
+                LookChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -86,18 +103,22 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         protected override Control Draw()
         {
-            _ink = CardInk.For(_accent, Settings.Light);
+            bool fullScreen = Settings.Style == MixdeckLook.FullScreen;
+            bool light = Settings.Light && !fullScreen;
+            _ink = CardInk.For(_accent, light);
+            _ink = fullScreen ? _ink with { Accent = _ink.Text } : _ink;
             _channels.Clear();
             Control drawing = Settings.Style switch
             {
                 MixdeckLook.Lines => Lines(),
                 MixdeckLook.Fluent => Fluent(),
+                MixdeckLook.FullScreen => FullScreen(),
                 _ => Faders(),
             };
             Update();
             return new Border
             {
-                Background = Settings.Light ? CardInk.LightCard : Brushes.Transparent,
+                Background = light ? CardInk.LightCard : Brushes.Transparent,
                 CornerRadius = new CornerRadius(Settings.Corner),
                 Child = drawing,
             };
@@ -188,6 +209,26 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
 
             return Stacked(368, new Thickness(24, 14), [Row(MainChannel(Line()), 44, 15)], rows);
+        }
+
+        /// <summary>White lines straight on the dimmed screen.</summary>
+        private StackPanel FullScreen()
+        {
+            const double Tall = 56;
+            LevelLine Line()
+            {
+                return new LevelLine(Orientation.Horizontal, 2, new Size(12, 12)) { Rest = _ink.Rest };
+            }
+
+            StackPanel rows = new();
+            foreach (AppAudioSession app in _sessions)
+            {
+                rows.Children.Add(Row(AppChannel(Line(), app), Tall, 15));
+            }
+
+            StackPanel all = new() { Width = 460, Children = { Row(MainChannel(Line()), Tall, 15) } };
+            all.Children.Add(_sessions.Count > Rows ? CardScroll.Limit(rows, Orientation.Vertical, Tall * (Rows - 0.5), Tall) : rows);
+            return all;
         }
 
         private Grid Row(Channel channel, double height, double text)

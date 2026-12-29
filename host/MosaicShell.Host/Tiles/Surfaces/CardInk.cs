@@ -19,6 +19,12 @@ namespace MosaicShell.Host.Tiles.Surfaces
         /// <summary>What makes a card of any background a light one.</summary>
         public static readonly IBrush LightCard = new SolidColorBrush(Color.FromRgb(0xF0, 0xF3, 0xF8), 0.9);
 
+        /// <summary>On a fill of the accent.</summary>
+        public static readonly IBrush OnAccent = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x1B));
+
+        /// <summary>A dark card where nothing is blurred behind it.</summary>
+        public static readonly IBrush DarkCard = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x25), 0.9);
+
         private static readonly Color Dark = Color.FromRgb(0x14, 0x18, 0x28);
 
         public static CardInk For(ISystemAccent accent, bool light)
@@ -29,6 +35,15 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 ? new(new SolidColorBrush(Color.FromRgb(0x1C, 0x20, 0x30)), new SolidColorBrush(Color.FromRgb(0x5A, 0x61, 0x78)), new SolidColorBrush(Dark, 0.12), new SolidColorBrush(Dark, 0.2), accentBrush)
                 : new(Brushes.White, new SolidColorBrush(Color.FromRgb(0xC3, 0xC8, 0xDC)), new SolidColorBrush(Colors.White, 0.12), new SolidColorBrush(Colors.White, 0.2), accentBrush);
         }
+
+        /// <summary>What darkens the desktop behind something that covers it.</summary>
+        public static IBrush Dim(double strength)
+        {
+            return new SolidColorBrush(Color.FromRgb(0x0E, 0x0F, 0x18), strength);
+        }
+
+        /// <summary>The accent as a fill that text can stand on.</summary>
+        public IBrush AccentWash => new SolidColorBrush(((ISolidColorBrush)Accent).Color, 0.45);
 
         public static TextBlock Write(double size, IBrush colour, FontWeight weight = FontWeight.Normal, string text = "")
         {

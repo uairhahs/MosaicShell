@@ -1,3 +1,5 @@
+using MosaicShell.Core.Modules.Chord;
+
 namespace MosaicShell.Core.Capabilities
 {
     /// <summary>
@@ -12,6 +14,9 @@ namespace MosaicShell.Core.Capabilities
         void OpenModuleConfig(string moduleId);
         void RefreshOverlay(string moduleId);
         void PreviewFlyout(FlyoutRequest request);
+
+        /// <summary>Says for a moment what a shortcut opened.</summary>
+        void ShowLaunchNotice(LaunchNotice notice);
     }
 
     /// <summary>No-op bridge for design-time / tests that do not exercise host chrome.</summary>
@@ -29,5 +34,6 @@ namespace MosaicShell.Core.Capabilities
         public void OpenModuleConfig(string moduleId) { }
         public void RefreshOverlay(string moduleId) { }
         public void PreviewFlyout(FlyoutRequest request) { }
+        public void ShowLaunchNotice(LaunchNotice notice) { }
     }
 }

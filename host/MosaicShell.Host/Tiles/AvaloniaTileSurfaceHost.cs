@@ -28,6 +28,10 @@ namespace MosaicShell.Host.Tiles
         Action<string>? onClosedByUser = null) : ITileSurfaceHost
     {
         private readonly Dictionary<string, TileOverlayWindow> _windows = [with(StringComparer.OrdinalIgnoreCase)];
+        private readonly Dictionary<string, ScreenTileWindow> _covers = [with(StringComparer.OrdinalIgnoreCase)];
+
+        /// <summary>Closed only to open again, which nobody has to hear about.</summary>
+        private readonly HashSet<Window> _reopening = [];
         private readonly HostServices _services = services;
         private readonly IHostUiBridge _hostUi = hostUi;
         private readonly Action<string>? _onClosedByUser = onClosedByUser;
@@ -50,7 +54,7 @@ namespace MosaicShell.Host.Tiles
                     return true;
                 }
 
-                if (_windows.ContainsKey(moduleId))
+                if (_windows.ContainsKey(moduleId) || _covers.ContainsKey(moduleId))
                 {
                     Focus(moduleId);
                     error = null;
@@ -74,6 +78,17 @@ namespace MosaicShell.Host.Tiles
                 }
 
                 Control surface = TileSurfaceFactory.Create(info, _services);
+                if (surface is IScreenTile covering)
+                {
+                    covering.LookChanged += (_, _) => Dispatcher.UIThread.Post(() => Refresh(moduleId));
+                    if (covering.Look is { } look)
+                    {
+                        Cover(info, surface, look);
+                        error = null;
+                        return true;
+                    }
+                }
+
                 TileOverlayWindow window = new(info, surface, _hostUi, _services.TransparencyEffects);
                 window.Closing += (_, e) =>
                 {
@@ -86,8 +101,12 @@ namespace MosaicShell.Host.Tiles
                 window.Closed += (_, _) =>
                 {
                     PersistAll();
-                    _ = _windows.Remove(moduleId);
-                    _onClosedByUser?.Invoke(moduleId);
+                    if (_windows.TryGetValue(moduleId, out TileOverlayWindow? current) && current == window)
+                    {
+                        _ = _windows.Remove(moduleId);
+                    }
+
+                    TellClosed(moduleId, window);
                 };
                 window.PropertyChanged += (_, e) =>
                 {
@@ -128,6 +147,36 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
+        private void Cover(ModuleInfo info, Control surface, ScreenLook look)
+        {
+            ScreenTileWindow window = new(info, surface, look, _hostUi, ReducedMotion.IsOn);
+            window.Closed += (_, _) =>
+            {
+                if (_covers.TryGetValue(info.Id, out ScreenTileWindow? current) && current == window)
+                {
+                    _ = _covers.Remove(info.Id);
+                }
+
+                TellClosed(info.Id, window);
+            };
+            _covers[info.Id] = window;
+            window.Appear();
+        }
+
+        private void TellClosed(string moduleId, Window window)
+        {
+            if (!_reopening.Remove(window))
+            {
+                _onClosedByUser?.Invoke(moduleId);
+            }
+        }
+
+        /// <summary>Whether it covers a screen now, so that its shortcut has nothing to bring forward and closes it instead.</summary>
+        public bool IsCovering(string moduleId)
+        {
+            return _covers.ContainsKey(moduleId);
+        }
+
         /// <summary>Slate covers every screen, so it has windows of its own and no place to remember.</summary>
         private static bool IsSlate(string moduleId)
         {
@@ -139,6 +188,12 @@ namespace MosaicShell.Host.Tiles
             if (IsSlate(moduleId))
             {
                 _slate.Focus();
+                return;
+            }
+
+            if (_covers.TryGetValue(moduleId, out ScreenTileWindow? cover))
+            {
+                cover.Activate();
                 return;
             }
 
@@ -171,6 +226,12 @@ namespace MosaicShell.Host.Tiles
                 return;
             }
 
+            if (_covers.Remove(moduleId, out ScreenTileWindow? cover))
+            {
+                cover.Close();
+                return;
+            }
+
             if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
             {
                 return;
@@ -183,13 +244,21 @@ namespace MosaicShell.Host.Tiles
 
         public void Refresh(string moduleId)
         {
-            if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
+            TileSessionState? state = null;
+            if (_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
+            {
+                state = new(moduleId, window.Position.X, window.Position.Y, window.Width, window.Height);
+                _ = _reopening.Add(window);
+            }
+            else if (_covers.TryGetValue(moduleId, out ScreenTileWindow? cover))
+            {
+                _ = _reopening.Add(cover);
+            }
+            else
             {
                 return;
             }
 
-            TileSessionState state = new(
-                moduleId, window.Position.X, window.Position.Y, window.Width, window.Height);
             Close(moduleId);
             _ = Show(moduleId, state, out _);
         }

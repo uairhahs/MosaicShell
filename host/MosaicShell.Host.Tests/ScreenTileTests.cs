@@ -1,0 +1,168 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using FluentAssertions;
+using MosaicShell.Core.Capabilities;
+using MosaicShell.Core.Modules;
+using MosaicShell.Core.Modules.Mixdeck;
+using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
+using MosaicShell.Core.Settings;
+using MosaicShell.Host.Tiles;
+using MosaicShell.Host.Tiles.Surfaces;
+
+namespace MosaicShell.Host.Tests
+{
+    /// <summary>The tiles that cover the screen: Substrate's shade and Mixdeck's Full screen style.</summary>
+    public sealed class ScreenTileTests : HeadlessHostTest
+    {
+        private readonly HostServices _services = HostServicesFakes.Create();
+        private readonly List<string> _asked = [];
+        private bool _closed;
+
+        private ScreenTileWindow Shade(Action<SubstrateSettings>? change = null, Func<string, bool>? isInstalled = null)
+        {
+            SubstrateSettings settings = new();
+            change?.Invoke(settings);
+            ModuleSettingsStore.Save(ModuleIds.Substrate, settings);
+            SubstrateTileView view = new(_services.Audio, _services.Brightness, _services.Media, _services.Accent, _services.Clock, isInstalled ?? (_ => true));
+            view.ModuleRequested += (_, id) => _asked.Add(id);
+            _ = ModuleCatalog.TryGet(ModuleIds.Substrate, out ModuleInfo? info);
+            ScreenTileWindow window = new(info!, view, view.Look!, NullHostUiBridge.Instance, reducedMotion: true);
+            window.Closed += (_, _) => _closed = true;
+            window.Appear();
+            HeadlessPump.For(60);
+            return window;
+        }
+
+        private static T Named<T>(Window window, string name) where T : Control
+        {
+            return window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetName(c) == name);
+        }
+
+        private static void Click(Window window, Point at)
+        {
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            HeadlessPump.For(40);
+        }
+
+        private static Point On(Window window, Control control, double x = 0.5)
+        {
+            return control.TranslatePoint(new Point(control.Bounds.Width * x, control.Bounds.Height / 2), window)!.Value;
+        }
+
+        private static IEnumerable<string?> Words(Window window)
+        {
+            return window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text);
+        }
+
+        [AvaloniaFact]
+        public void The_shade_covers_the_screen_with_its_cards_at_the_top_right()
+        {
+            ScreenTileWindow window = Shade();
+            PixelRect screen = window.Screens.Primary!.Bounds;
+            SubstrateTileView view = window.GetVisualDescendants().OfType<SubstrateTileView>().Single();
+            Rect at = new(view.TranslatePoint(default, window)!.Value, view.Bounds.Size);
+
+            _ = window.ClientSize.Should().Be(new Size(screen.Width, screen.Height));
+            _ = at.Right.Should().BeInRange(screen.Width - 60, screen.Width - 20);
+            _ = at.Y.Should().BeLessThan(100);
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Its_bars_and_mute_follow_the_hand()
+        {
+            ScreenTileWindow window = Shade();
+
+            Click(window, On(window, Named<LevelLine>(window, "Volume"), 0.25));
+            _ = _services.Audio.MasterVolume.Should().BeApproximately(0.25, 0.02);
+            Click(window, On(window, Named<LevelLine>(window, "Brightness"), 0.75));
+            _ = _services.Brightness.Brightness.Should().BeApproximately(0.75, 0.02);
+            Click(window, On(window, Named<Button>(window, "Mute")));
+            _ = _services.Audio.IsMuted.Should().BeTrue();
+            _ = Words(window).Should().Contain("Muted");
+            _ = _closed.Should().BeFalse();
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Its_buttons_lead_to_the_modules_there_are()
+        {
+            ScreenTileWindow window = Shade(s => s.ShowMute = false, id => id != ModuleIds.Slate);
+
+            _ = Words(window).Should().Contain(["Mixer", "Apps"]).And.NotContain(["Mute", "Slate"]);
+            Click(window, On(window, Named<Button>(window, "Mixer")));
+
+            _ = _asked.Should().Equal(ModuleIds.Mixdeck);
+            _ = _closed.Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public void It_shows_what_plays_or_that_nothing_does()
+        {
+            ScreenTileWindow window = Shade();
+            _ = Words(window).Should().Contain("Nothing playing");
+
+            _services.Media.Should().BeOfType<FakeMediaSessionService>().Which.Current = new("Evening Light", "Sample Artist", "x", true, null, 30, 120);
+            HeadlessPump.For(60);
+
+            _ = Words(window).Should().Contain(["Evening Light", "Sample Artist"]).And.NotContain("Nothing playing");
+            Click(window, On(window, Named<Button>(window, "Pause")));
+            _ = _services.Media.Current!.IsPlaying.Should().BeFalse();
+            window.Close();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Esc_closes_it_when_it_may_and_a_click_beside_it_always(bool escape)
+        {
+            ScreenTileWindow window = Shade(s => s.CloseOnEscape = escape);
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.None, null);
+            HeadlessPump.For(40);
+            _ = _closed.Should().Be(escape);
+            if (!escape)
+            {
+                window.MouseDown(new Point(100, 500), MouseButton.Left);
+                HeadlessPump.For(40);
+                _ = _closed.Should().BeTrue();
+            }
+        }
+
+        [AvaloniaFact]
+        public void Mixdeck_moves_between_its_card_and_the_whole_screen_while_it_is_open()
+        {
+            ((FakeAppAudioService)_services.AppAudio).Sessions.Add(new("a", "Browser", 0.3, false));
+            List<string> closed = [];
+            AvaloniaTileSurfaceHost host = new(_services, NullHostUiBridge.Instance, closed.Add);
+            Choose(MixdeckLook.Faders);
+            _ = host.Show(ModuleIds.Mixdeck, out string? error).Should().BeTrue(error);
+            _ = host.IsCovering(ModuleIds.Mixdeck).Should().BeFalse();
+
+            Choose(MixdeckLook.FullScreen);
+            _ = HeadlessPump.Until(() => host.IsCovering(ModuleIds.Mixdeck)).Should().BeTrue();
+
+            Choose(MixdeckLook.Lines);
+            _ = HeadlessPump.Until(() => !host.IsCovering(ModuleIds.Mixdeck)).Should().BeTrue();
+            HeadlessPump.For(300);
+            _ = closed.Should().BeEmpty("it only moved");
+
+            host.Close(ModuleIds.Mixdeck);
+            _ = HeadlessPump.Until(() => closed.Count == 1).Should().BeTrue();
+        }
+
+        private static void Choose(string style)
+        {
+            MixdeckSettings settings = ModuleSettingsStore.Load(ModuleIds.Mixdeck, () => new MixdeckSettings());
+            MixdeckLook.Choose(settings, style);
+            ModuleSettingsStore.Save(ModuleIds.Mixdeck, settings);
+        }
+    }
+}

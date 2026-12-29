@@ -11,6 +11,9 @@ Chord runs as an **Avalonia capability** inside `MosaicShell.Host`.
 It opens as a grid in the middle of the screen, or as one row at the bottom. Each tile shows the app's own
 icon, or its first letter when the system has none.
 
+An action can have its own shortcut (`ChordCapability`). It opens without Chord, and
+`host/MosaicShell.Host/Capabilities/LaunchNoticeWindow.cs` says for a moment what opened.
+
 ## Install / arm
 
 ```powershell

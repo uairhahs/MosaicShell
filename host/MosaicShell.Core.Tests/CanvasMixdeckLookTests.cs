@@ -36,7 +36,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Faders_and_Trend_come_first()
         {
-            _ = StyleCatalog.IdsFor("Mixdeck").Should().Equal("Faders", "Lines", "Fluent");
+            _ = StyleCatalog.IdsFor("Mixdeck").Should().Equal("Faders", "Lines", "Fluent", "FullScreen");
             _ = StyleCatalog.IdsFor("Canvas").Should().Equal("Trend", "Text", "Plain");
             _ = new MixdeckSettings().Style.Should().Be(StyleCatalog.DefaultFor("Mixdeck"));
             _ = new CanvasSettings().Style.Should().Be(StyleCatalog.DefaultFor("Canvas"));

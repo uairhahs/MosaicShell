@@ -66,6 +66,7 @@ namespace MosaicShell.Host
                     () => _tileRuntime!,
                     () => _tileHost!,
                     flyouts,
+                    _services,
                     id =>
                     {
                         _mainWindow?.Show();
