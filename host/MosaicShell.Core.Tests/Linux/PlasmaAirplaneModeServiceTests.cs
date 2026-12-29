@@ -54,7 +54,7 @@ namespace MosaicShell.Core.Tests.Linux
 
         private void WriteState(bool on)
         {
-            // plasma-nm's file as found on taizo, written whole and renamed in as KConfig does.
+            // plasma-nm's file as found on a laptop, written whole and renamed in as KConfig does.
             string temp = ConfigFile + ".tmp";
             File.WriteAllText(temp, "[General]\nAirplaneModeEnabled=" + (on ? "true" : "false") + "\nHotspotName=x\n");
             File.Move(temp, ConfigFile, overwrite: true);
