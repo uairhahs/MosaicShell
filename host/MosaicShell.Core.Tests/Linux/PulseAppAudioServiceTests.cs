@@ -32,7 +32,7 @@ namespace MosaicShell.Core.Tests.Linux
             _ = apps.GetSessions();
 
             _ = (await EventuallyAsync(() => Volatile.Read(ref raised) == 1)).Should().BeTrue();
-            _ = apps.GetSessions().Should().Equal(new AppAudioSession("app:msedge", "Microsoft Edge", 1.0, false));
+            _ = apps.GetSessions().Should().Equal(new AppAudioSession("app:msedge", "Microsoft Edge", 1.0, false, "msedge"));
         }
 
         [Fact]

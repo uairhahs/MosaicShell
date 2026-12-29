@@ -298,7 +298,7 @@ wallpaper with bars made of slashes. A figure turns orange from 90%. Compact lea
 
 ### Chord
 
-Chord shows your actions as tiles. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
+Chord shows your actions as tiles, with the icons your system uses for them. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
 It opens as a grid in the middle of the screen or as one row at the bottom, and closes once something opens.
 
 ### Moving and resizing widgets

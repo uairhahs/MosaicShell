@@ -31,7 +31,7 @@ namespace MosaicShell.Host.Tests
                 Place = place,
                 Actions = [.. names.Select(n => new ChordAction { Name = n, Target = "/apps/" + n.ToLowerInvariant() })],
             });
-            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, new ChordTileView(HostServicesFakes.Create().Accent, target =>
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, new ChordTileView(HostServicesFakes.Create().Accent, new NoAppIcons(), target =>
             {
                 _opened.Add(target);
                 return _opens;
@@ -161,7 +161,7 @@ namespace MosaicShell.Host.Tests
         public void Without_actions_it_leads_to_the_Hub()
         {
             ModuleSettingsStore.Save(ModuleIds.Chord, new ChordSettings { Version = 1, Actions = [] });
-            ChordTileView view = new(HostServicesFakes.Create().Accent, _ => true);
+            ChordTileView view = new(HostServicesFakes.Create().Accent, new NoAppIcons(), _ => true);
             int asked = 0;
             view.ConfigureRequested += (_, _) => asked++;
             TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, view);

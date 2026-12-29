@@ -32,6 +32,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private static readonly IBrush TileFill = new SolidColorBrush(Colors.White, 0.07);
 
         private readonly ISystemAccent _accent;
+        private readonly IAppIcons _icons;
         private readonly Func<string, bool> _launch;
 
         // Made again by Draw.
@@ -43,13 +44,13 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private int _highlighted = -1;
         private Window? _window;
 
-        public ChordTileView(ISystemAccent accent) : this(accent, AppLauncher.TryLaunch)
+        public ChordTileView(ISystemAccent accent, IAppIcons icons) : this(accent, icons, AppLauncher.TryLaunch)
         {
         }
 
-        internal ChordTileView(ISystemAccent accent, Func<string, bool> launch) : base(ModuleIds.Chord)
+        internal ChordTileView(ISystemAccent accent, IAppIcons icons, Func<string, bool> launch) : base(ModuleIds.Chord)
         {
-            (_accent, _launch) = (accent, launch);
+            (_accent, _icons, _launch) = (accent, icons, launch);
             AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         }
 
@@ -95,7 +96,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _status.HorizontalAlignment = HorizontalAlignment.Center;
             _status.Margin = new Thickness(0, Gap, 0, 0);
             _tiles.Clear();
-            _tiles.AddRange(Settings.Actions.Select(action => new Tile(action, InRow ? 80 : 92, ink, () => Open(action.Target, action.Name))));
+            _tiles.AddRange(Settings.Actions.Select(action => new Tile(action, InRow ? 80 : 92, ink, _icons, () => Open(action.Target, action.Name))));
 
             StackPanel all = new()
             {
@@ -300,7 +301,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             private readonly Border _face;
             private readonly CardInk _ink;
 
-            public Tile(ChordAction action, double side, CardInk ink, Action open)
+            public Tile(ChordAction action, double side, CardInk ink, IAppIcons icons, Action open)
                 : base(new Border { Width = side, Height = side, CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(2) }, open)
             {
                 (Action, _ink, _face) = (action, ink, (Border)Content!);
@@ -310,8 +311,10 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 TextBlock name = CardInk.Write(12, ink.Text, text: action.Name);
                 name.TextAlignment = TextAlignment.Center;
                 name.Margin = new Thickness(6, 0);
-                _face.Child = new StackPanel { Spacing = side > 80 ? 9 : 6, VerticalAlignment = VerticalAlignment.Center, Children = { new AppMark(action.Name, 40, true, ink), name } };
+                _face.Child = new StackPanel { Spacing = side > 80 ? 9 : 6, VerticalAlignment = VerticalAlignment.Center, Children = { new AppMark(action.Name, 40, true, ink, icons, action.Target), name } };
                 ToolTip.SetTip(this, action.Name);
+                // Below the tile, where it does not cover the name.
+                ToolTip.SetPlacement(this, PlacementMode.Bottom);
                 AutomationProperties.SetName(this, action.Name);
                 Light(false);
             }

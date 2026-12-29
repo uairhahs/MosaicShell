@@ -27,6 +27,11 @@
     <PackageReference Include="Material.Icons.Avalonia" Version="3.0.2" />
   </ItemGroup>
 
+  <!-- Linux app icons are often SVG. 5.1.1 is the last version on the SkiaSharp that Avalonia 12.2 uses. -->
+  <ItemGroup Condition="'$(MosaicPortable)' == 'true'">
+    <PackageReference Include="Svg.Skia" Version="5.1.1" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="MosaicShell.Host.Tests" />
   </ItemGroup>

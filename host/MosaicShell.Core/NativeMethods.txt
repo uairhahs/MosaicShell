@@ -26,3 +26,14 @@ IPropertyStore
 PropVariantToString
 PropVariantClear
 PKEY_AppUserModel_ID
+SHCreateItemFromParsingName
+IShellItemImageFactory
+GetDIBits
+GetDC
+ReleaseDC
+GetObject
+BITMAP
+DeleteObject
+GetApplicationUserModelId
+QueryFullProcessImageName
+OpenProcess

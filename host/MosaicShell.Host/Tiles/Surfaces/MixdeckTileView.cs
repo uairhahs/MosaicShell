@@ -24,6 +24,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private readonly IAppAudioService _apps;
         private readonly IAudioService _main;
         private readonly ISystemAccent _accent;
+        private readonly IAppIcons _icons;
         private readonly EventHandler _onChanged;
         private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
 
@@ -33,10 +34,10 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private IReadOnlyList<AppAudioSession> _sessions = [];
         private CardInk _ink;
 
-        public MixdeckTileView(IAppAudioService apps, IAudioService main, ISystemAccent accent)
+        public MixdeckTileView(IAppAudioService apps, IAudioService main, ISystemAccent accent, IAppIcons icons)
             : base(ModuleIds.Mixdeck)
         {
-            (_apps, _main, _accent) = (apps, main, accent);
+            (_apps, _main, _accent, _icons) = (apps, main, accent, icons);
             _ink = CardInk.For(accent, Settings.Light);
             _onChanged = (_, _) => Dispatcher.UIThread.Post(Refresh);
             _timer.Tick += (_, _) => Refresh();
@@ -110,7 +111,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private Channel AppChannel(LevelLine line, AppAudioSession app)
         {
             Channel channel = new(
-                this, line, app.DisplayName, new AppMark(app.DisplayName, 24, Settings.ColourIcons, _ink), level => _apps.SetVolume(app.Id, level), muted => _apps.SetMuted(app.Id, muted));
+                this, line, app.DisplayName, new AppMark(app.DisplayName, 24, Settings.ColourIcons, _ink, _icons, app.IconSource), level => _apps.SetVolume(app.Id, level), muted => _apps.SetMuted(app.Id, muted));
             _channels.Add(channel);
             return channel;
         }

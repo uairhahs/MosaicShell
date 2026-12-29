@@ -8,7 +8,8 @@ Chord runs as an **Avalonia capability** inside `MosaicShell.Host`.
 | `host/MosaicShell.Core/Modules/Chord/`                  | Finding an action, and where Chord opens |
 | `host/MosaicShell.Host/Tiles/Surfaces/ChordTileView.cs` | The actions as tiles, with search        |
 
-It opens as a grid in the middle of the screen, or as one row at the bottom.
+It opens as a grid in the middle of the screen, or as one row at the bottom. Each tile shows the app's own
+icon, or its first letter when the system has none.
 
 ## Install / arm
 

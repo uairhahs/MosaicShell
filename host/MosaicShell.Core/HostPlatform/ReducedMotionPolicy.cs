@@ -1,4 +1,5 @@
 using MosaicShell.Core.Capabilities;
+using MosaicShell.Core.Services.Xdg;
 
 namespace MosaicShell.Core.HostPlatform
 {
@@ -36,36 +37,9 @@ namespace MosaicShell.Core.HostPlatform
         /// <summary>From the text of <c>kdeglobals</c>: <c>AnimationDurationFactor=0</c> under <c>[KDE]</c> is "Instant".</summary>
         public static bool FromKdeGlobals(string? kdeglobals)
         {
-            if (string.IsNullOrEmpty(kdeglobals))
-            {
-                return false;
-            }
-
-            bool inKde = false;
-            foreach (string raw in kdeglobals.Split('\n'))
-            {
-                string line = raw.Trim();
-                if (line.StartsWith('['))
-                {
-                    inKde = line.Equals("[KDE]", StringComparison.Ordinal);
-                    continue;
-                }
-
-                if (!inKde)
-                {
-                    continue;
-                }
-
-                int eq = line.IndexOf('=');
-                if (eq > 0 && line[..eq].Trim() == "AnimationDurationFactor")
-                {
-                    return double.TryParse(line[(eq + 1)..].Trim(), System.Globalization.NumberStyles.Float,
-                               System.Globalization.CultureInfo.InvariantCulture, out double factor)
-                           && factor <= 0;
-                }
-            }
-
-            return false;
+            return double.TryParse(IniText.Value(kdeglobals, "KDE", "AnimationDurationFactor"), System.Globalization.NumberStyles.Float,
+                       System.Globalization.CultureInfo.InvariantCulture, out double factor)
+                   && factor <= 0;
         }
 
         /// <summary>
