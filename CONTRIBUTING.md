@@ -10,6 +10,7 @@ MosaicShell is listed in the Microsoft Store. If your change affects what it rea
 ## Development
 
 - [`docs/development.md`](docs/development.md): test-first changes, the Core-to-Host dependency hierarchy, and extensible module design.
+- [`AGENTS.md`](AGENTS.md): where a coding agent should start.
 - [`docs/rules/`](docs/rules/README.md): the short rules every change follows.
 - [`docs/git-workflow.md`](docs/git-workflow.md): branches, commits, and what to check before a pull request.
 - [`docs/adr/`](docs/adr/README.md): decisions that constrain the code, and why they were made.

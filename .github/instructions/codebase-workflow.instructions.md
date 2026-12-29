@@ -33,7 +33,7 @@ the server is registered locally, so never hardcode the prefixed form.
 list_projects()
 get_architecture({ "project": "<name from list_projects>" })
 search_graph({ "project": "<name>", "name_pattern": "<symbol>" })
-trace_call_path({ "project": "<name>", "function_name": "<symbol>", "direction": "inbound" })
+trace_path({ "project": "<name>", "function_name": "<symbol>", "direction": "inbound" })
 get_code_snippet({ "project": "<name>", "qualified_name": "<qualified name from search_graph>" })
 check_index_coverage({ "project": "<name>", "paths": ["<file>"] })
 ```
