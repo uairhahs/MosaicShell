@@ -1,5 +1,8 @@
 # Copilot Instructions
 
+Follow the [development rules](../docs/rules/README.md) and the [Git workflow](../docs/git-workflow.md). The full guide is
+[`docs/development.md`](../docs/development.md); past decisions are in [`docs/adr/`](../docs/adr/README.md).
+
 ## Codebase Memory MCP
 
 **Use the codebase-memory knowledge graph FIRST for code discovery, before reading files or making changes.**

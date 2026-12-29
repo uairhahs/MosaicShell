@@ -5,6 +5,10 @@
 applyTo: "**"
 ---
 
+## Development rules
+
+Follow the [development rules](../../docs/rules/README.md) and the [Git workflow](../../docs/git-workflow.md).
+
 ## Use Codebase Memory MCP to read the codebase
 
 Applies to every request that involves this codebase.

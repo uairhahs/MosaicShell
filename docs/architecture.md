@@ -206,6 +206,7 @@ Phase C is post-B5 optional polish, gated by `*_layout_fidelity` flags; never fl
 ## Further reading
 
 - `docs/development.md`: TDD workflow, dependency hierarchy, and the style-capability rule (ADR-0001) that governs Tessera's per-style code.
+- `docs/rules/`, `docs/git-workflow.md` and `docs/adr/`: the short rules, how changes reach `dev` and `main`, and the decision records.
 - `docs/tessera-style-profile.md`: the per-style profile ADR-0001 governs, check it before writing another `switch (styleId)`.
 - `docs/module-sdk.md`: third-party module contract (manifest, install, factory signatures).
 - `docs/capability-platform.md`: the `ICapabilityContext`/`CapabilityFlyoutSession`/`MediaSessionPlatform` API surface.
