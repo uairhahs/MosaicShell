@@ -251,6 +251,10 @@ namespace MosaicShell.Host.Tiles
         private TileEdge _dragged;
         private PointerPressedEventArgs? _pressed;
         private bool _isSavingSize;
+
+        /// <summary>Where the tile was last put.</summary>
+        private AlignPreset? _place;
+        private bool _movedByHand;
         private bool _isGone;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
@@ -292,6 +296,11 @@ namespace MosaicShell.Host.Tiles
             if (surface is ICardTile card)
             {
                 card.CornerChanged += (_, _) => FollowCorner();
+            }
+
+            if (surface is IConfigurableTile configurable)
+            {
+                configurable.ConfigureRequested += (_, _) => _hostUi.OpenModuleConfig(ModuleId);
             }
 
             ScalingChanged += (_, _) => ShapeBlur();
@@ -565,6 +574,7 @@ namespace MosaicShell.Host.Tiles
                 MaxHeight = screen.WorkingArea.Height / screen.Scaling;
             }
 
+            PutInPlace();
             if (!TileZLayerPolicy.IsBelow(_layer))
             {
                 return;
@@ -578,6 +588,16 @@ namespace MosaicShell.Host.Tiles
             {
                 // After the map has reached the window manager: EWMH applies a state message to a mapped window only.
                 Dispatcher.UIThread.Post(() => ApplyLayer(_layer), DispatcherPriority.Background);
+            }
+        }
+
+        /// <summary>Puts the window where its tile opens (<see cref="IPlacedTile"/>).</summary>
+        private void PutInPlace()
+        {
+            if (_surface is IPlacedTile placed)
+            {
+                (_place, _movedByHand) = (placed.Place, false);
+                AlignTo(placed.Place);
             }
         }
 
@@ -630,7 +650,11 @@ namespace MosaicShell.Host.Tiles
         private MenuItem AlignItem(string header, AlignPreset preset)
         {
             MenuItem item = new() { Header = header };
-            item.Click += (_, _) => AlignTo(preset);
+            item.Click += (_, _) =>
+            {
+                _movedByHand = true;
+                AlignTo(preset);
+            };
             return item;
         }
 
@@ -694,6 +718,11 @@ namespace MosaicShell.Host.Tiles
                 ShapeBlur();
             }
 
+            if (change.Property == BoundsProperty && _place is not null && !_movedByHand && _dragged == TileEdge.None)
+            {
+                PutInPlace();
+            }
+
             if (change.Property == ClientSizeProperty && _dragged != TileEdge.None)
             {
                 _dragPaused.Stop();
@@ -751,6 +780,11 @@ namespace MosaicShell.Host.Tiles
                 {
                     ApplyBackdrop();
                     _dragged = TileEdge.None;
+                    if (_surface is IPlacedTile placed && placed.Place != _place)
+                    {
+                        PutInPlace();
+                    }
+
                     if (FitsItsContent && SizeToContent != SizeToContent.WidthAndHeight)
                     {
                         FitContentAgain();
@@ -821,6 +855,7 @@ namespace MosaicShell.Host.Tiles
             if (_pressed is { } press && Point.Distance(press.GetPosition(this), e.GetPosition(this)) > DragDistance)
             {
                 _pressed = null;
+                _movedByHand = true;
                 BeginMoveDrag(press);
             }
         }

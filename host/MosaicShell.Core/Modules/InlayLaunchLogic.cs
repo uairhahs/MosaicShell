@@ -4,7 +4,6 @@ namespace MosaicShell.Core.Modules
     public static class InlayLaunchLogic
     {
         private const string PinnedGroup = "Pinned";
-        private const int NoMatch = int.MaxValue;
 
         public static bool IsPinned(LaunchTarget target)
         {
@@ -22,8 +21,9 @@ namespace MosaicShell.Core.Modules
             string typed = filter?.Trim() ?? "";
             return [.. Pinned(pins, catalog, windows).Concat(catalog)
                 .DistinctBy(t => t.Target, StringComparer.OrdinalIgnoreCase)
-                .Select(t => (Target: t, Rank: Rank(t, typed)))
-                .Where(t => t.Rank != NoMatch)
+                .Select(t => (Target: t, Rank: LaunchMatch.Rank(t.DisplayName, t.Target, typed)))
+                .Where(t => t.Rank != LaunchMatch.None)
+                // Apps that fit equally well keep the order they came in.
                 .OrderBy(t => t.Rank)
                 .Select(t => t.Target)];
         }
@@ -48,24 +48,6 @@ namespace MosaicShell.Core.Modules
                     yield return new LaunchTarget(name, target, PinnedGroup);
                 }
             }
-        }
-
-        /// <summary>How well an app matches, 0 being best. Apps that match equally well keep the order they came in.</summary>
-        private static int Rank(LaunchTarget app, string typed)
-        {
-            string name = app.DisplayName;
-            return typed.Length == 0 || name.Equals(typed, StringComparison.CurrentCultureIgnoreCase) ? 0
-                : name.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase) ? 1
-                : name.Contains(" " + typed, StringComparison.CurrentCultureIgnoreCase) ? 2
-                : name.Contains(typed, StringComparison.CurrentCultureIgnoreCase) ? 3
-                : ProgramName(app.Target).Contains(typed, StringComparison.OrdinalIgnoreCase) ? 4
-                : NoMatch;
-        }
-
-        /// <summary>The target without its folders, which would match far too much.</summary>
-        private static string ProgramName(string target)
-        {
-            return target[(target.LastIndexOfAny(['\\', '/']) + 1)..];
         }
     }
 }

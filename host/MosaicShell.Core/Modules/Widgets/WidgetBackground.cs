@@ -80,6 +80,7 @@ namespace MosaicShell.Core.Modules.Widgets
                 ModuleIds.Pulse => ModuleSettingsStore.Load(moduleId, () => new PulseSettings()),
                 ModuleIds.Canvas => ModuleSettingsStore.Load(moduleId, () => new CanvasSettings()),
                 ModuleIds.Mixdeck => ModuleSettingsStore.Load(moduleId, () => new MixdeckSettings()),
+                ModuleIds.Chord => ModuleSettingsStore.Load(moduleId, () => new ChordSettings()),
                 _ => null,
             };
             return settings?.Background ?? WidgetBackgrounds.Solid;

@@ -1,0 +1,191 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using FluentAssertions;
+using MosaicShell.Core.Modules;
+using MosaicShell.Core.Modules.Chord;
+using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
+using MosaicShell.Core.Settings;
+using MosaicShell.Host.Tiles;
+using MosaicShell.Host.Tiles.Surfaces;
+
+namespace MosaicShell.Host.Tests
+{
+    /// <summary>Chord on screen, driven from the keyboard and the mouse.</summary>
+    public sealed class ChordTileTests : HeadlessHostTest
+    {
+        private readonly List<string> _opened = [];
+        private bool _opens = true;
+        private bool _closed;
+
+        private TileOverlayWindow Open(string place = ChordPlaces.Middle, params string[] names)
+        {
+            ModuleSettingsStore.Save(ModuleIds.Chord, new ChordSettings
+            {
+                Version = 1,
+                Place = place,
+                Actions = [.. names.Select(n => new ChordAction { Name = n, Target = "/apps/" + n.ToLowerInvariant() })],
+            });
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, new ChordTileView(HostServicesFakes.Create().Accent, target =>
+            {
+                _opened.Add(target);
+                return _opens;
+            }));
+            window.Closed += (_, _) => _closed = true;
+            HeadlessPump.For(60);
+            return window;
+        }
+
+        private static void Press(TileOverlayWindow window, params Key[] keys)
+        {
+            foreach (Key key in keys)
+            {
+                window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
+                HeadlessPump.For(20);
+            }
+        }
+
+        private static void Type(TileOverlayWindow window, string text)
+        {
+            window.KeyTextInput(text);
+            HeadlessPump.For(40);
+        }
+
+        private static Button Tile(TileOverlayWindow window, string name)
+        {
+            return window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == name);
+        }
+
+        [AvaloniaTheory]
+        [InlineData(ChordPlaces.Middle)]
+        [InlineData(ChordPlaces.Bottom)]
+        public void Typing_right_away_and_pressing_Enter_opens_the_match_and_closes(string place)
+        {
+            TileOverlayWindow window = Open(place, "Browser", "Files", "Calculator");
+
+            Type(window, "cal");
+            _ = Tile(window, "Browser").Opacity.Should().BeLessThan(0.5);
+            _ = Tile(window, "Calculator").Opacity.Should().Be(1);
+            Press(window, Key.Enter);
+
+            _ = _opened.Should().Equal("/apps/calculator");
+            _ = _closed.Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public void The_arrow_keys_move_through_the_grid()
+        {
+            TileOverlayWindow window = Open(ChordPlaces.Middle, "A", "B", "C", "D", "E", "F");
+
+            Press(window, Key.Right, Key.Down, Key.Enter);
+
+            _ = _opened.Should().Equal("/apps/f");
+        }
+
+        [AvaloniaFact]
+        public void A_click_opens_a_tile_and_a_failure_is_said()
+        {
+            _opens = false;
+            TileOverlayWindow window = Open(ChordPlaces.Middle, "Browser", "Files");
+            Button files = Tile(window, "Files");
+            Point at = files.TranslatePoint(new Point(files.Bounds.Width / 2, files.Bounds.Height / 2), window)!.Value;
+
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            HeadlessPump.For(30);
+
+            _ = _opened.Should().Equal("/apps/files");
+            _ = _closed.Should().BeFalse();
+            _ = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text).Should().Contain("Files could not be opened");
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void What_fits_nothing_opens_as_it_was_typed()
+        {
+            TileOverlayWindow window = Open(ChordPlaces.Middle, "Browser");
+
+            Type(window, "/home/photos");
+            Press(window, Key.Enter);
+
+            _ = _opened.Should().Equal("/home/photos");
+        }
+
+        [AvaloniaFact]
+        public void It_opens_in_the_middle_or_at_the_bottom_and_stays_centred_as_it_grows()
+        {
+            foreach (string place in new[] { ChordPlaces.Middle, ChordPlaces.Bottom })
+            {
+                TileOverlayWindow window = Open(place, "A", "B");
+                PixelRect screen = window.Screens.Primary!.WorkingArea;
+                void IsPlaced()
+                {
+                    PixelRect at = new(window.Position, PixelSize.FromSize(window.ClientSize, window.RenderScaling));
+                    _ = Math.Abs(at.Center.X - screen.Center.X).Should().BeLessThanOrEqualTo(1);
+                    _ = (place == ChordPlaces.Bottom ? Math.Abs(screen.Bottom - 16 - at.Bottom) : Math.Abs(at.Center.Y - screen.Center.Y)).Should().BeLessThanOrEqualTo(1);
+                }
+
+                IsPlaced();
+                double before = window.ClientSize.Height;
+                Type(window, "nothing");
+                _ = window.ClientSize.Height.Should().BeGreaterThan(before);
+                IsPlaced();
+                window.Close();
+            }
+        }
+
+        [AvaloniaFact]
+        public void A_change_of_position_shows_while_it_is_open()
+        {
+            TileOverlayWindow window = Open(ChordPlaces.Middle, "A", "B", "C", "D", "E", "F");
+            double grid = window.ClientSize.Width;
+
+            ChordSettings settings = ModuleSettingsStore.Load(ModuleIds.Chord, () => new ChordSettings());
+            settings.Place = ChordPlaces.Bottom;
+            ModuleSettingsStore.Save(ModuleIds.Chord, settings);
+            HeadlessPump.For(80);
+
+            _ = window.ClientSize.Width.Should().BeGreaterThan(grid);
+            _ = window.Position.Y.Should().BeGreaterThan(window.Screens.Primary!.WorkingArea.Height / 2);
+            Type(window, "f");
+            Press(window, Key.Enter);
+            _ = _opened.Should().Equal("/apps/f");
+        }
+
+        [AvaloniaFact]
+        public void Without_actions_it_leads_to_the_Hub()
+        {
+            ModuleSettingsStore.Save(ModuleIds.Chord, new ChordSettings { Version = 1, Actions = [] });
+            ChordTileView view = new(HostServicesFakes.Create().Accent, _ => true);
+            int asked = 0;
+            view.ConfigureRequested += (_, _) => asked++;
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, view);
+            HeadlessPump.For(60);
+
+            Press(window, Key.Enter);
+
+            _ = asked.Should().Be(1);
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Many_actions_scroll_to_the_highlighted_one()
+        {
+            TileOverlayWindow window = Open(ChordPlaces.Middle, [.. Enumerable.Range(1, 40).Select(i => "App " + i)]);
+            ScrollViewer view = window.GetVisualDescendants().OfType<ScrollViewer>().First();
+
+            Press(window, [.. Enumerable.Repeat(Key.Down, 9)]);
+            HeadlessPump.For(60);
+
+            _ = view.Offset.Y.Should().BeGreaterThan(0);
+            _ = view.Bounds.Height.Should().BeLessThan(500);
+            Press(window, Key.Enter);
+            _ = _opened.Should().Equal("/apps/app 37");
+        }
+    }
+}

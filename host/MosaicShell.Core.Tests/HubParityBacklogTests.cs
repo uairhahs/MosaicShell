@@ -223,7 +223,7 @@ namespace MosaicShell.Core.Tests
         [Fact]
         public void Chord_mvp_bar_documented_and_capability_opens_via_bridge()
         {
-            _ = StyleCatalog.IdsFor("Chord").Should().Contain("Square");
+            _ = StyleCatalog.IdsFor("Chord").Should().Equal("Base");
             _ = typeof(ChordSettings).GetProperty(nameof(ChordSettings.Actions)).Should().NotBeNull();
             _ = typeof(IHostUiBridge).GetMethod(nameof(IHostUiBridge.OpenOverlayAsync)).Should().NotBeNull();
         }

@@ -17,13 +17,11 @@ namespace MosaicShell.Core.Tests
         {
             [nameof(PhonoLayoutCoverage)] = PhonoLayoutCoverage.CoversCatalog,
             [nameof(InlayLayoutCoverage)] = InlayLayoutCoverage.CoversCatalog,
-            [nameof(ChordLayoutCoverage)] = ChordLayoutCoverage.CoversCatalog,
         };
 
         [Theory]
         [InlineData(nameof(PhonoLayoutCoverage))]
         [InlineData(nameof(InlayLayoutCoverage))]
-        [InlineData(nameof(ChordLayoutCoverage))]
         public void Widget_and_capability_styles_have_coverage_entries(string coverageType)
         {
             _ = CoversCatalogByType[coverageType]().Should().BeTrue($"{coverageType} should classify every StyleCatalog id");

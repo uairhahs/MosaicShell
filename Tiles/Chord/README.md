@@ -2,10 +2,13 @@
 
 Chord runs as an **Avalonia capability** inside `MosaicShell.Host`.
 
-| Path                                          | Role                              |
-| --------------------------------------------- | --------------------------------- |
-| `host/MosaicShell.Core/Capabilities/BuiltIn/` | Arm / hotkey (default Ctrl+Alt+K) |
-| `host/MosaicShell.Host/Tiles/Surfaces/`       | Named macro actions overlay       |
+| Path                                                    | Role                                     |
+| ------------------------------------------------------- | ---------------------------------------- |
+| `host/MosaicShell.Core/Capabilities/BuiltIn/`           | Arm / hotkey (default Ctrl+Alt+K)        |
+| `host/MosaicShell.Core/Modules/Chord/`                  | Finding an action, and where Chord opens |
+| `host/MosaicShell.Host/Tiles/Surfaces/ChordTileView.cs` | The actions as tiles, with search        |
+
+It opens as a grid in the middle of the screen, or as one row at the bottom.
 
 ## Install / arm
 

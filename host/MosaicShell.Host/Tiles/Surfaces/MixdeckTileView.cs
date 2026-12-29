@@ -2,7 +2,6 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -111,7 +110,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private Channel AppChannel(LevelLine line, AppAudioSession app)
         {
             Channel channel = new(
-                this, line, app.DisplayName, new AppMark(app, Settings.ColourIcons, _ink), level => _apps.SetVolume(app.Id, level), muted => _apps.SetMuted(app.Id, muted));
+                this, line, app.DisplayName, new AppMark(app.DisplayName, 24, Settings.ColourIcons, _ink), level => _apps.SetVolume(app.Id, level), muted => _apps.SetMuted(app.Id, muted));
             _channels.Add(channel);
             return channel;
         }
@@ -149,7 +148,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 apps.Children.Add(Fader(AppChannel(new LevelLine(Orientation.Vertical, 2, new Size(8, 20)) { Rest = _ink.Rest }, app), 62));
             }
 
-            all.Children.Add(Scrolling(apps, _sessions.Count > Columns, new Size(62 * (Columns - 0.5), double.PositiveInfinity)));
+            all.Children.Add(_sessions.Count > Columns ? CardScroll.Limit(apps, Orientation.Horizontal, 62 * (Columns - 0.5), 62) : apps);
             return all;
         }
 
@@ -224,7 +223,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             StackPanel all = new() { Width = width, Margin = margin };
             all.Children.AddRange(head);
             all.Children.Add(rule);
-            all.Children.Add(Scrolling(rows, _sessions.Count > Rows, new Size(double.PositiveInfinity, height * (Rows - 0.5))));
+            all.Children.Add(_sessions.Count > Rows ? CardScroll.Limit(rows, Orientation.Vertical, height * (Rows - 0.5), height) : rows);
             return all;
         }
 
@@ -233,36 +232,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             TextBlock text = CardInk.Write(14, _ink.Quiet, text: "Nothing is playing sound");
             text.VerticalAlignment = VerticalAlignment.Center;
             return text;
-        }
-
-        private static Control Scrolling(StackPanel channels, bool scrolls, Size room)
-        {
-            if (!scrolls)
-            {
-                return channels;
-            }
-
-            bool sideways = channels.Orientation == Orientation.Horizontal;
-            // Room for the scroll bar, which lies over the content.
-            channels.Margin = sideways ? new Thickness(0, 0, 0, 14) : new Thickness(0, 0, 16, 0);
-            ScrollViewer view = new()
-            {
-                MaxWidth = room.Width,
-                MaxHeight = room.Height,
-                HorizontalScrollBarVisibility = sideways ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
-                VerticalScrollBarVisibility = sideways ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
-                Content = channels,
-            };
-            if (sideways)
-            {
-                view.AddHandler(PointerWheelChangedEvent, (_, e) =>
-                {
-                    view.Offset -= new Vector((e.Delta.X + e.Delta.Y) * 62, 0);
-                    e.Handled = true;
-                });
-            }
-
-            return view;
         }
 
         /// <summary>The parts of one volume, which each style puts in its own place.</summary>
@@ -327,27 +296,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             {
                 return new MaterialIcon { Kind = kind, Width = size, Height = size, Foreground = colour };
             }
-        }
-    }
-
-    /// <summary>An app's mark: the first letter of its name on a small tile.</summary>
-    internal sealed class AppMark : Border
-    {
-        private const double Side = 24;
-        private static readonly Color[] Colours =
-        [
-            Color.FromRgb(0x3F, 0x7D, 0xDB), Color.FromRgb(0xC9, 0x50, 0x3F), Color.FromRgb(0x5B, 0x8C, 0x3E),
-            Color.FromRgb(0x7A, 0x5B, 0xD0), Color.FromRgb(0xC4, 0x8A, 0x1F), Color.FromRgb(0x2F, 0x8F, 0x8A),
-        ];
-
-        public AppMark(AppAudioSession app, bool colour, CardInk ink)
-        {
-            (Width, Height, CornerRadius) = (Side, Side, new CornerRadius(7));
-            // The same colour each time, which a string's own hash is not.
-            Background = colour ? new SolidColorBrush(Colours[app.DisplayName.Sum(c => c) % Colours.Length]) : ink.Rest;
-            TextBlock letter = CardInk.Write(13, colour ? Brushes.White : ink.Text, FontWeight.SemiBold, app.DisplayName.Trim() is { Length: > 0 } name ? name[..1].ToUpperInvariant() : "?");
-            (letter.HorizontalAlignment, letter.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-            Child = letter;
         }
     }
 }

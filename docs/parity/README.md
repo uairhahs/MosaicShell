@@ -113,8 +113,9 @@ Armed hotkey opens a **Host overlay** via bridge (same pattern as Mixdeck), not 
 ### Chord (`tile_chord_mvp`)
 
 - Hotkey opens Host overlay via bridge
-- `ChordSettings.Actions` listed; Enter matches Name and launches Target (fallback: raw text as path/URI)
-- StyleCatalog style reflected lightly
+- `ChordSettings.Actions` shown as tiles; typing lights up the best match, the arrow keys move, and Enter opens it and
+  closes the overlay (fallback: raw text as path/URI)
+- One design; `Place` puts it in the middle as a grid or at the bottom as one row, and an older saved Bottom keeps its place
 - Escape closes overlay
 
 ### Substrate (`tile_substrate_mvp`)

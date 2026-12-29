@@ -34,17 +34,4 @@ with(StringComparer.OrdinalIgnoreCase),             "ClassicWavy", "Flat", "Side
             return StyleCatalog.IdsFor("Inlay").All(id => Flagship.Contains(id) || Chrome.Contains(id));
         }
     }
-
-    public static class ChordLayoutCoverage
-    {
-        private static readonly HashSet<string> Distinct =
-        [
-with(StringComparer.OrdinalIgnoreCase),             StyleIds.Square, "Bottom", "Expand", "VectorSlide", "Spin"
-        ];
-
-        public static bool CoversCatalog()
-        {
-            return StyleCatalog.IdsFor("Chord").All(Distinct.Contains);
-        }
-    }
 }

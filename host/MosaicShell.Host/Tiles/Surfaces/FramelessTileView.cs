@@ -31,6 +31,18 @@ namespace MosaicShell.Host.Tiles.Surfaces
         event EventHandler? CornerChanged;
     }
 
+    /// <summary>A tile that opens at a place of its own, and stays there as it grows, until the user moves it.</summary>
+    public interface IPlacedTile
+    {
+        AlignPreset Place { get; }
+    }
+
+    /// <summary>A tile that can send the user to its page in the Hub.</summary>
+    public interface IConfigurableTile
+    {
+        event EventHandler? ConfigureRequested;
+    }
+
     /// <summary>
     /// What the drawn widgets share: a drawing scaled to its window, settings that show as soon as they are saved, and a
     /// timer that runs only while the widget is on screen.

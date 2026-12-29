@@ -16,7 +16,7 @@ Archive references: [Jax-Core](https://github.com/Jax-Core) module READMEs and [
 | Canvas    | DEFAULT               | `CanvasTileView`    | Plainext           | [ ] Section density vs Compact                                                          |
 | Mixdeck   | Fluent                | `MixdeckTileView`   | YourMixer          | [ ] Color scheme palettes [ ] Session list polish                                       |
 | Inlay     | Windows11             | `InlayTileView`     | ValliStart         | [ ] Two-column pins [ ] Catalog search                                                  |
-| Chord     | Square                | `ChordTileView`     | Keylaunch          | [ ] Action list [ ] Animation presets                                                   |
+| Chord     | Base                  | `ChordTileView`     | Keylaunch          | [ ] Grid [ ] One row                                                                    |
 | Substrate | Base                  | `SubstrateTileView` | MIUI-Shade         | [ ] SMTC mini-tile [ ] Quick settings grid                                              |
 | Slate     | Base                  | `SlateFace`         | IdleStyle          | [ ] Four styles [ ] Clock on the chosen screen [ ] Video deferred                       |
 

@@ -296,6 +296,11 @@ Fluent accent lines with one-colour icons. Drag a level, or click an icon to mut
 Canvas's Trend style draws the last minute of the processor and memory, Text lists the figures, and Plain writes them on the
 wallpaper with bars made of slashes. A figure turns orange from 90%. Compact leaves only the figures.
 
+### Chord
+
+Chord shows your actions as tiles. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
+It opens as a grid in the middle of the screen or as one row at the bottom, and closes once something opens.
+
 ### Moving and resizing widgets
 
 Drag a widget to move it, or drag an edge or corner to resize it. Pulse, Chrono, Phono and Canvas scale their drawing to fit. Widgets come

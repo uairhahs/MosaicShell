@@ -1,6 +1,7 @@
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules.Canvas;
+using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Modules.Chrono;
 using MosaicShell.Core.Modules.Mixdeck;
 using MosaicShell.Core.Modules.Phono;
@@ -321,7 +322,16 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<ChordSettings>(ModuleIds.Chord)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Live)
+                .Choice(
+                    "Place",
+                    "Position",
+                    [new(ChordPlaces.Middle, "Grid in the middle"), new(ChordPlaces.Bottom, "One row at the bottom")],
+                    s => s.Place,
+                    (s, v) => s.Place = v,
+                    Live)
+                .Background()
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens your actions from any app.")
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
