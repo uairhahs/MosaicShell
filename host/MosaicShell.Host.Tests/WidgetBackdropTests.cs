@@ -41,7 +41,7 @@ namespace MosaicShell.Host.Tests
         [AvaloniaFact]
         public void A_narrow_widget_is_not_cut_off_on_the_left()
         {
-            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Canvas);
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Canvas, new TextBlock { Text = "A widget of another maker" });
 
             window.Width = 220;
 

@@ -9,7 +9,6 @@ using Material.Icons;
 using Material.Icons.Avalonia;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Phono;
-using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
 using MosaicShell.Host.Tiles.Tessera;
@@ -17,7 +16,7 @@ using MosaicShell.Host.Tiles.Tessera;
 namespace MosaicShell.Host.Tiles.Surfaces
 {
     /// <summary>What is playing, as a small row or as the cover itself (<see cref="PhonoLook"/>).</summary>
-    public sealed class PhonoTileView : Decorator, ICardTile
+    public sealed class PhonoTileView : CardTileView<PhonoSettings>
     {
         private const double Edge = 12;
         private const double CoverSide = 104;
@@ -32,7 +31,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private readonly ISystemAccent _systemAccent;
         private readonly Func<bool> _reducedMotion;
         private readonly EventHandler _onChanged;
-        private PhonoSettings _settings;
 
         private readonly PhonoButton _previous;
         private readonly PhonoButton _play;
@@ -40,7 +38,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private readonly PhonoButton _like;
         private readonly PhonoButton _dislike;
 
-        // Made again by Build for each look.
+        // Made again by Draw for each look.
         private TextBlock _title = new();
         private TextBlock _artist = new();
         private Border _cover = new();
@@ -57,84 +55,42 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private int _rating;
 
         public PhonoTileView(IMediaSessionService media, ISystemAccent systemAccent, Func<bool> reducedMotion)
+            : base(ModuleIds.Phono)
         {
             _media = media;
             _systemAccent = systemAccent;
             _reducedMotion = reducedMotion;
-            _settings = Load();
-            // On glass, text smoothed for one background colour gets coloured edges.
-            RenderOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
             _previous = new PhonoButton("Previous", MaterialIconKind.SkipPrevious, () => _ = _media.PreviousAsync());
             _play = new PhonoButton("Play", MaterialIconKind.Play, () => _ = _media.PlayPauseAsync());
             _next = new PhonoButton("Next", MaterialIconKind.SkipNext, () => _ = _media.NextAsync());
             _like = new PhonoButton("Like", MaterialIconKind.HeartOutline, Like);
             _dislike = new PhonoButton("Dislike", MaterialIconKind.ThumbDownOutline, Dislike);
             _onChanged = (_, _) => Dispatcher.UIThread.Post(Update);
-            Build();
         }
 
-        public double Corner => _settings.Corner * Scale;
-
-        public event EventHandler? CornerChanged;
-
-        public Size FullSize => NaturalSize * (_settings.Scale / 100.0);
-
-        /// <summary>Phono never fades.</summary>
-        public double Presence => 1;
-
-        public event EventHandler? PresenceChanged
-        {
-            add { }
-            remove { }
-        }
-
-        private bool IsSquare => _settings.Style == PhonoLook.Square;
+        private bool IsSquare => Settings.Style == PhonoLook.Square;
 
         private Size NaturalSize
         {
             get
             {
-                (double width, double height) = PhonoLook.Size(_settings);
+                (double width, double height) = PhonoLook.Size(Settings);
                 return new Size(width, height);
             }
-        }
-
-        /// <summary>The scale on screen, which is less than the chosen one where there is no room for it.</summary>
-        private double Scale => DesiredSize.Width > 0 ? DesiredSize.Width / NaturalSize.Width : _settings.Scale / 100.0;
-
-        public void FitTo(Size room)
-        {
-            _settings = Load();
-            _settings.Scale = PhonoLook.ScaleToFit(_settings, room.Width, room.Height);
-            InvalidateMeasure();
-            ModuleSettingsStore.Save(ModuleIds.Phono, _settings);
         }
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
-            ModuleSettingsStore.Saved += OnSettingsSaved;
             _media.Changed += _onChanged;
             _media.ProgressChanged += _onChanged;
-            Reload();
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
-            ModuleSettingsStore.Saved -= OnSettingsSaved;
             _media.Changed -= _onChanged;
             _media.ProgressChanged -= _onChanged;
             base.OnDetachedFromVisualTree(e);
-        }
-
-        protected override Size MeasureOverride(Size availableSize)
-        {
-            Size natural = NaturalSize;
-            Size size = natural * Math.Min(
-                _settings.Scale / 100.0,
-                Math.Min(availableSize.Width / natural.Width, availableSize.Height / natural.Height));
-            Child?.Measure(size);
-            return size;
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -144,36 +100,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
             {
                 Point();
             }
-            else if (change.Property == BoundsProperty)
-            {
-                CornerChanged?.Invoke(this, EventArgs.Empty);
-            }
         }
 
         private bool IsPlayingSomething => _media.Current?.Title is { Length: > 0 };
 
-        private static PhonoSettings Load()
-        {
-            return ModuleSettingsStore.Load(ModuleIds.Phono, () => new PhonoSettings());
-        }
-
-        private void OnSettingsSaved(string moduleId)
-        {
-            if (moduleId == ModuleIds.Phono)
-            {
-                Dispatcher.UIThread.Post(Reload);
-            }
-        }
-
-        private void Reload()
-        {
-            _settings = Load();
-            Build();
-            InvalidateMeasure();
-            CornerChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        private void Build()
+        protected override Control Draw()
         {
             foreach (PhonoButton button in new[] { _previous, _play, _next, _like, _dislike })
             {
@@ -182,23 +113,23 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             _title = Text(IsSquare ? 18 : 16, FontWeight.SemiBold, Brushes.White);
             _artist = Text(13, FontWeight.Normal, Muted);
-            _progress = new PhonoProgress(ring: IsSquare && _settings.RoundCover);
+            _progress = new PhonoProgress(ring: IsSquare && Settings.RoundCover);
             (_card, _onPointing, _playing, _idle, _opensApp) = (null, null, null, null, []);
-            Control drawing = !IsSquare ? CompactRow() : _settings.RoundCover ? RoundCard() : CoverCard();
+            Control drawing = !IsSquare ? CompactRow() : Settings.RoundCover ? RoundCard() : CoverCard();
             (drawing.Width, drawing.Height) = (NaturalSize.Width, NaturalSize.Height);
             foreach (Control part in _opensApp = [_title, _artist, .. _opensApp])
             {
                 OpenAppOnClick.Attach(part, _media);
             }
 
-            Child = new Viewbox { Stretch = Stretch.Uniform, Child = drawing };
             Point();
             Update();
+            return drawing;
         }
 
         private Border CompactRow()
         {
-            _cover = CoverFrame(CoverSide, _settings.RoundCover ? CoverSide / 2 : Math.Max(_settings.Corner - 6, 2));
+            _cover = CoverFrame(CoverSide, Settings.RoundCover ? CoverSide / 2 : Math.Max(Settings.Corner - 6, 2));
             _opensApp = [_cover];
             _previous.Resize(new Size(36, 36), 22);
             _next.Resize(new Size(36, 36), 22);
@@ -377,7 +308,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             _title.Text = playing ? now!.Title : "Nothing playing";
             _artist.Text = playing ? now!.Artist : "Play something and it shows here";
-            _artist.IsVisible = (_settings.ShowArtist || !playing) && !string.IsNullOrEmpty(_artist.Text);
+            _artist.IsVisible = (Settings.ShowArtist || !playing) && !string.IsNullOrEmpty(_artist.Text);
             ShowPicture(now?.ThumbnailPng);
 
             (Color accent, Color onAccent) = Colours();
@@ -397,11 +328,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
             ShowRating(now?.LikeRating ?? MediaLikePolicy.Unrated, accentBrush);
 
             _progress.Accent = accentBrush;
-            _progress.IsVisible = playing && _settings.ShowProgress && now!.DurationSeconds > 0;
+            _progress.IsVisible = playing && Settings.ShowProgress && now!.DurationSeconds > 0;
             _progress.Passed = _progress.IsVisible ? Math.Clamp(now!.PositionSeconds / now.DurationSeconds, 0, 1) : 0;
             _ = _playing?.IsVisible = playing;
             _ = _idle?.IsVisible = !playing;
-            bool isTinted = playing && _settings.CoverColors && _palette is not null;
+            bool isTinted = playing && Settings.CoverColors && _palette is not null;
             // Never null: an empty part of the card has to feel the pointer too.
             _ = _card?.Background = isTinted
                 ? new LinearGradientBrush
@@ -416,7 +347,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private (Color Accent, Color OnAccent) Colours()
         {
             (byte _, byte r, byte g, byte b) = _systemAccent.Current;
-            CoverColor accent = _settings.CoverColors && _palette is { } palette ? palette.Accent : new CoverColor(r, g, b);
+            CoverColor accent = Settings.CoverColors && _palette is { } palette ? palette.Accent : new CoverColor(r, g, b);
             CoverColor ink = new(0x11, 0x11, 0x1B);
             CoverColor white = new(255, 255, 255);
             return (ColorOf(accent), ColorOf(accent.ContrastWith(ink) >= accent.ContrastWith(white) ? ink : white));
@@ -461,7 +392,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _picture = picture;
             if (_bitmap is null)
             {
-                _cover.Background = IsSquare && !_settings.RoundCover
+                _cover.Background = IsSquare && !Settings.RoundCover
                     ? new LinearGradientBrush
                     {
                         StartPoint = new RelativePoint(0.2, 0, RelativeUnit.Relative),

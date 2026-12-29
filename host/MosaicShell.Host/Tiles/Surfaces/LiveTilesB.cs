@@ -12,6 +12,14 @@ using MosaicShell.Host.Theming;
 
 namespace MosaicShell.Host.Tiles.Surfaces
 {
+    internal static class WidgetChrome
+    {
+        public static IBrush Brush(string hex)
+        {
+            return new SolidColorBrush(Color.Parse(hex));
+        }
+    }
+
     public sealed class TesseraTileView : UserControl
     {
         private readonly IAudioService _audio;
@@ -115,191 +123,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 new TextBlock { Text = label, FontSize = 12, Foreground = ThemeTokens.Brush(ThemeTokens.TextSecondary) },
                 c
             }
-            };
-        }
-    }
-
-    public sealed class MixdeckTileView : UserControl
-    {
-        private readonly IAppAudioService _apps;
-        private readonly IAudioService _master;
-        private readonly StackPanel _list = new() { Spacing = 10 };
-        private readonly DispatcherTimer _timer;
-        private readonly string _style;
-        private readonly Slider _masterSlider;
-        private bool _suppressMaster;
-        private bool _draggingApp;
-
-        public MixdeckTileView(IAppAudioService apps, IAudioService master)
-        {
-            _apps = apps;
-            _master = master;
-            MixdeckSettings mixSettings = ModuleSettingsStore.Load("Mixdeck", () => new MixdeckSettings());
-            _style = mixSettings.Style;
-            (string? bg, string? border, int radius) = MixdeckChrome(_style, mixSettings.ColorScheme);
-            TextBlock title = new()
-            {
-                Text = $"Mixdeck · {_style}",
-                FontSize = 16,
-                FontWeight = FontWeight.SemiBold,
-                Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary),
-                Margin = new Thickness(0, 0, 0, 4)
-            };
-            TextBlock sessionCount = new()
-            {
-                FontSize = 11,
-                Foreground = ThemeTokens.Brush(ThemeTokens.TextTertiary),
-                Margin = new Thickness(0, 0, 0, 8)
-            };
-            _masterSlider = new Slider
-            {
-                Minimum = 0,
-                Maximum = 1,
-                Value = _master.MasterVolume,
-                Margin = new Thickness(0, 0, 0, 4)
-            };
-            _masterSlider.PropertyChanged += (_, e) =>
-            {
-                if (_suppressMaster || e.Property != Avalonia.Controls.Primitives.RangeBase.ValueProperty)
-                {
-                    return;
-                }
-
-                _master.MasterVolume = _masterSlider.Value;
-            };
-            StackPanel masterRow = new()
-            {
-                Spacing = 4,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = _master.IsMuted ? "Master · muted" : "Master volume",
-                        FontSize = 12,
-                        Foreground = ThemeTokens.Brush(ThemeTokens.TextSecondary)
-                    },
-                    _masterSlider
-                }
-            };
-            StackPanel body = new() { Children = { title, sessionCount, masterRow, _list } };
-            Content = new Border
-            {
-                Background = WidgetChrome.Brush(bg),
-                CornerRadius = new CornerRadius(radius),
-                Padding = new Thickness(16),
-                BorderBrush = WidgetChrome.Brush(border),
-                BorderThickness = new Thickness(1),
-                MinWidth = 340,
-                Child = new ScrollViewer { Content = body, Height = 320 }
-            };
-            Refresh(sessionCount);
-            _apps.SessionsChanged += (_, _) => Dispatcher.UIThread.Post(() => Refresh(sessionCount));
-            _master.Changed += OnMasterChanged;
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-            _timer.Tick += (_, _) => Refresh(sessionCount);
-            _timer.Start();
-            DetachedFromVisualTree += (_, _) =>
-            {
-                _timer.Stop();
-                _master.Changed -= OnMasterChanged;
-            };
-        }
-
-        private void OnMasterChanged(object? sender, EventArgs e)
-        {
-            Dispatcher.UIThread.Post(() =>
-        {
-            _suppressMaster = true;
-            _masterSlider.Value = _master.MasterVolume;
-            _suppressMaster = false;
-        });
-        }
-
-        private void Refresh(TextBlock sessionCount)
-        {
-            if (_draggingApp)
-            {
-                // A rebuild would replace the slider being dragged and end the drag; the next refresh after it runs.
-                return;
-            }
-
-            IReadOnlyList<AppAudioSession> sessions = _apps.GetSessions();
-            sessionCount.Text = $"{sessions.Count} session{(sessions.Count == 1 ? "" : "s")}";
-            _list.Children.Clear();
-            foreach (AppAudioSession? s in sessions.Take(14))
-            {
-                string id = s.Id;
-                TextBlock label = new()
-                {
-                    Text = s.DisplayName,
-                    Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Width = 110,
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                };
-                Slider slider = new()
-                {
-                    Minimum = 0,
-                    Maximum = 1,
-                    Value = s.Volume,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                slider.PropertyChanged += (_, e) =>
-                {
-                    if (e.Property == Avalonia.Controls.Primitives.RangeBase.ValueProperty)
-                    {
-                        _apps.SetVolume(id, slider.Value);
-                    }
-                };
-                slider.AddHandler(PointerPressedEvent, (_, _) => _draggingApp = true, handledEventsToo: true);
-                slider.AddHandler(PointerReleasedEvent, (_, _) => _draggingApp = false, handledEventsToo: true);
-                slider.AddHandler(PointerCaptureLostEvent, (_, _) => _draggingApp = false, handledEventsToo: true);
-                Button mute = new()
-                {
-                    Content = s.IsMuted ? "Unmute" : "Mute",
-                    Width = 64,
-                    Padding = new Thickness(4, 2),
-                };
-                mute.Click += (_, _) =>
-                {
-                    _apps.SetMuted(id, !s.IsMuted);
-                    Refresh(sessionCount);
-                };
-                Grid row = new() { ColumnDefinitions = [with("110,*,68")] };
-                Grid.SetColumn(slider, 1);
-                Grid.SetColumn(mute, 2);
-                row.Children.Add(label);
-                row.Children.Add(slider);
-                row.Children.Add(mute);
-                _list.Children.Add(row);
-            }
-
-            if (_list.Children.Count == 0)
-            {
-                _list.Children.Add(new TextBlock { Text = "No active audio sessions", Foreground = ThemeTokens.Brush(ThemeTokens.TextTertiary) });
-            }
-        }
-
-        private static (string bg, string border, int radius) MixdeckChrome(string style, string colorScheme)
-        {
-            (string? bg, string? border, int radius) = style.ToLowerInvariant() switch
-            {
-                "rounded" => ("#E6282438", "#585b70", 16),
-                "solid" => ("#F0181818", "#313244", 4),
-                "center" => ("#E6222130", "#45475a", 12),
-                _ when style.StartsWith("Fluent", StringComparison.OrdinalIgnoreCase) => ("#E6181825", "#45475a", 8),
-                _ => ("#E6181825", "#45475a", 12)
-            };
-
-            return colorScheme.ToLowerInvariant() switch
-            {
-                "dark" => ("#F0101018", "#313244", radius),
-                "light" => ("#F0eceff4", "#bac2de", radius),
-                "accent" => ("#E6282438", "#89b4fa", radius),
-                "frost" => ("#D8e6e9ef", "#94a3b8", radius),
-                "midnight" => ("#F0080a12", "#1e2030", radius),
-                "sunset" => ("#E63d2e4a", "#f38ba8", radius),
-                _ => (bg, border, radius)
             };
         }
     }

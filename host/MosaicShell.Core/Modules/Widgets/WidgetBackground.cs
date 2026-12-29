@@ -29,6 +29,13 @@ namespace MosaicShell.Core.Modules.Widgets
         int Scale { get; set; }
     }
 
+    /// <summary>A widget on a card whose corners the user can round.</summary>
+    public interface ICardSettings : IScaledWidgetSettings
+    {
+        /// <summary>In pixels at full size.</summary>
+        int Corner { get; set; }
+    }
+
     /// <summary>How a <see cref="WidgetBackgrounds"/> choice is drawn on this system.</summary>
     public enum WidgetBackdrop
     {
@@ -72,6 +79,7 @@ namespace MosaicShell.Core.Modules.Widgets
                 ModuleIds.Phono => ModuleSettingsStore.Load(moduleId, () => new PhonoSettings()),
                 ModuleIds.Pulse => ModuleSettingsStore.Load(moduleId, () => new PulseSettings()),
                 ModuleIds.Canvas => ModuleSettingsStore.Load(moduleId, () => new CanvasSettings()),
+                ModuleIds.Mixdeck => ModuleSettingsStore.Load(moduleId, () => new MixdeckSettings()),
                 _ => null,
             };
             return settings?.Background ?? WidgetBackgrounds.Solid;

@@ -1,4 +1,3 @@
-using MosaicShell.Core.Modules.Widgets;
 using MosaicShell.Core.Settings;
 using MosaicShell.Core.Styles;
 
@@ -38,11 +37,6 @@ namespace MosaicShell.Core.Modules.Phono
         public static (double Width, double Height) Size(PhonoSettings settings)
         {
             return settings.Style != Square ? (372, 128) : settings.RoundCover ? (256, 312) : (256, 256);
-        }
-
-        public static int ScaleToFit(PhonoSettings settings, double width, double height)
-        {
-            return WidgetScale.ToFit(Size(settings), (width, height), PhonoSettings.MinScale, PhonoSettings.MaxScale);
         }
     }
 }

@@ -230,7 +230,7 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Module    | Description                                                       | License |
 | --------- | ----------------------------------------------------------------- | ------- |
 | Tessera   | Volume, brightness and media pop-ups in place of the system's own | MPL-2.0 |
-| Mixdeck   | A volume mixer with a slider for each app                         | MPL-2.0 |
+| Mixdeck   | A volume mixer with three styles and a level for each app         | MPL-2.0 |
 | Inlay     | A start-menu launcher with pinned apps and search                 | MPL-2.0 |
 | Slate     | A full-screen clock with four styles for when you step away       | MPL-2.0 |
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
@@ -238,7 +238,7 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Pulse     | Audio visualizer widget with six styles                           | MIT     |
 | Chrono    | Clock widget with seven styles                                    | MIT     |
 | Phono     | Media player widget                                               | MIT     |
-| Canvas    | Plain-text system information widget                              | MIT     |
+| Canvas    | System information widget with three styles                       | MIT     |
 
 ### Tessera styles
 
@@ -288,9 +288,17 @@ Compact is a small row; Square is the cover itself, and its buttons appear when 
 cover or take its colours from the cover, and you can leave out the artist or the progress. The heart and
 thumbs-down show where the player has them to press. Click the cover, title or artist to open the app that is playing.
 
+### Mixdeck and Canvas
+
+Mixdeck's Faders style has an upright fader for each app, Lines a fine line under a large figure for the main volume, and
+Fluent accent lines with one-colour icons. Drag a level, or click an icon to mute.
+
+Canvas's Trend style draws the last minute of the processor and memory, Text lists the figures, and Plain writes them on the
+wallpaper with bars made of slashes. A figure turns orange from 90%. Compact leaves only the figures.
+
 ### Moving and resizing widgets
 
-Drag a widget to move it, or drag an edge or corner to resize it. Pulse, Chrono and Phono scale their drawing to fit. Widgets come
+Drag a widget to move it, or drag an edge or corner to resize it. Pulse, Chrono, Phono and Canvas scale their drawing to fit. Widgets come
 back where you left them the next time MosaicShell starts.
 
 Each widget's page has a Background: None, Solid, Frosted, or Native Translucency where the system can blur what is behind

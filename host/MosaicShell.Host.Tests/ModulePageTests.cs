@@ -185,11 +185,11 @@ namespace MosaicShell.Host.Tests
         public void A_choice_is_saved_at_once()
         {
             ModulePageViewModel page = Page(ModuleIds.Mixdeck, new FakePageHost());
-            ChoiceRowViewModel scheme = (ChoiceRowViewModel)page.Row("ColorScheme");
+            ChoiceRowViewModel background = (ChoiceRowViewModel)page.Row("Background");
 
-            scheme.Selected = scheme.Options.Single(o => o.Value == "Midnight");
+            background.Selected = background.Options.Single(o => o.Value == "Solid");
 
-            _ = ModuleSettingsStore.Load(ModuleIds.Mixdeck, () => new MixdeckSettings()).ColorScheme.Should().Be("Midnight");
+            _ = ModuleSettingsStore.Load(ModuleIds.Mixdeck, () => new MixdeckSettings()).Background.Should().Be("Solid");
         }
 
         [AvaloniaFact]

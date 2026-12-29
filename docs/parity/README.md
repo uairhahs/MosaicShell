@@ -71,7 +71,8 @@ Screenshot proof checklist and process: [`screenshots/README.md`](screenshots/RE
 
 - Live CPU / RAM / disk / host from `ISystemMetricsService`
 - Section toggles from `CanvasSettings`
-- Compact vs DEFAULT chrome from StyleCatalog
+- Three styles, Trend, Text and Plain, with Compact as a setting; an older saved style opens as Trend
+- The window fits the sections that are on
 - Turning it on in the Hub opens the overlay via TileRuntime
 
 ## Desktop widget chrome
@@ -95,7 +96,7 @@ Native overlays must match that shape:
 | Position persist                                     | SessionStore                                    |
 | Style-driven layout fidelity                         | later (`layout_fidelity`)                       |
 | Phono AutoHide when idle                             | later                                           |
-| Canvas DynamicWindowSize / section toggles           | partial (settings)                              |
+| Canvas DynamicWindowSize / section toggles           | **required**                                    |
 
 ## Hotkey capability MVP bars (B3, must all hold for `tile_*_mvp`)
 

@@ -1,4 +1,7 @@
+using System.Text.Json.Serialization;
+using MosaicShell.Core.Modules.Canvas;
 using MosaicShell.Core.Modules.Chrono;
+using MosaicShell.Core.Modules.Mixdeck;
 using MosaicShell.Core.Modules.Phono;
 using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Modules.Slate;
@@ -92,24 +95,50 @@ namespace MosaicShell.Core.Settings
         }
     }
 
-    public sealed class CanvasSettings : IWidgetSettings
+    public sealed class CanvasSettings : IUpgradableSettings, ICardSettings
     {
-        public string Style { get; set; } = "DEFAULT";
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 for a file from before Trend, Text and Plain.</summary>
+        public int Version { get; set; }
+
+        public string Style { get; set; } = CanvasLook.Trend;
         public string Background { get; set; } = WidgetBackgrounds.Native;
+        public int Scale { get; set; } = 100;
+        public int Corner { get; set; } = 20;
+
+        /// <summary>Only the figures: one line of them, or Plain's bars.</summary>
+        public bool Compact { get; set; }
+
+        /// <summary>Plain's text against its right side.</summary>
+        public bool AlignRight { get; set; }
+
         public bool ShowCpu { get; set; } = true;
         public bool ShowRam { get; set; } = true;
         public bool ShowDisk { get; set; } = true;
         public bool ShowHost { get; set; } = true;
+
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old || Style is not (CanvasLook.Trend or CanvasLook.Text or CanvasLook.Plain))
+            {
+                CanvasLook.Replace(this);
+                old = true;
+            }
+
+            Version = CurrentVersion;
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            return old;
+        }
     }
 
-    public sealed class PhonoSettings : IUpgradableSettings, IScaledWidgetSettings
+    public sealed class PhonoSettings : IUpgradableSettings, ICardSettings
     {
         private const int CurrentVersion = 1;
 
-        public const int MinScale = 50;
-        public const int MaxScale = 400;
         public const int DefaultCorner = 16;
-        public const int MaxCorner = 40;
 
         /// <summary>0 for a file from before Compact and Square were redrawn and took the other styles' place.</summary>
         public int Version { get; set; }
@@ -141,8 +170,8 @@ namespace MosaicShell.Core.Settings
             }
 
             Version = CurrentVersion;
-            Scale = Math.Clamp(Scale, MinScale, MaxScale);
-            Corner = Math.Clamp(Corner, 0, MaxCorner);
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
             return old;
         }
     }
@@ -403,13 +432,46 @@ namespace MosaicShell.Core.Settings
         }
     }
 
-    public sealed class MixdeckSettings
+    public sealed class MixdeckSettings : IUpgradableSettings, ICardSettings
     {
-        public string Style { get; set; } = "Fluent";
-        /// <summary>YourMixer-inspired palette (Default, Dark, Light, Accent, Frost, Midnight, Sunset).</summary>
-        public string ColorScheme { get; set; } = "Default";
+        public const int DefaultCorner = 20;
+        private const int CurrentVersion = 1;
+
+        /// <summary>0 for a file from before Faders and Lines.</summary>
+        public int Version { get; set; }
+
+        public string Style { get; set; } = MixdeckLook.Faders;
+        public string Background { get; set; } = WidgetBackgrounds.Native;
+        public int Scale { get; set; } = 100;
+        public int Corner { get; set; } = DefaultCorner;
+
+        /// <summary>Dark text on a light card.</summary>
+        public bool Light { get; set; }
+
+        /// <summary>The apps' icons as they are, instead of in one colour.</summary>
+        public bool ColourIcons { get; set; } = true;
+
+        /// <summary>The palette of a file from before version 1; read once.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ColorScheme { get; set; }
+
         public string HotkeyGesture { get; set; } = "Ctrl+Alt+X";
         public bool CloseOnEscape { get; set; } = true;
+
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old || Style is not (MixdeckLook.Faders or MixdeckLook.Lines or MixdeckLook.Fluent))
+            {
+                MixdeckLook.Replace(this);
+                old = true;
+            }
+
+            Version = CurrentVersion;
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            return old;
+        }
     }
 
     public sealed class InlaySettings

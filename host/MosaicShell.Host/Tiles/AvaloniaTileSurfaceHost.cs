@@ -454,13 +454,6 @@ namespace MosaicShell.Host.Tiles
 
         private void ApplyDefaultSize(ModuleInfo info)
         {
-            if (info.Id.Equals("Canvas", StringComparison.OrdinalIgnoreCase))
-            {
-                Width = 340;
-                Height = 420;
-                return;
-            }
-
             if (info.Kind == ModuleKind.Widget)
             {
                 Width = 340;

@@ -174,16 +174,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void Mixdeck_colour_schemes_are_the_ones_its_surface_draws()
-        {
-            SettingRow scheme = Schema("Mixdeck").Row("ColorScheme");
-
-            _ = scheme.Kind.Should().Be(SettingKind.Choice);
-            _ = scheme.Options.Select(o => o.Value).Should().Equal(
-                "Default", "Dark", "Light", "Accent", "Frost", "Midnight", "Sunset");
-        }
-
-        [Fact]
         public void Pulse_visualiser_is_a_choice_of_shapes()
         {
             ModuleSettingsDocument doc = Schema("Pulse").Open();
@@ -250,11 +240,11 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData("Chrono", "ShowSeconds", SettingApplyEffect.Live)]
-        [InlineData("Canvas", "ShowCpu", SettingApplyEffect.RelaunchWidget)]
+        [InlineData("Canvas", "ShowCpu", SettingApplyEffect.Live)]
         [InlineData("Slate", "IdleSeconds", SettingApplyEffect.ReArm)]
         [InlineData("Slate", "HideOnFullscreen", SettingApplyEffect.ReArm)]
         [InlineData("Mixdeck", "HotkeyGesture", SettingApplyEffect.ReArm)]
-        [InlineData("Mixdeck", "ColorScheme", SettingApplyEffect.Live)]
+        [InlineData("Mixdeck", "Light", SettingApplyEffect.Live)]
         [InlineData("Inlay", "Pins", SettingApplyEffect.Live)]
         [InlineData("Substrate", "CloseOnEscape", SettingApplyEffect.Live)]
         public void Each_row_says_when_its_change_takes_effect(string moduleId, string key, SettingApplyEffect effect)

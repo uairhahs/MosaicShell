@@ -278,7 +278,7 @@ namespace MosaicShell.Core.Tests
             _ = StyleCatalog.IdsFor("Chrono").Should().Contain("Square");
             _ = StyleCatalog.IdsFor("Phono").Should().Contain("Compact");
             _ = StyleCatalog.IdsFor("Pulse").Should().Contain("Regular");
-            _ = StyleCatalog.IdsFor("Canvas").Should().Contain("DEFAULT");
+            _ = StyleCatalog.IdsFor("Canvas").Should().Contain("Trend");
             _ = ModuleInstaller.IsNativeModuleStub(
                 Path.Combine(FindRepoTiles(), "Chrono")).Should().BeTrue();
             _ = ModuleInstaller.IsNativeModuleStub(

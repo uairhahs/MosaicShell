@@ -1,3 +1,5 @@
+using MosaicShell.Core.Modules.Canvas;
+using MosaicShell.Core.Modules.Mixdeck;
 using MosaicShell.Core.Runtime;
 
 namespace MosaicShell.Core.Styles
@@ -31,12 +33,12 @@ namespace MosaicShell.Core.Styles
             [
                 "Regular", "Gradient", "Circ", "Smooth", "Screen", "Boxes"
             ],
-            ["Mixdeck"] = ["Square", "Fluent", "Fluent10", "Fluent11", "Rounded", "Solid"],
+            ["Mixdeck"] = [MixdeckLook.Faders, MixdeckLook.Lines, MixdeckLook.Fluent],
             ["Inlay"] = ["ClassicWavy", "Flat", "SideBar", "Windows11"],
             ["Chord"] = ["Bottom", "Square", "Expand", "Spin", "VectorSlide"],
             ["Slate"] = [StyleIds.Base, "String", "CoreUI", "Picture"],
             ["Substrate"] = [StyleIds.Base],
-            ["Canvas"] = ["DEFAULT", "Compact"],
+            ["Canvas"] = [CanvasLook.Trend, CanvasLook.Text, CanvasLook.Plain],
         };
 
         public static IReadOnlyList<string> IdsFor(string moduleId)
