@@ -57,13 +57,16 @@ namespace MosaicShell.Host.Capabilities
         }
 
         /// <summary>
-        /// Shows it by <paramref name="cluster"/>, at <paramref name="scale"/>, on the screen <paramref name="beside"/> is on.
+        /// Shows it by <paramref name="cluster"/>, at <paramref name="scale"/>, on the screen <paramref name="beside"/> is on;
+        /// faded out unless <paramref name="shown"/>. Without <paramref name="dismiss"/> only what stands before the pill
+        /// is there, and in the same place.
         /// </summary>
-        public void ShowUnder(TesseraFlyoutDismissSpec.PanelBounds cluster, Window beside, double scale = 1)
+        public void ShowUnder(TesseraFlyoutDismissSpec.PanelBounds cluster, Window beside, double scale = 1, bool shown = true, bool dismiss = true)
         {
             double monitorScale = beside.RenderScaling > 0.1 ? beside.RenderScaling : 1.0;
             Pill.ApplyScale(scale);
             // Measured on the content itself: a window that has never been shown measures 0x0.
+            Pill.IsVisible = true;
             _row.Measure(Size.Infinity);
             PixelRect work = beside.Screens?.ScreenFromWindow(beside)?.WorkingArea ?? new PixelRect(0, 0, int.MaxValue / 2, int.MaxValue / 2);
             (int x, int y) = TesseraFlyoutDismissSpec.ResolvePlacement(
@@ -73,6 +76,7 @@ namespace MosaicShell.Host.Capabilities
                 (int)Math.Round(TesseraFlyoutDismissSpec.GapDip * scale * monitorScale),
                 work.Y,
                 work.Bottom);
+            Pill.IsVisible = dismiss;
             PixelPoint at = new(x, y);
             if (Position != at)
             {
@@ -84,7 +88,7 @@ namespace MosaicShell.Host.Capabilities
                 Show();
             }
 
-            Opacity = 1;
+            Opacity = shown ? 1 : 0;
         }
     }
 }

@@ -306,8 +306,8 @@ Fluent accent lines with one-colour icons. Full screen dims the desktop and puts
 
 ![Canvas in its three styles, Trend, Text and Plain, and Compact.](.github/res/promo/canvas-styles.png)
 
-Canvas's Trend style draws the last minute of the processor and memory, Text lists the figures, and Plain writes them on the
-wallpaper with bars made of slashes. A figure turns orange from 90%. Compact leaves only the figures.
+Canvas's Trend style draws the processor and memory over the last minute, or up to the last hour. Text lists the figures, and
+Plain writes them on the wallpaper with bars made of slashes. A figure turns orange from 90%. Compact leaves only the figures.
 
 ### Chord: your apps and folders
 

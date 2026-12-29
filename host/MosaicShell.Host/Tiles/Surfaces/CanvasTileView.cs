@@ -16,7 +16,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
     /// <summary>The processor, the memory and the drives, in one of <see cref="CanvasLook"/>'s styles.</summary>
     public sealed class CanvasTileView : CardTileView<CanvasSettings>
     {
-        private const int Seconds = 60;
         private const int Slashes = 24;
         private const double GraphWidth = 232;
 
@@ -24,8 +23,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private readonly ISystemAccent _accent;
         private readonly TimeProvider _clock;
         private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
-        private readonly FigureHistory _cpu = new(Seconds);
-        private readonly FigureHistory _memory = new(Seconds);
+        private readonly FigureHistory _cpu = new();
+        private readonly FigureHistory _memory = new();
 
         /// <summary>What to do with each new sample; made again with the drawing.</summary>
         private readonly List<Action> _updates = [];
@@ -71,8 +70,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         private void Remember()
         {
-            _cpu.Add(_now.CpuPercent);
-            _memory.Add(_now.RamUsedPercent);
+            DateTimeOffset now = _clock.GetUtcNow();
+            _cpu.Add(now, _now.CpuPercent);
+            _memory.Add(now, _now.RamUsedPercent);
         }
 
         protected override Control Draw()
@@ -127,7 +127,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
             if (Settings.ShowCpu)
             {
-                stack.Children.Add(Trend("CPU", _cpu, Cpu, static () => "last minute"));
+                stack.Children.Add(Trend("CPU", _cpu, Cpu, () => CanvasFigures.Span(Settings.Minutes)));
             }
 
             if (Settings.ShowRam)
@@ -160,7 +160,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         private StackPanel Trend(string name, FigureHistory history, Func<double> percent, Func<string> detail)
         {
-            TrendGraph graph = new(history) { Width = GraphWidth, Height = 40, Margin = new Thickness(0, 4, 0, 0) };
+            TrendGraph graph = new(history, Settings.Minutes) { Width = GraphWidth, Height = 40, Margin = new Thickness(0, 4, 0, 0) };
             _updates.Add(() => graph.Show(percent() >= CanvasFigures.High ? CardInk.Warning : _ink.Accent));
             TextBlock figure = Live(CardInk.Write(34, _ink.Text, FontWeight.Light), () => CanvasFigures.Percent(percent()), percent);
             figure.LetterSpacing = -1;
@@ -327,8 +327,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
         }
     }
 
-    /// <summary>A figure's last minute, from 0 to 100%, with the newest value at the right.</summary>
-    internal sealed class TrendGraph(FigureHistory history) : Control
+    /// <summary>A figure's last <paramref name="minutes"/>, from 0 to 100%, with the newest value at the right.</summary>
+    internal sealed class TrendGraph(FigureHistory history, int minutes) : Control
     {
         private const double Edge = 3;
         private IBrush _colour = Brushes.White;
@@ -341,11 +341,10 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         public override void Render(DrawingContext context)
         {
-            double step = Bounds.Width / (history.Length - 1);
-            double[] values = [.. history.Values];
+            IReadOnlyList<(double At, double Value)> values = history.Last(minutes);
             Point At(int i)
             {
-                return new(Bounds.Width - ((values.Length - 1 - i) * step), Bounds.Height - Edge - (Math.Clamp(values[i], 0, 100) / 100 * (Bounds.Height - (2 * Edge))));
+                return new(Bounds.Width * values[i].At, Bounds.Height - Edge - (Math.Clamp(values[i].Value, 0, 100) / 100 * (Bounds.Height - (2 * Edge))));
             }
 
             StreamGeometry Path(bool closed)
@@ -353,7 +352,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 StreamGeometry path = new();
                 using StreamGeometryContext line = path.Open();
                 line.BeginFigure(At(0), closed);
-                for (int i = 1; i < values.Length; i++)
+                for (int i = 1; i < values.Count; i++)
                 {
                     (Point from, Point to) = (At(i - 1), At(i));
                     double middle = (from.X + to.X) / 2;
@@ -377,13 +376,13 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 EndPoint = new RelativePoint(0, Bounds.Height, RelativeUnit.Absolute),
                 GradientStops = { new GradientStop(new Color(56, colour.R, colour.G, colour.B), 0), new GradientStop(new Color(0, colour.R, colour.G, colour.B), 1) },
             };
-            if (values.Length > 1)
+            if (values.Count > 1)
             {
                 context.DrawGeometry(shade, null, Path(closed: true));
                 context.DrawGeometry(null, new Pen(_colour, 1.5, lineJoin: PenLineJoin.Round), Path(closed: false));
             }
 
-            context.DrawEllipse(_colour, null, At(values.Length - 1), 2.5, 2.5);
+            context.DrawEllipse(_colour, null, At(values.Count - 1), 2.5, 2.5);
         }
     }
 }

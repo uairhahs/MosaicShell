@@ -103,12 +103,13 @@ namespace MosaicShell.Host.Tiles
                 };
                 window.Closed += (_, _) =>
                 {
-                    PersistAll();
+                    // Before saving: a window that is gone says it is at 0,0 on X11.
                     if (_windows.TryGetValue(moduleId, out TileOverlayWindow? current) && current == window)
                     {
                         _ = _windows.Remove(moduleId);
                     }
 
+                    PersistAll();
                     TellClosed(moduleId, window);
                 };
                 window.PropertyChanged += (_, e) =>

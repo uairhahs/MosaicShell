@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Threading;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Tessera;
@@ -9,7 +10,8 @@ namespace MosaicShell.Host.Tiles
 {
     /// <summary>
     /// How an overlay's window goes away: the <see cref="FlyoutDismissLink"/> under it, and using another window, unless
-    /// it is pinned. The button names Esc only while the overlay has the focus, because only then does the key reach it.
+    /// it is pinned. The button is out of the way while the pointer is on the overlay, and its Esc key is dimmed while the
+    /// overlay is without the focus, because the key does not reach it then. A pinned overlay has only its pin.
     /// </summary>
     internal sealed class OverlayDismissal
     {
@@ -56,7 +58,8 @@ namespace MosaicShell.Host.Tiles
             overlay.PositionChanged += (_, _) => Follow();
             overlay.PropertyChanged += (_, e) =>
             {
-                if (e.Property == TopLevel.ClientSizeProperty || e.Property == WindowBase.IsActiveProperty || e.Property == Visual.IsVisibleProperty)
+                if (e.Property == TopLevel.ClientSizeProperty || e.Property == WindowBase.IsActiveProperty || e.Property == Visual.IsVisibleProperty
+                    || e.Property == InputElement.IsPointerOverProperty)
                 {
                     Follow();
                 }
@@ -103,9 +106,9 @@ namespace MosaicShell.Host.Tiles
             }
 
             _pin?.ShowPinned(pinned);
-            _link.Pill.ShowEsc(_overlay.IsActive && ModuleOverlaySettings.CloseOnEscape(_moduleId));
+            _link.Pill.ShowEsc(ModuleOverlaySettings.CloseOnEscape(_moduleId), _overlay.IsActive);
             PixelSize size = PixelSize.FromSize(_overlay.ClientSize, _overlay.RenderScaling);
-            _link.ShowUnder(new TesseraFlyoutDismissSpec.PanelBounds(_overlay.Position.X, _overlay.Position.Y, size.Width, size.Height), _overlay);
+            _link.ShowUnder(new TesseraFlyoutDismissSpec.PanelBounds(_overlay.Position.X, _overlay.Position.Y, size.Width, size.Height), _overlay, shown: !_overlay.IsPointerOver, dismiss: !pinned);
         }
     }
 }

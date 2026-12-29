@@ -112,15 +112,44 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void A_history_keeps_the_newest_values()
+        public void A_history_looks_back_as_far_as_it_is_asked_to()
         {
-            FigureHistory history = new(3);
-            foreach (int value in new[] { 1, 2, 3, 4 })
+            FigureHistory history = new();
+            DateTimeOffset start = DateTimeOffset.UnixEpoch.AddDays(1);
+            for (int second = 0; second < 4000; second++)
             {
-                history.Add(value);
+                // Busy for the last ten minutes.
+                history.Add(start.AddSeconds(second), second >= 3400 ? 80 : 20);
             }
 
-            _ = history.Values.Should().Equal(2, 3, 4);
+            _ = history.Last(1).Should().HaveCount(60).And.OnlyContain(p => p.Value == 80);
+            _ = history.Last(5).Should().HaveCount(60).And.OnlyContain(p => p.Value == 80);
+            IReadOnlyList<(double At, double Value)> hour = history.Last(60);
+            _ = hour.Should().HaveCountGreaterThanOrEqualTo(59);
+            _ = (hour[^1].At, hour[^1].Value, hour[0].Value).Should().Be((1, 80, 20));
+            _ = hour.Select(p => p.At).Should().BeInAscendingOrder();
+        }
+
+        [Fact]
+        public void A_history_leaves_out_what_it_did_not_see_and_starts_again_when_the_clock_is_set_back()
+        {
+            FigureHistory history = new();
+            DateTimeOffset start = DateTimeOffset.UnixEpoch.AddDays(1);
+            history.Add(start, 10);
+            history.Add(start.AddMinutes(30), 30);
+            _ = history.Last(60).Should().HaveCount(2);
+            _ = history.Last(1).Should().Equal((1, 30));
+
+            history.Add(start.AddMinutes(-90), 50);
+            _ = history.Last(60).Should().Equal((1, 50));
+        }
+
+        [Theory]
+        [InlineData(15, 15)]
+        [InlineData(7, 1)]
+        public void Canvas_looks_back_over_one_of_its_spans(int saved, int now)
+        {
+            _ = FromFile<CanvasSettings>("Canvas", $$"""{"Version":1,"Style":"Trend","Minutes":{{saved}}}""").Minutes.Should().Be(now);
         }
     }
 }

@@ -111,19 +111,60 @@ namespace MosaicShell.Host.Tests
         {
             _ = Show(ModuleIds.Mixdeck);
             PinPill pin = _open.SelectMany(w => w.GetVisualDescendants()).OfType<PinPill>().Single();
+            PixelPoint at = pin.PointToScreen(default);
             Click(pin);
             HeadlessPump.For(60);
+            _ = pin.PointToScreen(default).Should().Be(at, "it stays under the pointer");
+            _ = Pill().IsVisible.Should().BeFalse("a pinned overlay is there to stay");
             _ = AutomationProperties.GetName(pin).Should().StartWith("Pinned");
 
             UseAnother();
             HeadlessPump.For(500);
             _ = _closed.Should().BeEmpty();
-            _ = AutomationProperties.GetName(Pill()).Should().Be("Dismiss", "Esc goes to the other window");
 
             ModuleOverlaySettings.TogglePin(ModuleIds.Mixdeck);
             Window link = _open.OfType<FlyoutDismissLink>().Single();
             link.MouseMove(new Point(-50, -50));
             _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public void It_keeps_its_place_and_width_when_the_overlay_loses_the_focus()
+        {
+            _ = Show(ModuleIds.Mixdeck);
+            FlyoutDismissLink link = _open.OfType<FlyoutDismissLink>().Single();
+            (PixelPoint, double) before = (link.Position, link.ClientSize.Width);
+
+            UseAnother();
+            HeadlessPump.For(40);
+            _ = AutomationProperties.GetName(Pill()).Should().Be("Dismiss");
+            _ = (link.Position, link.ClientSize.Width).Should().Be(before);
+            _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public void It_is_out_of_the_way_while_the_pointer_is_on_the_overlay()
+        {
+            AvaloniaTileSurfaceHost host = Show(ModuleIds.Mixdeck);
+            TileOverlayWindow overlay = _open.OfType<TileOverlayWindow>().Single();
+            FlyoutDismissLink link = _open.OfType<FlyoutDismissLink>().Single();
+            _ = link.Opacity.Should().Be(1);
+
+            overlay.MouseMove(new Point(40, 40));
+            _ = HeadlessPump.Until(() => link.Opacity == 0).Should().BeTrue();
+            overlay.MouseMove(new Point(-40, -40));
+            _ = HeadlessPump.Until(() => link.Opacity == 1).Should().BeTrue();
+            host.Close(ModuleIds.Mixdeck);
+        }
+
+        [AvaloniaFact]
+        public void One_that_closed_itself_is_not_saved_as_open()
+        {
+            ModuleOverlaySettings.TogglePin(ModuleIds.Mixdeck);
+            _ = Show(ModuleIds.Mixdeck);
+            _open.OfType<TileOverlayWindow>().Single().Close();
+            _ = HeadlessPump.Until(() => _open.Count == 0).Should().BeTrue();
+            _ = SessionStore.Load().Should().BeEmpty();
         }
 
         [AvaloniaTheory]

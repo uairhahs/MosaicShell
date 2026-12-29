@@ -54,7 +54,7 @@ namespace MosaicShell.Host.Tiles
                 Margin = new Thickness(0, 12, 0, 0),
                 [DockPanel.DockProperty] = Dock.Bottom,
             };
-            dismiss.ShowEsc(ModuleOverlaySettings.CloseOnEscape(info.Id));
+            dismiss.ShowEsc(ModuleOverlaySettings.CloseOnEscape(info.Id), works: true);
             dismiss.Clicked += Leave;
             _place = new Border
             {

@@ -112,6 +112,17 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
+        public void Canvas_says_how_far_back_its_lines_go()
+        {
+            TileOverlayWindow window = Open(ModuleIds.Canvas);
+            ModuleSettingsStore.Save(ModuleIds.Canvas, new CanvasSettings { Version = 1, Minutes = 60 });
+            HeadlessPump.For(60);
+
+            _ = window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Should().Contain("last hour");
+            window.Close();
+        }
+
+        [AvaloniaFact]
         public void Canvas_is_as_tall_as_the_sections_it_shows()
         {
             TileOverlayWindow window = Open(ModuleIds.Canvas);

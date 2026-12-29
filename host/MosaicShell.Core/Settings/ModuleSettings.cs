@@ -111,6 +111,9 @@ namespace MosaicShell.Core.Settings
         /// <summary>Only the figures: one line of them, or Plain's bars.</summary>
         public bool Compact { get; set; }
 
+        /// <summary>How far back Trend looks; one of <see cref="CanvasFigures.Spans"/>.</summary>
+        public int Minutes { get; set; } = 1;
+
         /// <summary>Plain's text against its right side.</summary>
         public bool AlignRight { get; set; }
 
@@ -128,6 +131,7 @@ namespace MosaicShell.Core.Settings
                 old = true;
             }
 
+            Minutes = CanvasFigures.Spans.Contains(Minutes) ? Minutes : 1;
             Version = CurrentVersion;
             Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
             Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);

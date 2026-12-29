@@ -6,6 +6,19 @@ namespace MosaicShell.Core.Modules.Canvas
     /// <summary>The figures Canvas shows, as it says them.</summary>
     public static class CanvasFigures
     {
+        /// <summary>How far back Trend can look, in minutes.</summary>
+        public static readonly IReadOnlyList<int> Spans = [1, 5, 15, 30, 60];
+
+        public static string Span(int minutes)
+        {
+            return minutes switch
+            {
+                1 => "last minute",
+                60 => "last hour",
+                _ => $"last {minutes} minutes",
+            };
+        }
+
         /// <summary>From here on, in percent, a figure needs the user's attention.</summary>
         public const double High = 90;
 
@@ -42,23 +55,47 @@ namespace MosaicShell.Core.Modules.Canvas
         }
     }
 
-    /// <summary>The newest values of a figure, oldest first.</summary>
-    public sealed class FigureHistory(int length)
+    /// <summary>A figure over the last hour.</summary>
+    public sealed class FigureHistory
     {
-        private readonly Queue<double> _values = new(length);
+        /// <summary>How many points a graph of it has, however long it looks back.</summary>
+        public const int Points = 60;
 
-        public int Length => length;
+        private const int LongestSeconds = 3600;
+        private readonly Queue<(long Second, double Value)> _values = new();
+        private long _newest;
 
-        public IReadOnlyCollection<double> Values => _values;
-
-        public void Add(double value)
+        public void Add(DateTimeOffset now, double value)
         {
-            if (_values.Count == length)
+            long second = now.ToUnixTimeSeconds();
+            if (second < _newest)
+            {
+                // The clock was set back, and the older values are in its future.
+                _values.Clear();
+            }
+
+            _newest = second;
+            _values.Enqueue((second, value));
+            while (_newest - _values.Peek().Second >= LongestSeconds)
             {
                 _ = _values.Dequeue();
             }
+        }
 
-            _values.Enqueue(value);
+        /// <summary>
+        /// The last <paramref name="minutes"/>, oldest first: where each point is, from 0 at the start to 1 now, and the
+        /// average of what it covers. A point covers the same seconds until it leaves, so the line slides and keeps its shape.
+        /// </summary>
+        public IReadOnlyList<(double At, double Value)> Last(int minutes)
+        {
+            long each = Math.Max(1, minutes * 60 / Points);
+            long newest = _newest / each;
+            return
+            [
+                .. _values.GroupBy(v => newest - (v.Second / each))
+                    .Where(static g => g.Key < Points)
+                    .Select(static g => (1 - (g.Key / (Points - 1.0)), g.Average(static v => v.Value))),
+            ];
         }
     }
 }

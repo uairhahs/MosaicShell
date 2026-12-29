@@ -1,3 +1,4 @@
+using System.Globalization;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules.Canvas;
@@ -608,6 +609,15 @@ namespace MosaicShell.Core.Modules.Settings
                 .Style(s => s.Style, CanvasLook.Choose, Live)
                 .Background()
                 .Toggle("Compact", "Compact", s => s.Compact, (s, v) => s.Compact = v, Live, "Only the figures.")
+                .Choice(
+                    "Minutes",
+                    "Time shown",
+                    [.. CanvasFigures.Spans.Select(static m => new SettingOption(m.ToString(CultureInfo.InvariantCulture), "L" + CanvasFigures.Span(m)[1..]))],
+                    s => s.Minutes.ToString(CultureInfo.InvariantCulture),
+                    (s, v) => s.Minutes = int.Parse(v, CultureInfo.InvariantCulture),
+                    Live,
+                    "How far back the CPU and memory lines go.")
+                .UnusedWhen(s => s.Style != CanvasLook.Trend ? "Only the Trend style uses it." : s.Compact ? "Compact leaves the lines out." : null)
                 .Toggle("AlignRight", "Align to the right", s => s.AlignRight, (s, v) => s.AlignRight = v, Live)
                 .UnusedWhen(s => s.Style == CanvasLook.Plain ? null : "Only the Plain style uses it.")
                 .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)

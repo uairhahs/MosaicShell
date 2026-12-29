@@ -6,7 +6,7 @@ namespace MosaicShell.Core.Modules.Canvas
     /// <summary>Canvas's three styles.</summary>
     public static class CanvasLook
     {
-        /// <summary>The last minute of the processor and the memory as fine lines.</summary>
+        /// <summary>The processor and the memory over time, as fine lines.</summary>
         public const string Trend = "Trend";
 
         /// <summary>A quiet list of figures.</summary>

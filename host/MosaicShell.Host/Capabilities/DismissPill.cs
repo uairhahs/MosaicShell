@@ -23,15 +23,19 @@ namespace MosaicShell.Host.Capabilities
                 VerticalAlignment = VerticalAlignment.Center,
             };
             Child = new StackPanel { Orientation = Orientation.Horizontal, IsHitTestVisible = false, Children = { _key, _word } };
-            ShowEsc(false);
+            ShowEsc(false, false);
             ApplyScale(1);
         }
 
-        /// <summary>Draws the Esc key on it, or not.</summary>
-        public void ShowEsc(bool works)
+        /// <summary>
+        /// Draws the Esc key on it where <paramref name="closes"/>, dimmed while the key goes to another window
+        /// (<paramref name="works"/> false). It keeps its place then, so that nothing beside it moves.
+        /// </summary>
+        public void ShowEsc(bool closes, bool works)
         {
-            _key.IsVisible = works;
-            Call(works ? $"{_word.Text} (Esc)" : _word.Text);
+            _key.IsVisible = closes;
+            _key.Opacity = works ? 1 : 0.35;
+            Call(closes && works ? $"{_word.Text} (Esc)" : _word.Text);
         }
 
         protected override void Resize(double scale)
