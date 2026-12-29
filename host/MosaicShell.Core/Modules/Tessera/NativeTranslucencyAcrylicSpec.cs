@@ -5,7 +5,7 @@ namespace MosaicShell.Core.Modules.Tessera
     /// <summary>
     /// The layers Frosted paints over the OS blur to turn it into frosted glass: a light shade, white frost, a soft
     /// highlight from the top, a crisp edge, barely any grain and a shadow under the content. Native Translucency is the
-    /// plain blur, under <see cref="PlainTintAlpha"/> on KWin and bare on Windows (<see cref="PaintsPlainVeil"/>). Both
+    /// blur under a thin light veil (<see cref="PlainTintAlpha"/>) with a faint edge. Both
     /// backends draw only the blur: KWin's blur effect, and on Windows the blur Avalonia's AcrylicBlur
     /// level asks the compositor for (a Gaussian blur of the host backdrop, with no tint, luminosity or noise). Windows' own acrylic material (DWM's transient window backdrop) would carry those, but it
     /// draws only its solid fallback for a window that is never activated, as a flyout is. So the card
@@ -19,8 +19,8 @@ namespace MosaicShell.Core.Modules.Tessera
         public const byte TintB = TesseraFocusDimPolicy.CrustB;
 
         /// <summary>
-        /// Native Translucency's flat veil over the blur: a light neutral grey at about 10%. Over KWin only plain alpha
-        /// reaches the desktop, so a dark tint can only darken the blur and keep its colour (it read as saturated, not as
+        /// Native Translucency's flat veil over the blur: a light neutral grey at about 10%. Without it a card over a dark,
+        /// even part of the desktop cannot be seen: blurred, it looks as it did. Only plain alpha reaches the desktop, so a dark tint can only darken the blur and keep its colour (it read as saturated, not as
         /// glass); a light grey lifts dark backdrops and washes strong colours a little, as a translucent pane does.
         /// The text reads by the content shadow, as on Frosted.
         /// </summary>
@@ -96,15 +96,6 @@ namespace MosaicShell.Core.Modules.Tessera
         public static bool ShadowsContent(NativeTranslucencyBackend backend)
         {
             return AppPaintsAcrylicLayers(backend);
-        }
-
-        /// <summary>
-        /// Whether Native Translucency paints <see cref="PlainTintAlpha"/>'s veil and <see cref="PlainEdgeAlpha"/>'s edge
-        /// over the blur. Only on KWin: on Windows the plain material is Windows' own, shown bare.
-        /// </summary>
-        public static bool PaintsPlainVeil(NativeTranslucencyBackend backend)
-        {
-            return backend == NativeTranslucencyBackend.KWinBlur;
         }
 
         /// <summary>

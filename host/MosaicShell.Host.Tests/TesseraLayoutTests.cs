@@ -11,6 +11,7 @@ using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Tessera;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Styles;
+using MosaicShell.Host.Capabilities;
 using MosaicShell.Host.Tiles.Tessera;
 
 namespace MosaicShell.Host.Tests
@@ -74,6 +75,42 @@ namespace MosaicShell.Host.Tests
                 _ = card.Bounds.Width.Should().BeInRange(1, cut.WidthDip + LayoutSlackDip, $"{layout} {cut.Role} width");
                 _ = card.Bounds.Height.Should().BeInRange(1, cut.HeightDip + LayoutSlackDip, $"{layout} {cut.Role} height");
                 window.Close();
+            }
+        }
+
+        [AvaloniaTheory]
+        [InlineData(StyleIds.FluentSplit)]
+        [InlineData(StyleIds.FluentTopSplit)]
+        [InlineData(StyleIds.FluentTopSplitShort)]
+        [InlineData(StyleIds.Meter)]
+        [InlineData(StyleIds.MeterWide)]
+        [InlineData(StyleIds.MeterSquare)]
+        [InlineData(StyleIds.MeterCircle)]
+        [InlineData(StyleIds.Gnome)]
+        public void The_glass_of_a_card_with_its_own_window_fills_that_window(string layout)
+        {
+            NativeTranslucencyBackend before = NativeTranslucencyPlatform.Backend;
+            try
+            {
+                NativeTranslucencyPlatform.Set(NativeTranslucencyBackend.KWinBlur);
+                _ = TesseraFlyoutGlassBinder.ApplyForLiveFlyout(settingsWantBlur: true, nativeTranslucencyEligible: true);
+                foreach (TesseraStackedPanelPlacement cut in TesseraStackedPlacementPolicy.EstimatePlacements(layout))
+                {
+                    using IDisposable role = TesseraStackedBuildContext.Begin(cut.Role);
+                    Control card = TesseraStyleFactory.CreateLayoutPanel(layout, Flyout(layout));
+                    Window window = Show(card);
+
+                    // The system blurs the whole window, so a smaller pane shows as a card inside a card.
+                    _ = card.Bounds.Width.Should().BeApproximately(cut.WidthDip, LayoutSlackDip, $"{layout} {cut.Role} width");
+                    _ = card.Bounds.Height.Should().BeApproximately(cut.HeightDip, LayoutSlackDip, $"{layout} {cut.Role} height");
+                    window.Close();
+                }
+            }
+            finally
+            {
+                NativeTranslucencyPlatform.Set(before);
+                TesseraGlass.UseNativeTranslucencyChrome = false;
+                TesseraGlass.SuppressInnerSkiaGlass = false;
             }
         }
 

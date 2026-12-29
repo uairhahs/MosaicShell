@@ -9,7 +9,7 @@ namespace MosaicShell.Host.Tiles
     /// <summary>
     /// The layers that make glass of what is behind a card, for Tessera's flyouts and the widgets alike, drawn with plain
     /// brushes. Frosted is a light shade, white frost, a highlight from the top and a crisp edge (not on Windows); plain
-    /// glass is a veil and a faint edge on KWin, and nothing on Windows. Values from <see cref="NativeTranslucencyAcrylicSpec"/>.
+    /// glass is a veil and a faint edge. Values from <see cref="NativeTranslucencyAcrylicSpec"/>.
     /// </summary>
     internal static class GlassFinish
     {
@@ -38,7 +38,7 @@ namespace MosaicShell.Host.Tiles
                     yield return Edge(corners, NativeTranslucencyAcrylicSpec.EdgeAlpha);
                 }
             }
-            else if (NativeTranslucencyAcrylicSpec.PaintsPlainVeil(backend))
+            else if (NativeTranslucencyAcrylicSpec.AppPaintsAcrylicLayers(backend))
             {
                 yield return Layer(corners, Solid(
                     NativeTranslucencyAcrylicSpec.PlainTintAlpha,

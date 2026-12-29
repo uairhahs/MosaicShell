@@ -23,17 +23,6 @@ namespace MosaicShell.Core.Tests
         [Theory]
         [InlineData(NativeTranslucencyBackend.KWinBlur, true)]
         [InlineData(NativeTranslucencyBackend.WindowsAcrylic, false)]
-        [InlineData(NativeTranslucencyBackend.None, false)]
-        public void Only_KWin_gets_the_plain_veil_and_edge_Windows_shows_its_acrylic_bare(
-            NativeTranslucencyBackend backend, bool expected)
-        {
-            // Native Translucency on Windows is Windows' own material, with no shade painted over it.
-            _ = NativeTranslucencyAcrylicSpec.PaintsPlainVeil(backend).Should().Be(expected);
-        }
-
-        [Theory]
-        [InlineData(NativeTranslucencyBackend.KWinBlur, true)]
-        [InlineData(NativeTranslucencyBackend.WindowsAcrylic, false)]
         public void Frosted_has_its_light_edge_on_KWin_only(NativeTranslucencyBackend backend, bool expected)
         {
             // Windows cuts the window with a hard-edged region and the flyout scale puts the line between pixels: at one

@@ -1,3 +1,4 @@
+using Avalonia.Media;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -84,6 +85,24 @@ namespace MosaicShell.Host.Tests
             {
                 NativeTranslucencyPlatform.Set(before);
             }
+        }
+
+        [AvaloniaTheory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Glass_has_the_same_layers_on_Windows_as_on_Plasma(bool frosted)
+        {
+            string[] On(NativeTranslucencyBackend backend)
+            {
+                return [.. GlassFinish.Layers(new CornerRadius(8), frosted, backend).OfType<Border>()
+                    .Select(b => $"{(b.Background as ISolidColorBrush)?.Color} {b.Background is LinearGradientBrush} {(b.BorderBrush as ISolidColorBrush)?.Color}")];
+            }
+
+            string[] plasma = On(NativeTranslucencyBackend.KWinBlur);
+
+            // Frosted's crisp edge is the one difference: Windows cuts the window with a hard edge of its own.
+            _ = On(NativeTranslucencyBackend.WindowsAcrylic).Should().Equal(frosted ? plasma[..^1] : plasma);
+            _ = plasma.Should().NotBeEmpty();
         }
     }
 }

@@ -363,24 +363,18 @@ namespace MosaicShell.Host.Tiles.Tessera
                     TesseraGlassDrawOperation.DrawAcrylicLayers(lc, round, w, h);
                     if (NativeTranslucencyAcrylicSpec.FrostedHasEdge(NativeTranslucencyPlatform.Backend))
                     {
-                        TesseraGlassDrawOperation.DrawAcrylicEdge(lc, round);
+                        TesseraGlassDrawOperation.DrawAcrylicEdge(lc, round, NativeTranslucencyAcrylicSpec.EdgeAlpha);
                     }
+                }
+                else if (NativeTranslucencyAcrylicSpec.AppPaintsAcrylicLayers(NativeTranslucencyPlatform.Backend))
+                {
+                    // The same two layers as GlassFinish draws for a card with a window of its own.
+                    TesseraGlassDrawOperation.DrawPlainTint(lc, round);
+                    TesseraGlassDrawOperation.DrawAcrylicEdge(lc, round, NativeTranslucencyAcrylicSpec.PlainEdgeAlpha);
                 }
                 else
                 {
-                    NativeTranslucencyBackend backend = NativeTranslucencyPlatform.Backend;
-                    if (NativeTranslucencyAcrylicSpec.PaintsPlainVeil(backend))
-                    {
-                        // Native Translucency over KWin's blur: the plain material, the blur under a flat tint.
-                        TesseraGlassDrawOperation.DrawPlainTint(lc, round);
-                    }
-
-                    // Windows shows its acrylic bare: no veil and no edge over it.
-                    if (NativeTranslucencyAcrylicSpec.PaintsPlainVeil(backend)
-                        || !NativeTranslucencyAcrylicSpec.AppPaintsAcrylicLayers(backend))
-                    {
-                        TesseraGlassDrawOperation.DrawGlassChrome(lc, round);
-                    }
+                    TesseraGlassDrawOperation.DrawGlassChrome(lc, round);
                 }
             }
             else
@@ -600,12 +594,12 @@ namespace MosaicShell.Host.Tiles.Tessera
             canvas.DrawRoundRect(round, tint);
         }
 
-        /// <summary>The glass pane's edge: a crisp light line, inset half a pixel so it stays one pixel wide.</summary>
-        internal static void DrawAcrylicEdge(SKCanvas canvas, SKRoundRect round)
+        /// <summary>The glass pane's edge: a light line, inset half a pixel so it stays one pixel wide.</summary>
+        internal static void DrawAcrylicEdge(SKCanvas canvas, SKRoundRect round, byte alpha)
         {
             using SKPaint edge = new()
             {
-                Color = new SKColor(255, 255, 255, NativeTranslucencyAcrylicSpec.EdgeAlpha),
+                Color = new SKColor(255, 255, 255, alpha),
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
                 StrokeWidth = 1
