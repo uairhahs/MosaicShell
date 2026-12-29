@@ -39,6 +39,13 @@ namespace MosaicShell.Core.Tests
             LastClosedModule = moduleId;
         }
 
+        public string? OpenOverlay { get; set; }
+
+        public bool IsOverlayOpen(string moduleId)
+        {
+            return moduleId == OpenOverlay;
+        }
+
         public void FocusOverlay(string moduleId) { }
         public void OpenModuleConfig(string moduleId) { }
         public void RefreshOverlay(string moduleId) { }

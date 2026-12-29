@@ -6,6 +6,8 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using FluentAssertions;
+using Material.Icons;
+using Material.Icons.Avalonia;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Mixdeck;
@@ -14,6 +16,7 @@ using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
 using MosaicShell.Host.Tiles;
 using MosaicShell.Host.Tiles.Surfaces;
+using MosaicShell.Host.Tiles.Tessera;
 
 namespace MosaicShell.Host.Tests
 {
@@ -29,7 +32,7 @@ namespace MosaicShell.Host.Tests
             SubstrateSettings settings = new();
             change?.Invoke(settings);
             ModuleSettingsStore.Save(ModuleIds.Substrate, settings);
-            SubstrateTileView view = new(_services.Audio, _services.Brightness, _services.Media, _services.Accent, _services.Clock, isInstalled ?? (_ => true));
+            SubstrateTileView view = new(_services, isInstalled ?? (_ => true));
             view.ModuleRequested += (_, id) => _asked.Add(id);
             _ = ModuleCatalog.TryGet(ModuleIds.Substrate, out ModuleInfo? info);
             ScreenTileWindow window = new(info!, view, view.Look!, NullHostUiBridge.Instance, reducedMotion: true);
@@ -114,9 +117,32 @@ namespace MosaicShell.Host.Tests
             HeadlessPump.For(60);
 
             _ = Words(window).Should().Contain(["Evening Light", "Sample Artist"]).And.NotContain("Nothing playing");
-            Click(window, On(window, Named<Button>(window, "Pause")));
+            Click(window, On(window, Icon(window, MaterialIconKind.Pause)!));
             _ = _services.Media.Current!.IsPlaying.Should().BeFalse();
             window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Its_player_is_Tesseras_and_follows_the_track()
+        {
+            FakeMediaSessionService media = (FakeMediaSessionService)_services.Media;
+            media.Current = new("First", "Sample Artist", "x", true, null, 30, 120);
+            ScreenTileWindow window = Shade();
+            _ = window.GetVisualDescendants().OfType<TesseraPlayer>().Should().ContainSingle();
+            _ = Icon(window, MaterialIconKind.ThumbDownOutline).Should().BeNull("this player has no dislike");
+
+            media.Current = new("Second", "Sample Artist", "x", true, null, 0, 120, Capabilities: BrowserMediaCapabilities.Rating | BrowserMediaCapabilities.Dislike);
+            HeadlessPump.For(60);
+            _ = Words(window).Should().Contain("Second").And.NotContain("First");
+            Click(window, On(window, Icon(window, MaterialIconKind.ThumbDownOutline)!));
+            _ = media.DislikeAsked.Should().BeTrue();
+            _ = _closed.Should().BeFalse();
+            window.Close();
+        }
+
+        private static MaterialIcon? Icon(Window window, MaterialIconKind kind)
+        {
+            return window.GetVisualDescendants().OfType<MaterialIcon>().SingleOrDefault(i => i.Kind == kind && i.IsEffectivelyVisible);
         }
 
         [AvaloniaTheory]

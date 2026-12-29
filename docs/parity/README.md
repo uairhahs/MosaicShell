@@ -123,7 +123,7 @@ Armed hotkey opens a **Host overlay** via bridge (same pattern as Mixdeck), not 
 
 - Hotkey opens Host overlay via bridge
 - Mute and the volume bar wired to `IAudioService`; the brightness bar when `IBrightnessService.IsSupported`
-- The player follows `IMediaSessionService`; Mixer, Apps and Slate open those modules when they are installed
+- The player is Tessera's (`TesseraPlayer`) and follows `IMediaSessionService`; Mixer, Apps and Slate open those modules when they are installed
 - `ShowMute` hides mute tile when false
 - One design over the dimmed screen; Escape or a click beside the cards closes
 

@@ -14,6 +14,7 @@ namespace MosaicShell.Core.Capabilities
         /// <summary>Opens it, or closes it when it is open: what its shortcut does.</summary>
         Task ToggleOverlayAsync(string moduleId);
         void CloseOverlay(string moduleId);
+        bool IsOverlayOpen(string moduleId);
         void FocusOverlay(string moduleId);
         void OpenModuleConfig(string moduleId);
         void RefreshOverlay(string moduleId);
@@ -39,6 +40,11 @@ namespace MosaicShell.Core.Capabilities
         }
 
         public void CloseOverlay(string moduleId) { }
+        public bool IsOverlayOpen(string moduleId)
+        {
+            return false;
+        }
+
         public void FocusOverlay(string moduleId) { }
         public void OpenModuleConfig(string moduleId) { }
         public void RefreshOverlay(string moduleId) { }

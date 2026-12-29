@@ -307,7 +307,9 @@ opened, at the bottom, in the middle or at the side of the screen, or not at all
 ### Substrate
 
 Substrate dims and blurs the desktop and slides its cards in at the top right, under the time: buttons for mute, Mixdeck,
-Chord and Slate, bars for the volume and brightness, and what is playing. Esc or a click beside the cards closes it.
+Chord and Slate, bars for the volume and brightness, and the player from Tessera's Fluent style. The player follows
+Tessera's settings for the cover's side, the progress and the accent. While Substrate is open, Tessera does not also pop up for
+the volume, the brightness or a new track. Esc or a click beside the cards closes it.
 
 ### Moving and resizing widgets
 

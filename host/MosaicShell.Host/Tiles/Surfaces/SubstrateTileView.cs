@@ -11,6 +11,7 @@ using Material.Icons.Avalonia;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
+using MosaicShell.Host.Tiles.Tessera;
 
 namespace MosaicShell.Host.Tiles.Surfaces
 {
@@ -18,19 +19,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
     public sealed class SubstrateTileView : CardTileView<SubstrateSettings>, IScreenTile, IConfigurableTile, IModuleLinks
     {
         private const double Wide = 340;
-        private const double PlayerTall = 146;
-        private const double CoverWide = 176;
 
-        private readonly IAudioService _audio;
-        private readonly IBrightnessService _brightness;
-        private readonly IMediaSessionService _media;
-        private readonly ISystemAccent _accent;
-        private readonly TimeProvider _clock;
+        private readonly HostServices _services;
         private readonly Func<string, bool> _isInstalled;
         private readonly EventHandler _onChanged;
         private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
-        private readonly PlayerButtons _buttons;
-        private readonly CoverArt _art = new();
 
         // Made again by Draw.
         private CardInk _ink;
@@ -40,19 +33,14 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private RoundButton? _mute;
         private FillBar? _volume;
         private FillBar? _brightnessBar;
-        private TextBlock _title = new();
-        private TextBlock _artist = new();
-        private Border _cover = new();
-        private ShareLine _progress = new();
         private Control _playing = new Panel();
         private Control _idle = new Panel();
 
-        public SubstrateTileView(IAudioService audio, IBrightnessService brightness, IMediaSessionService media, ISystemAccent accent, TimeProvider clock, Func<string, bool> isInstalled)
+        public SubstrateTileView(HostServices services, Func<string, bool> isInstalled)
             : base(ModuleIds.Substrate)
         {
-            (_audio, _brightness, _media, _accent, _clock, _isInstalled) = (audio, brightness, media, accent, clock, isInstalled);
-            _ink = CardInk.For(accent, Settings.Light);
-            _buttons = new PlayerButtons(media);
+            (_services, _isInstalled) = (services, isInstalled);
+            _ink = CardInk.For(services.Accent, Settings.Light);
             _onChanged = (_, _) => Dispatcher.UIThread.Post(Update);
             _timer.Tick += (_, _) => Tell();
         }
@@ -73,45 +61,45 @@ namespace MosaicShell.Host.Tiles.Surfaces
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
-            _audio.Changed += _onChanged;
-            _media.Changed += _onChanged;
-            _media.ProgressChanged += _onChanged;
+            _services.Audio.Changed += _onChanged;
+            _services.Media.Changed += _onChanged;
+            _services.BrightnessChanges.Changed += _onChanged;
             _timer.Start();
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             _timer.Stop();
-            _audio.Changed -= _onChanged;
-            _media.Changed -= _onChanged;
-            _media.ProgressChanged -= _onChanged;
+            _services.Audio.Changed -= _onChanged;
+            _services.Media.Changed -= _onChanged;
+            _services.BrightnessChanges.Changed -= _onChanged;
             base.OnDetachedFromVisualTree(e);
         }
 
         protected override Control Draw()
         {
-            _ink = CardInk.For(_accent, Settings.Light);
+            _ink = CardInk.For(_services.Accent, Settings.Light);
             _card = Settings.Light ? CardInk.LightCard : CardInk.DarkCard;
             StackPanel all = new() { Width = Wide, Spacing = 10, Children = { Head(), Card(Buttons(), 14) } };
             _volume = new FillBar("Volume", Settings.Corner, _card, _ink, level =>
             {
-                _audio.MasterVolume = level;
+                _services.Audio.MasterVolume = level;
                 Update();
             });
             all.Children.Add(_volume);
             _brightnessBar = null;
-            if (_brightness.IsSupported)
+            if (_services.Brightness.IsSupported)
             {
                 _brightnessBar = new FillBar("Brightness", Settings.Corner, _card, _ink, level =>
                 {
-                    _brightness.Brightness = level;
+                    _services.Brightness.Brightness = level;
                     ShowBrightness(level);
                 });
-                ShowBrightness(_brightness.Brightness);
                 all.Children.Add(_brightnessBar);
             }
 
-            _playing = Player();
+            // Tessera's player is white on dark, so its card is dark among light ones too.
+            _playing = new Border { CornerRadius = new CornerRadius(Settings.Corner), ClipToBounds = true, Background = CardInk.DarkCard, Child = new TesseraPlayer(_services) { HorizontalAlignment = HorizontalAlignment.Center } };
             MaterialIcon note = Symbol(MaterialIconKind.MusicNote, 22, _ink.Quiet);
             _idle = Card(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { note, CardInk.Write(14, _ink.Quiet, text: "Nothing playing") } }, 18);
             all.Children.Add(new Panel { Children = { _playing, _idle } });
@@ -150,7 +138,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             {
                 _mute = new RoundButton("Mute", MaterialIconKind.VolumeOff, _ink, () =>
                 {
-                    _audio.IsMuted = !_audio.IsMuted;
+                    _services.Audio.IsMuted = !_services.Audio.IsMuted;
                     Update();
                 });
                 row.Children.Add(_mute);
@@ -172,52 +160,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
             return row;
         }
 
-        private Border Player()
-        {
-            _title = CardInk.Write(18, _ink.Text, FontWeight.SemiBold);
-            _artist = CardInk.Write(13, _ink.Quiet);
-            _progress = new ShareLine { Rest = _ink.Rest, Margin = new Thickness(0, 13, 0, 0) };
-            _cover = new Border
-            {
-                Width = CoverWide,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                // The cover fades into the card, under the words.
-                OpacityMask = new LinearGradientBrush
-                {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                    EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                    GradientStops = { new GradientStop(Colors.Transparent, 0), new GradientStop(Colors.Black, 0.75) },
-                },
-            };
-            StackPanel controls = new() { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(-8, 0, 0, 0) };
-            foreach (PhonoButton button in new[] { _buttons.Like, _buttons.Dislike, _buttons.Previous, _buttons.Play, _buttons.Next })
-            {
-                _ = (button.Parent as Panel)?.Children.Remove(button);
-                button.Resize(new Size(36, 36), button == _buttons.Play ? 28 : button == _buttons.Like || button == _buttons.Dislike ? 20 : 24);
-                controls.Children.Add(button);
-            }
-
-            // Short of the cover, which would make small text hard to read.
-            StackPanel names = new() { Width = 200, HorizontalAlignment = HorizontalAlignment.Left, Children = { _title, _artist } };
-            foreach (Control part in new Control[] { _title, _artist, _cover })
-            {
-                OpenAppOnClick.Attach(part, _media);
-            }
-
-            StackPanel lower = new() { Width = 190, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Children = { controls, _progress } };
-            return new Border
-            {
-                Height = PlayerTall,
-                CornerRadius = new CornerRadius(Settings.Corner),
-                ClipToBounds = true,
-                Background = _card,
-                Child = new Panel { Children = { _cover, new Panel { Margin = new Thickness(18), Children = { names, lower } } } },
-            };
-        }
-
         private void Tell()
         {
-            DateTime now = _clock.GetLocalNow().DateTime;
+            DateTime now = _services.Clock.GetLocalNow().DateTime;
             _time.Text = now.ToString("t", CultureInfo.CurrentCulture);
             _date.Text = now.ToString("dddd, d MMMM", CultureInfo.CurrentCulture);
         }
@@ -229,19 +174,17 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         private void Update()
         {
-            bool muted = _audio.IsMuted;
+            bool muted = _services.Audio.IsMuted;
             _mute?.Light(muted);
-            _volume?.Show(_audio.MasterVolume, muted ? "Muted" : "Volume", muted ? MaterialIconKind.VolumeOff : MaterialIconKind.VolumeHigh, muted);
+            _volume?.Show(_services.Audio.MasterVolume, muted ? "Muted" : "Volume", muted ? MaterialIconKind.VolumeOff : MaterialIconKind.VolumeHigh, muted);
 
-            MediaSessionInfo? now = _media.Current is { Title.Length: > 0 } playing ? playing : null;
-            (_playing.IsVisible, _idle.IsVisible) = (now is not null, now is null);
-            _title.Text = now?.Title;
-            _artist.Text = now?.Artist;
-            _ = _art.Take(now?.ThumbnailPng, () => _cover.Background = null);
-            _cover.Background ??= _art.Picture is { } picture ? new ImageBrush(picture) { Stretch = Stretch.UniformToFill } : null;
-            _buttons.Show(now, _ink.Accent, _ink.Text, _ink.Text);
-            _progress.IsVisible = now?.DurationSeconds > 0;
-            _progress.Show(now?.DurationSeconds > 0 ? Math.Clamp(now.PositionSeconds / now.DurationSeconds, 0, 1) : 0, _ink.Text);
+            if (_brightnessBar is not null)
+            {
+                ShowBrightness(_services.Brightness.Brightness);
+            }
+
+            _playing.IsVisible = _services.Media.Current is { Title.Length: > 0 };
+            _idle.IsVisible = !_playing.IsVisible;
         }
 
         private Border Card(Control content, double padding)

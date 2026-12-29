@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using MosaicShell.Core.Capabilities;
+using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
@@ -50,6 +51,12 @@ namespace MosaicShell.Host.Capabilities
             else
             {
                 ModuleLaunchResult started = runtime.Start(moduleId);
+                if (started.Started && moduleId == ModuleIds.Substrate)
+                {
+                    // It shows what Tessera's flyout does.
+                    flyouts.Hide(ModuleIds.Tessera);
+                }
+
                 DiagnosticLog.Append(
                     "hotkeys.log",
                     $"{moduleId} overlay start -> {started.Started} {started.Blocker} {started.Message}");
@@ -59,6 +66,11 @@ namespace MosaicShell.Host.Capabilities
         public void CloseOverlay(string moduleId)
         {
             Dispatcher.UIThread.Post(() => getTileHost().Close(moduleId));
+        }
+
+        public bool IsOverlayOpen(string moduleId)
+        {
+            return getRuntime().IsRunning(moduleId);
         }
 
         public void FocusOverlay(string moduleId)
