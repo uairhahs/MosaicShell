@@ -31,6 +31,8 @@
   - [Tessera styles](#tessera-styles)
   - [Slate: a full-screen clock](#slate-a-full-screen-clock)
   - [Pulse: your music on the desktop](#pulse-your-music-on-the-desktop)
+  - [Chrono: a clock on your desktop](#chrono-a-clock-on-your-desktop)
+  - [Phono: what is playing](#phono-what-is-playing)
   - [Moving and resizing widgets](#moving-and-resizing-widgets)
 - [Credits](#credits)
   - [Original project](#original-project)
@@ -278,9 +280,17 @@ there is no sound**. The sound is analysed on your computer and never recorded o
 Choosing a style fills in the colours and sizes; each can then be changed. Smart's date goes above or below the time, Arc's
 ring goes around the time or only the date, and Graph can show the digital time inside or below its face.
 
+### Phono: what is playing
+
+![Phono in its two styles, Compact and Square, with a round cover, colours from the cover, and Square's buttons.](.github/res/promo/phono-styles.png)
+
+Compact is a small row; Square is the cover itself, and its buttons appear when you point at it. Either can have a round
+cover or take its colours from the cover, and you can leave out the artist or the progress. The heart shows where the
+player has a like to press.
+
 ### Moving and resizing widgets
 
-Drag a widget to move it, or drag an edge or corner to resize it. Pulse and Chrono scale their drawing to fit. Widgets come
+Drag a widget to move it, or drag an edge or corner to resize it. Pulse, Chrono and Phono scale their drawing to fit. Widgets come
 back where you left them the next time MosaicShell starts.
 
 Each widget's page has a Background: None, Solid, Frosted, or Native Translucency where the system can blur what is behind

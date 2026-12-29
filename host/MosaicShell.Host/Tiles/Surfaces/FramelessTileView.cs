@@ -22,6 +22,15 @@ namespace MosaicShell.Host.Tiles.Surfaces
         event EventHandler? PresenceChanged;
     }
 
+    /// <summary>A widget that fills its window to the edges and decides how round the window is.</summary>
+    public interface ICardTile : IFramelessTile
+    {
+        /// <summary>In pixels, at the size on screen.</summary>
+        double Corner { get; }
+
+        event EventHandler? CornerChanged;
+    }
+
     /// <summary>
     /// What the drawn widgets share: a drawing scaled to its window, settings that show as soon as they are saved, and a
     /// timer that runs only while the widget is on screen.

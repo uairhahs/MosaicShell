@@ -1,6 +1,7 @@
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules.Chrono;
+using MosaicShell.Core.Modules.Phono;
 using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Modules.Slate;
 using MosaicShell.Core.Modules.Tessera;
@@ -438,10 +439,21 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<PhonoSettings>(ModuleIds.Phono)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Relaunch)
+                .Style(s => s.Style, PhonoLook.Choose, Live)
                 .Background()
+                .Toggle(
+                    "CoverColors",
+                    "Colours from the cover",
+                    s => s.CoverColors,
+                    (s, v) => s.CoverColors = v,
+                    Live,
+                    description: "Off uses the background above and the system accent.")
+                .Toggle("RoundCover", "Round cover", s => s.RoundCover, (s, v) => s.RoundCover = v, Live)
+                .WholeNumber("Corner", "Rounded corners", 0, PhonoSettings.MaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", PhonoSettings.MinScale, PhonoSettings.MaxScale, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("What to show")
-                .Toggle("ShowArtist", "Artist", s => s.ShowArtist, (s, v) => s.ShowArtist = v, Relaunch)
+                .Toggle("ShowArtist", "Artist", s => s.ShowArtist, (s, v) => s.ShowArtist = v, Live)
+                .Toggle("ShowProgress", "Progress", s => s.ShowProgress, (s, v) => s.ShowProgress = v, Live)
                 .Build();
         }
 

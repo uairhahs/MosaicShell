@@ -241,6 +241,8 @@ namespace MosaicShell.Host.Tiles
         private readonly Control _surface;
         private readonly Panel _backdropLayers = new() { IsHitTestVisible = false };
         private readonly Border _content;
+        private readonly Border _frame;
+        private CornerRadius _corners;
         private TileZLayer _layer;
         private TileEdge _edge;
         private TileEdge _dragged;
@@ -283,6 +285,11 @@ namespace MosaicShell.Host.Tiles
                 drawing.PresenceChanged += (_, _) => FollowPresence(drawing.Presence);
             }
 
+            if (surface is ICardTile card)
+            {
+                card.CornerChanged += (_, _) => FollowCorner();
+            }
+
             ScalingChanged += (_, _) => ShapeBlur();
             // A drawing may be a slim one; the rest need room for their controls.
             MinWidth = FitsItsContent ? 48 : 160;
@@ -307,23 +314,24 @@ namespace MosaicShell.Host.Tiles
 
             _content = new Border
             {
-                Padding = new Thickness(IsDesktopWidget ? 12 : 14),
+                Padding = new Thickness(surface is ICardTile ? 0 : IsDesktopWidget ? 12 : 14),
                 Child = surface,
             };
             // Content is the frame: no title strip.
-            Border frame = new()
+            _corners = Corners;
+            _frame = new Border
             {
-                CornerRadius = ThemeTokens.OverlayRadius(),
-                BorderThickness = new Thickness(1),
+                CornerRadius = _corners,
+                BorderThickness = new Thickness(surface is ICardTile ? 0 : 1),
                 BorderBrush = Brushes.Transparent,
                 ClipToBounds = true,
                 Child = _content,
             };
-            Panel shell = new() { Background = Brushes.Transparent, Children = { _backdropLayers, frame } };
+            Panel shell = new() { Background = Brushes.Transparent, Children = { _backdropLayers, _frame } };
             // With nothing behind it a quiet widget would be hard to find and move, so the pointer brings out an outline.
             shell.PointerEntered += (_, _) =>
-                frame.BorderBrush = Backdrop == WidgetBackdrop.None ? ThemeTokens.Brush(ThemeTokens.ControlStroke) : Brushes.Transparent;
-            shell.PointerExited += (_, _) => frame.BorderBrush = Brushes.Transparent;
+                _frame.BorderBrush = Backdrop == WidgetBackdrop.None ? ThemeTokens.Brush(ThemeTokens.ControlStroke) : Brushes.Transparent;
+            shell.PointerExited += (_, _) => _frame.BorderBrush = Brushes.Transparent;
             ApplyBackdrop();
 
             // Ahead of the content, which would otherwise take the press or leave its own pointer shape.
@@ -344,9 +352,22 @@ namespace MosaicShell.Host.Tiles
             };
         }
 
+        /// <summary>How round the window is: as the theme's cards, or as its card asks.</summary>
+        private CornerRadius Corners => _surface is ICardTile card ? new CornerRadius(card.Corner) : ThemeTokens.OverlayRadius();
+
+        private void FollowCorner()
+        {
+            if (_corners != Corners)
+            {
+                _corners = Corners;
+                _frame.CornerRadius = _corners;
+                ApplyBackdrop();
+            }
+        }
+
         private void ApplyBackdrop()
         {
-            CornerRadius corners = ThemeTokens.OverlayRadius();
+            CornerRadius corners = _corners;
             NativeTranslucencyBackend backend = Win32HostCompositionPolicy.NativeTranslucencyRenderingAvailable
                 ? NativeTranslucencyPlatform.Backend
                 : NativeTranslucencyBackend.None;
@@ -379,7 +400,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             // A drawing brings its own shadow, if any: this one would be blurred again for every frame of it.
-            _content.Effect = Backdrop == WidgetBackdrop.Solid || FitsItsContent ? null : GlassFinish.ContentShadow(frosted);
+            _content.Effect = Backdrop == WidgetBackdrop.Solid || (FitsItsContent && _surface is not ICardTile) ? null : GlassFinish.ContentShadow(frosted);
             TransparencyLevelHint = HasBlur && backend == NativeTranslucencyBackend.WindowsAcrylic
                 ? [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Transparent]
                 : [WindowTransparencyLevel.Transparent];
@@ -410,7 +431,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             PixelSize size = PixelSize.FromSize(ClientSize, RenderScaling);
-            int radius = (int)Math.Round(ThemeTokens.OverlayRadius().TopLeft * RenderScaling);
+            int radius = (int)Math.Round(_corners.TopLeft * RenderScaling);
             X11BlurBehind.SetRegion(this, KWinBlurRegion.FromRoundedRect(size.Width, size.Height, radius));
             Win32WindowChrome.ApplyRoundRectRegion(this, size.Width, size.Height, radius);
         }
@@ -618,7 +639,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             SettleResize();
-            TileEdge edge = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height);
+            TileEdge edge = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height, _corners.TopLeft);
             if (edge != _edge)
             {
                 _edge = edge;
@@ -629,7 +650,7 @@ namespace MosaicShell.Host.Tiles
         private void OnEdgePointerPressed(object? sender, PointerPressedEventArgs e)
         {
             PointerPoint point = e.GetCurrentPoint(this);
-            TileEdge grabbed = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height);
+            TileEdge grabbed = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height, _corners.TopLeft);
             if (!point.Properties.IsLeftButtonPressed || EdgeOf(grabbed) is not { } edge)
             {
                 return;

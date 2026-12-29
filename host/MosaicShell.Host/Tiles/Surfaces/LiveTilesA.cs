@@ -1,10 +1,6 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using Material.Icons;
-using Material.Icons.Avalonia;
 using MosaicShell.Core.Runtime;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
@@ -79,121 +75,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary),
                 TextWrapping = TextWrapping.Wrap
             };
-        }
-    }
-
-    public sealed class PhonoTileView : UserControl
-    {
-        private readonly IMediaSessionService _media;
-        private readonly PhonoSettings _settings;
-        private readonly TextBlock _title = new()
-        {
-            FontSize = 16,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 220
-        };
-        private readonly TextBlock _artist = new()
-        {
-            FontSize = 12,
-            Foreground = ThemeTokens.Brush(ThemeTokens.TextTertiary),
-            Margin = new Avalonia.Thickness(0, 4, 0, 12),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 220
-        };
-        private readonly Image _art = new()
-        {
-            Width = 72,
-            Height = 72,
-            Stretch = Stretch.UniformToFill,
-            IsVisible = false
-        };
-        private readonly MaterialIcon _playPauseIcon;
-        private readonly EventHandler _onChanged;
-
-        public PhonoTileView(IMediaSessionService media)
-        {
-            _media = media;
-            _settings = ModuleSettingsStore.Load("Phono", () => new PhonoSettings());
-
-            _playPauseIcon = new MaterialIcon
-            {
-                Kind = MaterialIconKind.Play,
-                Width = 20,
-                Height = 20,
-                Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary)
-            };
-            StackPanel transport = new()
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 10,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Children =
-                {
-                    IconBtn(MaterialIconKind.SkipPrevious, () => _ = _media.PreviousAsync()),
-                    IconBtn(_playPauseIcon, () => _ = _media.PlayPauseAsync()),
-                    IconBtn(MaterialIconKind.SkipNext, () => _ = _media.NextAsync()),
-                }
-            };
-
-            Content = PhonoStyleFactory.Create(_settings, _title, _artist, _art, transport);
-
-            _onChanged = (_, _) => Dispatcher.UIThread.Post(Update);
-            _media.Changed += _onChanged;
-            Update();
-            DetachedFromVisualTree += (_, _) => _media.Changed -= _onChanged;
-        }
-
-        private void Update()
-        {
-            MediaSessionInfo? c = _media.Current;
-            _title.Text = c?.Title ?? "Nothing playing";
-            _artist.Text = c?.Artist ?? "Start media on this PC";
-            _playPauseIcon.Kind = c?.IsPlaying == true ? MaterialIconKind.Pause : MaterialIconKind.Play;
-            if (c?.ThumbnailPng is { Length: > 0 } png)
-            {
-                try
-                {
-                    using MemoryStream ms = new(png);
-                    _art.Source = new Bitmap(ms);
-                    _art.IsVisible = true;
-                }
-                catch
-                {
-                    _art.Source = null;
-                    _art.IsVisible = false;
-                }
-            }
-            else
-            {
-                _art.Source = null;
-                _art.IsVisible = false;
-            }
-        }
-
-        private static Button IconBtn(MaterialIconKind kind, Action act)
-        {
-            return IconBtn(new MaterialIcon
-            {
-                Kind = kind,
-                Width = 20,
-                Height = 20,
-                Foreground = ThemeTokens.Brush(ThemeTokens.TextPrimary)
-            }, act);
-        }
-
-        private static Button IconBtn(MaterialIcon icon, Action act)
-        {
-            Button b = new()
-            {
-                Content = icon,
-                Width = 44,
-                Height = 36,
-                Padding = new Avalonia.Thickness(0),
-            };
-            b.Click += (_, _) => act();
-            return b;
         }
     }
 }

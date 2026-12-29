@@ -1,4 +1,5 @@
 using MosaicShell.Core.Modules.Chrono;
+using MosaicShell.Core.Modules.Phono;
 using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Modules.Slate;
 using MosaicShell.Core.Modules.Tessera;
@@ -101,11 +102,49 @@ namespace MosaicShell.Core.Settings
         public bool ShowHost { get; set; } = true;
     }
 
-    public sealed class PhonoSettings : IWidgetSettings
+    public sealed class PhonoSettings : IUpgradableSettings, IScaledWidgetSettings
     {
-        public string Style { get; set; } = "Compact";
+        private const int CurrentVersion = 1;
+
+        public const int MinScale = 50;
+        public const int MaxScale = 400;
+        public const int DefaultCorner = 16;
+        public const int MaxCorner = 40;
+
+        /// <summary>0 for a file from before Compact and Square were redrawn and took the other styles' place.</summary>
+        public int Version { get; set; }
+
+        public string Style { get; set; } = PhonoLook.Compact;
         public string Background { get; set; } = WidgetBackgrounds.Native;
+
+        /// <summary>The size of the widget in percent; dragging its edge sets it. No style changes it.</summary>
+        public int Scale { get; set; } = 100;
+
+        /// <summary>How round the widget's corners are, in pixels at full size.</summary>
+        public int Corner { get; set; } = DefaultCorner;
+
+        public bool RoundCover { get; set; }
+
+        /// <summary>Takes the colours of the card and its controls from the cover.</summary>
+        public bool CoverColors { get; set; }
+
         public bool ShowArtist { get; set; } = true;
+        public bool ShowProgress { get; set; } = true;
+
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old || Style is not (PhonoLook.Compact or PhonoLook.Square))
+            {
+                PhonoLook.Replace(this);
+                old = true;
+            }
+
+            Version = CurrentVersion;
+            Scale = Math.Clamp(Scale, MinScale, MaxScale);
+            Corner = Math.Clamp(Corner, 0, MaxCorner);
+            return old;
+        }
     }
 
     /// <summary>

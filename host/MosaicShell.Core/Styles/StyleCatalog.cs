@@ -25,8 +25,7 @@ namespace MosaicShell.Core.Styles
             ],
             ["Phono"] =
             [
-                "16", "BigCirc", "Blur", "Card", "Square", "DoubleCirc", "Fortnite",
-                "MIUI", "ModernFlyouts", "Neumorphism", "Side", "Compact", "Windows11"
+                StyleIds.Compact, StyleIds.Square
             ],
             ["Pulse"] =
             [

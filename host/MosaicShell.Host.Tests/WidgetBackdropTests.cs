@@ -38,12 +38,10 @@ namespace MosaicShell.Host.Tests
             window.Close();
         }
 
-        [AvaloniaTheory]
-        [InlineData(ModuleIds.Canvas)]
-        [InlineData(ModuleIds.Phono)]
-        public void A_narrow_widget_is_not_cut_off_on_the_left(string moduleId)
+        [AvaloniaFact]
+        public void A_narrow_widget_is_not_cut_off_on_the_left()
         {
-            TileOverlayWindow window = WidgetWindows.Open(moduleId);
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Canvas);
 
             window.Width = 220;
 

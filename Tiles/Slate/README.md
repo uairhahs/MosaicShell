@@ -14,7 +14,7 @@ Slate covers every screen with a clock when you step away. Any key, click or poi
 | ------- | -------------------------------------------------------------------------- |
 | Base    | A huge time: stacked or on one line, light or bold, any size, five places  |
 | String  | The time in words, over four strips that drop in, with an optional picture |
-| CoreUI  | A turning logo, MosaicShell's or your own picture, over two lines of text  |
+| CoreUI  | Tiles: a turning logo or your picture, and the lines; the time's fills up  |
 | Picture | Your picture across every screen, with two lines of text                   |
 
 Choosing a style fills in its colours, background strength and text lines; each can then be changed. A saved style
