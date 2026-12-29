@@ -19,10 +19,10 @@ namespace MosaicShell.Core.Modules.Tessera
         public const byte TintB = TesseraFocusDimPolicy.CrustB;
 
         /// <summary>
-        /// Native Translucency's flat veil over the blur: a light neutral grey at about 10%. Without it a card over a dark,
-        /// even part of the desktop cannot be seen: blurred, it looks as it did. Only plain alpha reaches the desktop, so a dark tint can only darken the blur and keep its colour (it read as saturated, not as
-        /// glass); a light grey lifts dark backdrops and washes strong colours a little, as a translucent pane does.
-        /// The text reads by the content shadow, as on Frosted.
+        /// Native Translucency's flat veil over the blur: a light neutral grey at about 4%. Without it a card over a dark,
+        /// even part of the desktop cannot be seen: blurred, it looks as it did. At 10% it read as a milky film over the
+        /// wallpaper instead of glass. Only plain alpha reaches the desktop, so a dark tint can only darken the blur and
+        /// keep its colour. The text reads by the content shadow, as on Frosted.
         /// </summary>
         public const byte PlainTintR = 0xD4;
 
@@ -30,7 +30,7 @@ namespace MosaicShell.Core.Modules.Tessera
 
         public const byte PlainTintB = 0xDC;
 
-        public const byte PlainTintAlpha = 26;
+        public const byte PlainTintAlpha = 10;
 
         /// <summary>About 12%: a light shade under the frost. Legibility comes from the content's shadow, not from here.</summary>
         public const byte TintAlpha = 30;

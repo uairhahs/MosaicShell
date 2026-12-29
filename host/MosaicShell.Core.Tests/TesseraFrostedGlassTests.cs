@@ -107,7 +107,7 @@ namespace MosaicShell.Core.Tests
             int b = NativeTranslucencyAcrylicSpec.PlainTintB;
             double luminance = ((0.2126 * r) + (0.7152 * g) + (0.0722 * b)) / 255.0;
 
-            _ = opacity.Should().BeInRange(0.10, 0.25);
+            _ = opacity.Should().BeInRange(0.03, 0.06, "enough to find the card over black, too little to read as a white film");
             _ = luminance.Should().BeGreaterThan(0.7, "light, so dark backdrops lift");
             _ = (Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b))).Should().BeLessThan(16, "neutral, so strong colours wash a little");
         }
