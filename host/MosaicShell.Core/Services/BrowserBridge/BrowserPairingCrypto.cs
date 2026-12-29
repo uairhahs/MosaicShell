@@ -54,8 +54,9 @@ namespace MosaicShell.Core.Services.BrowserBridge
                 });
                 shared = own.DeriveKeyFromHash(peer.PublicKey, HashAlgorithmName.SHA256);
             }
-            catch (CryptographicException)
+            catch (Exception ex) when (ex is CryptographicException or PlatformNotSupportedException)
             {
+                // Windows calls a point that is not on the curve a curve it does not support.
                 return null;
             }
 

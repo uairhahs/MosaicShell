@@ -33,7 +33,7 @@ namespace MosaicShell.Core.Services
         }
 
         /// <summary>
-        /// Read from the system's process list: ProcessIdToSessionId needs access to the process, which Windows refuses for
+        /// Read from the system's process list. The direct Windows call needs access to the process, which is refused for
         /// another person's, the very case this is for.
         /// </summary>
         private static int? SessionOf(int processId)
