@@ -315,9 +315,10 @@ Plain writes them on the wallpaper with bars made of slashes. A figure turns ora
 ![Chord in its two styles, Grid and Dock, and finding an app by typing.](.github/res/promo/chord-styles.png)
 
 Chord shows your actions as tiles, with the icons your system uses for them. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
+An app that is already open comes to the front instead of starting again, on Windows and KDE Plasma; Ctrl+N opens another window of it.
 Its Grid style opens in the middle of the screen and Dock as one row at the bottom. It closes once something opens, or when you press its shortcut again.
 
-An action can have a shortcut of its own, which opens it without Chord; add one on Chord's page. A short notice then says what
+An action can have a shortcut of its own, which opens it, or shows its open window, without Chord; add one on Chord's page. A short notice then says what
 opened, at the bottom, in the middle or at the side of the screen, or not at all.
 
 ### Inlay: find or run anything

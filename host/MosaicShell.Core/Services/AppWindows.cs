@@ -24,6 +24,15 @@ namespace MosaicShell.Core.Services
         bool TryShow(string launchTarget);
     }
 
+    public static class RunningAppsExtensions
+    {
+        /// <summary>Shows the app's open window, or starts <paramref name="launchTarget"/> with <paramref name="launch"/> when it has none.</summary>
+        public static bool ShowOrLaunch(this IRunningApps apps, string launchTarget, Func<string, bool> launch)
+        {
+            return apps.TryShow(launchTarget) || launch(launchTarget);
+        }
+    }
+
     public sealed class NoRunningApps : IRunningApps
     {
         public bool CanShow => false;

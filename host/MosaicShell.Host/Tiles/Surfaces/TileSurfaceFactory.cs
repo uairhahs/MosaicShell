@@ -44,7 +44,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             Register(new DelegateTileViewFactory("Mixdeck", s => new MixdeckTileView(s.AppAudio, s.Audio, s.Accent, s.AppIcons)));
             InlayMemory memory = new();
             Register(new DelegateTileViewFactory("Inlay", s => new InlayTileView(s, memory)));
-            Register(new DelegateTileViewFactory("Chord", s => new ChordTileView(s.Accent, s.AppIcons)));
+            Register(new DelegateTileViewFactory("Chord", s => new ChordTileView(s.Accent, s.AppIcons, s.RunningApps)));
             Register(new DelegateTileViewFactory("Substrate", s => new SubstrateTileView(s, ModuleCatalog.IsInstalled)));
         }
 

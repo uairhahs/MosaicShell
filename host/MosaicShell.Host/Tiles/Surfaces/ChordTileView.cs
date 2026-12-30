@@ -17,7 +17,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 {
     /// <summary>
     /// Chord's actions as tiles. Typing always goes to the search box: the arrow keys move the highlight, Enter opens what
-    /// is highlighted, and the window closes once something opens.
+    /// is highlighted or shows its open window, Ctrl+N always opens another one, and the window closes once something opens.
     /// </summary>
     public sealed class ChordTileView : CardTileView<ChordSettings>, IPlacedTile, IConfigurableTile
     {
@@ -29,6 +29,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         private readonly ISystemAccent _accent;
         private readonly IAppIcons _icons;
+        private readonly IRunningApps _running;
         private readonly Func<string, bool> _launch;
 
         // Made again by Draw.
@@ -39,13 +40,13 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private int _highlighted = -1;
         private Window? _window;
 
-        public ChordTileView(ISystemAccent accent, IAppIcons icons) : this(accent, icons, AppLauncher.TryLaunch)
+        public ChordTileView(ISystemAccent accent, IAppIcons icons, IRunningApps running) : this(accent, icons, running, AppLauncher.TryLaunch)
         {
         }
 
-        internal ChordTileView(ISystemAccent accent, IAppIcons icons, Func<string, bool> launch) : base(ModuleIds.Chord)
+        internal ChordTileView(ISystemAccent accent, IAppIcons icons, IRunningApps running, Func<string, bool> launch) : base(ModuleIds.Chord)
         {
-            (_accent, _icons, _launch) = (accent, icons, launch);
+            (_accent, _icons, _running, _launch) = (accent, icons, running, launch);
             AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         }
 
@@ -197,6 +198,10 @@ namespace MosaicShell.Host.Tiles.Surfaces
             {
                 OpenHighlighted();
             }
+            else if (e.Key == Key.N && e.KeyModifiers == KeyModifiers.Control && _running.CanShow && _highlighted >= 0)
+            {
+                Open(Settings.Actions[_highlighted].Target, Settings.Actions[_highlighted].Name, another: true);
+            }
             else
             {
                 return;
@@ -222,9 +227,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
         }
 
-        private void Open(string target, string name)
+        private void Open(string target, string name, bool another = false)
         {
-            if (_launch(target))
+            if (another ? _launch(target) : _running.ShowOrLaunch(target, _launch))
             {
                 _window?.Close();
             }

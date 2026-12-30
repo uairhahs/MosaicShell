@@ -13,13 +13,15 @@ namespace MosaicShell.Core.Tests
     {
         private const string Files = "cap:Chord:open:1:Files";
         private readonly string _root = Path.Combine(Path.GetTempPath(), "MosaicChord_" + Guid.NewGuid().ToString("N"));
-        private readonly HostServices _services = HostServicesFakes.Create();
+        private readonly FakeRunningApps _running = new();
+        private readonly HostServices _services;
         private readonly RecordingHostUiBridge _hostUi = new();
         private readonly List<string> _launched = [];
         private bool _opens = true;
 
         public ChordShortcutTests()
         {
+            _services = HostServicesFakes.Create(runningApps: _running);
             AppPaths.SetRootOverride(_root);
             AppPaths.EnsureLayout();
         }
@@ -68,6 +70,21 @@ namespace MosaicShell.Core.Tests
 
             await chord.DisarmAsync();
             _ = Hotkeys.TryInvoke(Files).Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task An_actions_shortcut_shows_the_window_of_an_app_that_is_open()
+        {
+            _ = _running.Open.Add("files");
+            ChordCapability chord = Chord();
+            await chord.ArmAsync();
+
+            _ = Hotkeys.TryInvoke(Files);
+
+            _ = _running.Shown.Should().Equal("files");
+            _ = _launched.Should().BeEmpty();
+            _ = _hostUi.Notices.Should().ContainSingle().Which.Opened.Should().BeTrue();
+            await chord.DisarmAsync();
         }
 
         [Fact]

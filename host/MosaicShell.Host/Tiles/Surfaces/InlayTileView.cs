@@ -596,7 +596,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         bool IPaletteHost.Launch(string target, bool orShow)
         {
-            return (orShow && _services.RunningApps.TryShow(target)) || _launch(target);
+            return orShow ? _services.RunningApps.ShowOrLaunch(target, _launch) : _launch(target);
         }
 
         bool IPaletteHost.RunInTerminal(string line)

@@ -280,6 +280,25 @@ namespace MosaicShell.Core.Services
         public (byte A, byte R, byte G, byte B) Current { get; set; } = DefaultSystemAccent.Blue;
     }
 
+    /// <summary>Has the windows of the apps in <see cref="Open"/>, and writes down which it was asked to show.</summary>
+    public sealed class FakeRunningApps : IRunningApps
+    {
+        public HashSet<string> Open { get; } = [];
+        public List<string> Shown { get; } = [];
+        public bool CanShow { get; init; } = true;
+
+        public bool TryShow(string launchTarget)
+        {
+            if (!Open.Contains(launchTarget))
+            {
+                return false;
+            }
+
+            Shown.Add(launchTarget);
+            return true;
+        }
+    }
+
     public static class HostServicesFakes
     {
         /// <param name="features">What the pretend desktop can do; every feature when omitted.</param>
@@ -287,10 +306,12 @@ namespace MosaicShell.Core.Services
         /// <param name="accent">The desktop's accent colour; the default blue when omitted.</param>
         /// <param name="media">The media session; an empty pretend one when omitted.</param>
         /// <param name="systemCommands">Locking, restarting and the like; none when omitted.</param>
-        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null, ISystemCommands? systemCommands = null)
+        /// <param name="runningApps">The open windows of the apps; none when omitted.</param>
+        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null, ISystemCommands? systemCommands = null, IRunningApps? runningApps = null)
         {
             return new()
             {
+                RunningApps = runningApps ?? new NoRunningApps(),
                 Features = features ?? HostPlatform.DesktopFeatures.All,
                 TransparencyEffects = new FakeTransparencyEffects { Enabled = transparencyEffects },
                 Accent = accent ?? new FakeSystemAccent(),

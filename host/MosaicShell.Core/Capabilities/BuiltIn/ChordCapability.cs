@@ -2,6 +2,7 @@ using MosaicShell.Core.Capabilities.Platform;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
 
 namespace MosaicShell.Core.Capabilities.BuiltIn
@@ -11,6 +12,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
     {
         private readonly OptionalHotkeys _shortcuts;
         private readonly IHostUiBridge _hostUi;
+        private readonly IRunningApps _running;
         private readonly Func<string, bool> _launch;
 
         public ChordCapability(ICapabilityContext context) : this(context, AppLauncher.TryLaunch)
@@ -22,6 +24,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         {
             _shortcuts = new OptionalHotkeys(context.Services, ModuleIds.Chord);
             _hostUi = context.Ui.HostUi;
+            _running = context.Services.RunningApps;
             _launch = launch;
         }
 
@@ -43,7 +46,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
 
         private void Open(ChordAction action)
         {
-            bool opened = _launch(action.Target);
+            bool opened = _running.ShowOrLaunch(action.Target, _launch);
             // Read now: a changed notice does not arm Chord again.
             string place = Load().Notice;
             if (place != ChordNotices.None || !opened)
