@@ -59,8 +59,8 @@ Nothing MosaicShell reads about your music, apps, devices or keys is sent anywhe
 Settings, installed modules and logs are kept in MosaicShell's own folder on your computer: `%LocalAppData%\MosaicShell`
 on Windows, `~/.local/share/MosaicShell` on Linux. The Microsoft Store copy keeps them in the folder Windows gives its
 package, under `%LocalAppData%\Packages`. The logs record what MosaicShell itself did (for example, that a
-flyout was shown) so that problems can be reported; they do not contain track titles or key presses. Nothing is synced
-to any account.
+flyout was shown, or that a module's shortcut opened it) so that problems can be reported; they do not contain track
+titles or what you type. Nothing is synced to any account.
 
 To put what you use most first, Inlay keeps which of its results you opened, how often and when last, in `inlay-used.json` in
 that folder. Turning off **Put what you use most first** on Inlay's page deletes it.
