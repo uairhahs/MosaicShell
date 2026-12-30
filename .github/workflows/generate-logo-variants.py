@@ -20,14 +20,8 @@ repo = Path(__file__).resolve().parents[2]
 res = repo / ".github/res"
 out = res / "logo-variants"
 
-# From the top left to the bottom right of each piece.
-TILES = [
-    ("#82B4FF", "#5C8CF0"),
-    ("#CB9CFF", "#A272EE"),
-    ("#7FE6D3", "#4CC2B6"),
-    ("#FFB07C", "#F08A5A"),
-]
-HEART = ("#7F6CFF", "#4330DC")
+# Flat, so it sits well beside the app's own symbols: the four tiles, then the diamond.
+COLOURS = ("#6FA3F9", "#B98AF7", "#5FD3C3", "#FA9F6C", "#5F4BEE")
 
 
 def rounded(corners):
@@ -73,14 +67,13 @@ def pieces(edge=18.0, gap=16.0, heart=54.0, corner=16.0):
 
 
 def svg(color=None, **shape):
-    fills = paths = ""
-    for i, (path, (light, dark)) in enumerate(
-        zip(pieces(**shape), [*TILES, HEART], strict=False)
-    ):
-        fills += f'<linearGradient id="g{i}" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="{light}"/><stop offset="1" stop-color="{dark}"/></linearGradient>'
-        paths += f'<path fill="{color or f"url(#g{i})"}" d="{path}"/>'
-    defs = "" if color else f"<defs>{fills}</defs>"
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">{defs}{paths}</svg>\n'
+    paths = "".join(
+        f'<path fill="{color or own}" d="{path}"/>'
+        for path, own in zip(pieces(**shape), COLOURS, strict=True)
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">{paths}</svg>\n'
+    )
 
 
 def small(size):
