@@ -260,7 +260,18 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         [NotifyPropertyChangedFor(nameof(Hint))]
         private string? _refusal;
 
-        public string Hint => !IsCapturing ? idleHint : Refusal ?? "Press the shortcut now. Esc cancels.";
+        /// <summary>Where the shortcut in use does not work; empty when it always does.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(Hint))]
+        private string _limit = "";
+
+        /// <summary>Called with the shortcut in use.</summary>
+        public void ShowLimitOf(string gesture)
+        {
+            Limit = page.Hotkeys.TakesFromSystem.Contains(gesture) ? HostPlatformText.Current.TakenShortcut(gesture) : "";
+        }
+
+        public string Hint => !IsCapturing ? $"{idleHint} {Limit}".Trim() : Refusal ?? "Press the shortcut now. Esc cancels.";
 
         [RelayCommand]
         private void Begin()
@@ -357,6 +368,11 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         private string _gesture = "";
 
         public string GestureText => Gesture.Length > 0 ? Gesture : "None";
+
+        partial void OnGestureChanged(string value)
+        {
+            Listener.ShowLimitOf(value);
+        }
 
         public bool CanClear => Row.CanBeEmpty && Gesture.Length > 0;
 

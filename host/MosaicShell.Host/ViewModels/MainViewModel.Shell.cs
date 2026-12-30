@@ -311,6 +311,9 @@ namespace MosaicShell.Host.ViewModels
 
         public string RowActionLabel => ModuleListOrder.ActionLabel(ListState);
 
+        /// <summary>The row's name in the tray panel as a screen reader says it.</summary>
+        public string SettingsLabel => TrayMenu.SettingsLabel(Name);
+
         /// <summary>The row's action as a screen reader says it: "Add Mixdeck", not "Add" on every row.</summary>
         public string RowActionAutomationName => $"{RowActionLabel} {Name}";
 

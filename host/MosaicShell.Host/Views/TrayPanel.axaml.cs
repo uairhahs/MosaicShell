@@ -6,11 +6,12 @@ using Avalonia.Platform;
 using Avalonia.VisualTree;
 using MosaicShell.Core.HubShell;
 using MosaicShell.Host.Capabilities;
+using MosaicShell.Host.ViewModels;
 
 namespace MosaicShell.Host.Views
 {
     /// <summary>
-    /// The tray icon's quick panel: a switch per installed module, then Open and Quit. Windows and Plasma close a
+    /// The tray icon's quick panel: each installed module, whose name opens its page, with a switch; then Open and Quit. Windows and Plasma close a
     /// native tray menu on every click, so turning several modules on or off meant reopening it each time; this panel
     /// stays open until a click elsewhere or Esc. It opens by the pointer (<see cref="TrayPanelPlacement"/>).
     /// </summary>
@@ -27,6 +28,9 @@ namespace MosaicShell.Host.Views
         public event EventHandler? OpenRequested;
 
         public event EventHandler? QuitRequested;
+
+        /// <summary>A module's name was chosen: its id.</summary>
+        public event Action<string>? ModuleRequested;
 
         /// <summary>Opens by the pointer that clicked the tray icon, or at the work area's bottom right without one.</summary>
         public void ShowByPointer()
@@ -70,6 +74,15 @@ namespace MosaicShell.Host.Views
         {
             Hide();
             OpenRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void OnModuleClicked(object? sender, RoutedEventArgs e)
+        {
+            if (sender is Control { DataContext: LibraryItemViewModel module })
+            {
+                Hide();
+                ModuleRequested?.Invoke(module.Id);
+            }
         }
 
         private void OnQuitClicked(object? sender, RoutedEventArgs e)

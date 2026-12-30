@@ -235,6 +235,7 @@ namespace MosaicShell.Host.Tests
             HeadlessPump.For(20);
 
             _ = hotkey.Gesture.Should().Be("Win+Space");
+            _ = hotkey.Listener.Hint.Should().Contain("runs as administrator");
             _ = page.CapturingHotkey.Should().BeNull();
             _ = host.Keys.TryInvoke("capture:Win+Space").Should().BeFalse();
         }
@@ -250,6 +251,7 @@ namespace MosaicShell.Host.Tests
             _ = hotkey.Listener.TryCapture(new KeyEventArgs { Key = Key.J, KeyModifiers = KeyModifiers.Control | KeyModifiers.Alt }).Should().BeTrue();
 
             _ = hotkey.Gesture.Should().Be("Ctrl+Alt+J");
+            _ = hotkey.Listener.Hint.Should().NotContain("administrator");
             _ = page.CapturingHotkey.Should().BeNull();
             _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).HotkeyGesture.Should().Be("Ctrl+Alt+J");
 

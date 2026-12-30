@@ -16,6 +16,12 @@ namespace MosaicShell.Core.HubShell
         /// <summary>The same words as Settings' close choice.</summary>
         public const string QuitLabel = "Quit MosaicShell";
 
+        /// <summary>What a module's name in the panel does, for a screen reader.</summary>
+        public static string SettingsLabel(string displayName)
+        {
+            return $"Open {displayName} settings";
+        }
+
         /// <summary>
         /// The installed modules, background ones (capabilities and hybrids) first and then widgets, each in catalog
         /// order.

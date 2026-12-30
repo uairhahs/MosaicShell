@@ -70,8 +70,8 @@ Show it on screen to try each. Done takes you to Home.
 ![First start: "MosaicShell is ready", with Tessera and Mixdeck on, each with Show it on screen, and Done.](.github/res/hub/first-run.png)
 
 With the window closed, MosaicShell keeps running in the tray. Its menu has a switch for each module. On Windows,
-left-click the icon instead for a panel of switches that stays open while you turn several on and off. On GNOME the
-switches are in MosaicShell's top bar menu.
+left-click the icon instead for a panel of switches that stays open while you turn several on and off; a name in it opens that tile's settings.
+On GNOME the switches are in MosaicShell's top bar menu.
 
 ![The tray panel: a switch for Tessera and Mixdeck, then Open MosaicShell and Quit MosaicShell.](.github/res/hub/tray-panel.png)
 
@@ -323,7 +323,7 @@ opened, at the bottom, in the middle or at the side of the screen, or not at all
 
 ### Inlay: find or run anything
 
-Press Meta+Space (Ctrl+Alt+Space on Windows, where you can also choose Win+Space) and type. Inlay lists apps, settings pages, MosaicShell's own tiles and commands
+Press Meta+Space (Ctrl+Alt+Space on Windows, where you can also choose Win+Space, which works except while an app that runs as administrator is in front) and type. Inlay lists apps, settings pages, MosaicShell's own tiles and commands
 such as Lock or Restart, the best match first, with what you use most moved up. Enter does the obvious thing and Ctrl+K lists
 the rest, such as pinning an app or adding it to Chord. Commands that could lose work ask first.
 
