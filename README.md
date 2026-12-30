@@ -323,6 +323,8 @@ opened, at the bottom, in the middle or at the side of the screen, or not at all
 
 ### Inlay: find or run anything
 
+![Inlay open, finding an app by typing, the volume as a bar in its list, and the answer to a sum.](.github/res/promo/inlay.png)
+
 Press Meta+Space (Ctrl+Alt+Space on Windows, where you can also choose Win+Space, which works except while an app that runs as administrator is in front) and type. Inlay lists apps, settings pages, MosaicShell's own tiles and commands
 such as Lock or Restart, the best match first, with what you use most moved up. Enter does the obvious thing and Ctrl+K lists
 the rest, such as pinning an app or adding it to Chord. Commands that could lose work ask first.
