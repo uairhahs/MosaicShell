@@ -251,6 +251,11 @@ namespace MosaicShell.Host
             {
                 _trayPanel = new TrayPanel { DataContext = _vm };
                 _trayPanel.OpenRequested += (_, _) => ShowMainWindow();
+                _trayPanel.ModuleRequested += id =>
+                {
+                    ShowMainWindow();
+                    _vm.OpenModuleConfigById(id);
+                };
                 _trayPanel.QuitRequested += async (_, _) => await ExitApplicationAsync();
             }
 

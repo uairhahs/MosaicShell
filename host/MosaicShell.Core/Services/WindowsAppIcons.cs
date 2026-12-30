@@ -57,7 +57,7 @@ namespace MosaicShell.Core.Services
         }
 
         /// <summary>The file a bare name such as "notepad" starts, found the way Run finds it.</summary>
-        private static string? ProgramFile(string name)
+        internal static string? ProgramFile(string name)
         {
             string file = Path.HasExtension(name) ? name : name + ".exe";
             foreach (RegistryKey root in new[] { Registry.CurrentUser, Registry.LocalMachine })

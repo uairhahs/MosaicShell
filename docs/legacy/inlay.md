@@ -12,4 +12,4 @@ Rainmeter **Inlay** promised a customizable **Start menu replacement**.
 
 ## Host today
 
-Native Inlay overlay MVP (pins + search). See parity `tile_inlay_mvp`. Install stub: [`Tiles/Inlay`](../../Tiles/Inlay).
+A command palette with pinned apps, in one style (Base) made of the other tiles' parts. The old themes are gone. See parity `tile_inlay_mvp`. Install stub: [`Tiles/Inlay`](../../Tiles/Inlay).

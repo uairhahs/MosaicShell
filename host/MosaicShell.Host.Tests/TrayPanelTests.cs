@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -80,6 +81,24 @@ namespace MosaicShell.Host.Tests
             _ = runtime.IsRunning(ModuleIds.Phono).Should().BeTrue();
             _ = panel.IsVisible.Should().BeTrue("the native menu closed on every click; the panel does not");
             _ = Switches(panel).Should().OnlyContain(s => s.IsChecked == true);
+        }
+
+        [AvaloniaFact]
+        public void A_name_asks_for_its_modules_page_and_leaves_its_switch_alone()
+        {
+            (TrayPanel panel, _, TileRuntime runtime) = Open();
+            List<string> asked = [];
+            panel.ModuleRequested += asked.Add;
+            TextBlock name = panel.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Phono");
+            Point at = name.TranslatePoint(new Point(name.Bounds.Width / 2, name.Bounds.Height / 2), panel)!.Value;
+
+            panel.MouseDown(at, MouseButton.Left);
+            panel.MouseUp(at, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            _ = asked.Should().Equal(ModuleIds.Phono);
+            _ = runtime.IsRunning(ModuleIds.Phono).Should().BeFalse();
+            _ = panel.IsVisible.Should().BeFalse();
         }
 
         [AvaloniaFact]

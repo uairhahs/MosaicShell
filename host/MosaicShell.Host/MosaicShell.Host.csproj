@@ -13,7 +13,6 @@
     <AvaloniaResource Include="Assets\**" />
     <!-- Canonical logos from .github/res (source of truth) -->
     <AvaloniaResource Include="..\..\.github\res\MosaicShell.png" Link="Assets\MosaicShell.png" />
-    <AvaloniaResource Include="..\..\.github\res\logo-variants\compact-512.png" Link="Assets\logo-512.png" />
     <AvaloniaResource Include="..\..\.github\res\logo-variants\compact-256.png" Link="Assets\logo-256.png" />
   </ItemGroup>
 

@@ -2,12 +2,14 @@ using System.Collections.ObjectModel;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MosaicShell.Core.Capabilities.BuiltIn;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules.Settings;
 using MosaicShell.Core.Modules.Tessera;
+using MosaicShell.Core.Services;
 using MosaicShell.Host.Input;
 
 namespace MosaicShell.Host.ViewModels.ModulePage
@@ -258,7 +260,18 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         [NotifyPropertyChangedFor(nameof(Hint))]
         private string? _refusal;
 
-        public string Hint => !IsCapturing ? idleHint : Refusal ?? "Press the shortcut now. Esc cancels.";
+        /// <summary>Where the shortcut in use does not work; empty when it always does.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(Hint))]
+        private string _limit = "";
+
+        /// <summary>Called with the shortcut in use.</summary>
+        public void ShowLimitOf(string gesture)
+        {
+            Limit = page.Hotkeys.TakesFromSystem.Contains(gesture) ? HostPlatformText.Current.TakenShortcut(gesture) : "";
+        }
+
+        public string Hint => !IsCapturing ? $"{idleHint} {Limit}".Trim() : Refusal ?? "Press the shortcut now. Esc cancels.";
 
         [RelayCommand]
         private void Begin()
@@ -267,6 +280,24 @@ namespace MosaicShell.Host.ViewModels.ModulePage
             IsCapturing = true;
             Refusal = null;
             page.CapturingHotkey = this;
+            foreach (string gesture in page.Hotkeys.TakesFromSystem)
+            {
+                _ = HotkeyGestureParser.TryParse(gesture, out ModifierKeys modifiers, out int key);
+                _ = page.Hotkeys.Register(HeardAs(gesture), modifiers, key, () => Dispatcher.UIThread.Post(() => Hear(gesture)));
+            }
+        }
+
+        private static string HeardAs(string gesture)
+        {
+            return "capture:" + gesture;
+        }
+
+        private void Hear(string gesture)
+        {
+            if (IsCapturing)
+            {
+                Capture(gesture);
+            }
         }
 
         [RelayCommand]
@@ -276,6 +307,10 @@ namespace MosaicShell.Host.ViewModels.ModulePage
             {
                 IsCapturing = false;
                 page.CapturingHotkey = null;
+                foreach (string gesture in page.Hotkeys.TakesFromSystem)
+                {
+                    page.Hotkeys.Unregister(HeardAs(gesture));
+                }
             }
         }
 
@@ -333,6 +368,11 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         private string _gesture = "";
 
         public string GestureText => Gesture.Length > 0 ? Gesture : "None";
+
+        partial void OnGestureChanged(string value)
+        {
+            Listener.ShowLimitOf(value);
+        }
 
         public bool CanClear => Row.CanBeEmpty && Gesture.Length > 0;
 

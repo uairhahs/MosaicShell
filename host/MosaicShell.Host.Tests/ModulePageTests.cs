@@ -7,6 +7,7 @@ using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Settings;
 using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
 using MosaicShell.Host.ViewModels;
 using MosaicShell.Host.ViewModels.ModulePage;
@@ -222,6 +223,24 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
+        public void A_shortcut_the_system_keeps_from_the_window_is_heard_while_listening()
+        {
+            FakePageHost host = new();
+            ModulePageViewModel page = Page(ModuleIds.Inlay, host);
+            HotkeyRowViewModel hotkey = (HotkeyRowViewModel)page.Row("HotkeyGesture");
+            _ = host.Keys.TryInvoke("capture:Win+Space").Should().BeFalse("it is the system's until the row listens");
+
+            hotkey.Listener.BeginCommand.Execute(null);
+            _ = host.Keys.TryInvoke("capture:Win+Space").Should().BeTrue();
+            HeadlessPump.For(20);
+
+            _ = hotkey.Gesture.Should().Be("Win+Space");
+            _ = hotkey.Listener.Hint.Should().Contain("runs as administrator");
+            _ = page.CapturingHotkey.Should().BeNull();
+            _ = host.Keys.TryInvoke("capture:Win+Space").Should().BeFalse();
+        }
+
+        [AvaloniaFact]
         public void A_captured_shortcut_is_saved_and_a_reserved_one_is_refused()
         {
             ModulePageViewModel page = Page(ModuleIds.Inlay, new FakePageHost());
@@ -232,6 +251,7 @@ namespace MosaicShell.Host.Tests
             _ = hotkey.Listener.TryCapture(new KeyEventArgs { Key = Key.J, KeyModifiers = KeyModifiers.Control | KeyModifiers.Alt }).Should().BeTrue();
 
             _ = hotkey.Gesture.Should().Be("Ctrl+Alt+J");
+            _ = hotkey.Listener.Hint.Should().NotContain("administrator");
             _ = page.CapturingHotkey.Should().BeNull();
             _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).HotkeyGesture.Should().Be("Ctrl+Alt+J");
 
@@ -438,6 +458,8 @@ namespace MosaicShell.Host.Tests
         private sealed class FakePageHost : IModulePageHost
         {
             public DesktopFeatures Features { get; init; } = DesktopFeatures.All;
+            public FakeHotkeyService Keys { get; } = new() { TakesFromSystem = ["Win+Space"] };
+            public IHotkeyService Hotkeys => Keys;
             public bool SignInStart { get; set; } = true;
             public bool Installed { get; set; } = true;
             public bool Armed { get; set; }

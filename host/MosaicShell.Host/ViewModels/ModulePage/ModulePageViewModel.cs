@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Settings;
+using MosaicShell.Core.Services;
 
 namespace MosaicShell.Host.ViewModels.ModulePage
 {
@@ -73,6 +74,8 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         public bool CanPreview => _info.Kind is ModuleKind.Capability or ModuleKind.Hybrid;
 
         public string RemoveLabel => "Remove " + _info.DisplayName;
+
+        internal IHotkeyService Hotkeys => _host.Hotkeys;
 
         public IReadOnlyList<string> LaunchTargetLabels => _host.LaunchTargetLabels;
 

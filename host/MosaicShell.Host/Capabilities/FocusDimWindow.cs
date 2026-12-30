@@ -147,6 +147,23 @@ namespace MosaicShell.Host.Capabilities
         private const nint WsExNoActivate = 0x08000000;
         private const nint WsExToolWindow = 0x00000080;
 
+        /// <summary>The pointer in physical pixels on Windows; null elsewhere (Wayland does not give it out).</summary>
+        public static PixelPoint? PointerPosition()
+        {
+            return OperatingSystem.IsWindows() && GetCursorPos(out NativePoint at) ? new PixelPoint(at.X, at.Y) : null;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativePoint
+        {
+            public int X;
+            public int Y;
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetCursorPos(out NativePoint point);
+
         public static readonly IntPtr HwndTopmost = new(-1);
         public static readonly IntPtr HwndNoTopmost = new(-2);
         public static readonly IntPtr HwndBottom = new(1);

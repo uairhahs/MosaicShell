@@ -21,6 +21,9 @@ namespace MosaicShell.Core.Capabilities
         void FocusOverlay(string moduleId);
         void OpenModuleConfig(string moduleId);
         void RefreshOverlay(string moduleId);
+
+        /// <summary>Whether to make its overlay before it is asked for, so that it opens at once.</summary>
+        void KeepOverlayReady(string moduleId, bool ready);
         void PreviewFlyout(FlyoutRequest request);
 
         /// <summary>Says for a moment what a shortcut opened.</summary>
@@ -53,6 +56,7 @@ namespace MosaicShell.Core.Capabilities
         public void FocusOverlay(string moduleId) { }
         public void OpenModuleConfig(string moduleId) { }
         public void RefreshOverlay(string moduleId) { }
+        public void KeepOverlayReady(string moduleId, bool ready) { }
         public void PreviewFlyout(FlyoutRequest request) { }
         public void ShowLaunchNotice(LaunchNotice notice) { }
     }

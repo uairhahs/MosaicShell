@@ -14,9 +14,25 @@ namespace MosaicShell.Core.Modules
                 return false;
             }
 
+            return TryStart(Inlay.Addresses.IsWeb(target) ? "A web address" : "An app or file", () => StartInfo(target));
+        }
+
+        /// <summary>Runs a line in a terminal, which stays open for what it writes, and says whether that worked.</summary>
+        public static bool TryRunInTerminal(string line)
+        {
+            return TryStart("A terminal", () =>
+#if WINDOWS
+                new ProcessStartInfo("cmd.exe") { Arguments = "/k " + line, UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) });
+#else
+                Services.Linux.LinuxAppLauncher.InTerminal(line));
+#endif
+        }
+
+        private static bool TryStart(string kind, Func<ProcessStartInfo?> how)
+        {
             try
             {
-                ProcessStartInfo? start = StartInfo(target);
+                ProcessStartInfo? start = how();
                 if (start is null)
                 {
                     return false;
@@ -27,7 +43,9 @@ namespace MosaicShell.Core.Modules
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
             {
-                DiagnosticLog.Append("launcher.log", $"{target} did not start: {ex.Message}");
+                // Neither the target nor the message, which repeats it: either can be what somebody typed.
+                string reason = ex is System.ComponentModel.Win32Exception native ? $"error {native.NativeErrorCode}" : ex.GetType().Name;
+                DiagnosticLog.Append("launcher.log", $"{kind} did not start: {reason}");
                 return false;
             }
         }

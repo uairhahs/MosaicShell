@@ -170,16 +170,20 @@ namespace MosaicShell.Host.ViewModels
                 return;
             }
 
-            bool turnOn = !item.IsOn;
-            foreach (ModuleSwitchStep step in ModuleOnSwitch.Plan(info.Kind, item.IsInstalled, turnOn))
+            await SwitchAsync(info, !item.IsOn);
+            ModulePage?.RefreshSwitch();
+        }
+
+        /// <summary>Runs the switch's steps in order and stops at the first that fails.</summary>
+        private async Task SwitchAsync(ModuleInfo info, bool turnOn)
+        {
+            foreach (ModuleSwitchStep step in ModuleOnSwitch.Plan(info.Kind, ModuleCatalog.IsInstalled(info.Id), turnOn))
             {
-                if (!await ((IModulePageHost)this).RunStepAsync(item.Id, step))
+                if (!await ((IModulePageHost)this).RunStepAsync(info.Id, step))
                 {
                     break;
                 }
             }
-
-            ModulePage?.RefreshSwitch();
         }
 
         /// <summary>A list row's one action: Add, Turn on or Turn off.</summary>
@@ -189,11 +193,11 @@ namespace MosaicShell.Host.ViewModels
             return item is null ? Task.CompletedTask : item.IsInstalled ? ToggleModuleOnAsync(item) : AddModuleAsync(item);
         }
 
-        /// <summary>Add: install, then open the module's page with its switch ready.</summary>
+        /// <summary>Add: install, turn on, then open the module's page.</summary>
         [RelayCommand]
         private async Task AddModuleAsync(LibraryItemViewModel? item)
         {
-            if (item is null || IsBusy)
+            if (item is null || IsBusy || !ModuleCatalog.TryGet(item.Id, out ModuleInfo? info) || info is null)
             {
                 return;
             }
@@ -202,7 +206,8 @@ namespace MosaicShell.Host.ViewModels
             item.IsInstalling = true;
             try
             {
-                if (await ((IModulePageHost)this).RunStepAsync(item.Id, ModuleSwitchStep.Install))
+                await SwitchAsync(info, turnOn: true);
+                if (ModuleCatalog.IsInstalled(item.Id))
                 {
                     OpenModuleConfigById(item.Id);
                     RefreshShell();
@@ -216,7 +221,8 @@ namespace MosaicShell.Host.ViewModels
         }
 
         /// <summary>
-        /// Add from file: installs a third-party package (a folder or .zip with module.manifest.json) and opens its page.
+        /// Add from file: installs a third-party package (a folder or .zip with module.manifest.json), turns it on and
+        /// opens its page.
         /// The window picks the path; a failure is said in a toast.
         /// </summary>
         public async Task AddFromPackageAsync(string path)
@@ -232,6 +238,11 @@ namespace MosaicShell.Host.ViewModels
                 string id = await _installer.InstallFromPackageAsync(path);
                 StatusMessage = PackageInstallText.Installed(id, ModuleManifest.TryLoad(id)?.Kind);
                 RefreshLibrary();
+                if (ModuleCatalog.TryGet(id, out ModuleInfo? info) && info is not null)
+                {
+                    await SwitchAsync(info, turnOn: true);
+                }
+
                 OpenModuleConfigById(id);
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException or ArgumentException or UnauthorizedAccessException
@@ -299,6 +310,9 @@ namespace MosaicShell.Host.ViewModels
         public string StateLabel => ModuleListOrder.Label(ListState);
 
         public string RowActionLabel => ModuleListOrder.ActionLabel(ListState);
+
+        /// <summary>The row's name in the tray panel as a screen reader says it.</summary>
+        public string SettingsLabel => TrayMenu.SettingsLabel(Name);
 
         /// <summary>The row's action as a screen reader says it: "Add Mixdeck", not "Add" on every row.</summary>
         public string RowActionAutomationName => $"{RowActionLabel} {Name}";

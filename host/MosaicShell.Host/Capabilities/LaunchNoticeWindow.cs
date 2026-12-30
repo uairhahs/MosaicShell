@@ -8,6 +8,8 @@ using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Material.Icons;
+using Material.Icons.Avalonia;
 using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Services;
 using MosaicShell.Host.Tiles.Surfaces;
@@ -170,6 +172,14 @@ namespace MosaicShell.Host.Capabilities
             return new Border { Background = CardInk.Dim(0.55), Child = line };
         }
 
+        /// <summary>The icon of what opened, or a tick for something that was only done.</summary>
+        private static Control Mark(LaunchNotice notice, double side, CardInk ink, IAppIcons icons)
+        {
+            return notice.Target.Length > 0
+                ? new AppMark(notice.Name, side, true, ink, icons, notice.Target)
+                : new MaterialIcon { Kind = MaterialIconKind.Check, Width = side * 0.8, Height = side * 0.8, Foreground = ink.Accent };
+        }
+
         private static StackPanel Line(LaunchNotice notice, string text, double size, FontWeight weight, double icon, double gap, CardInk ink, IAppIcons icons)
         {
             TextBlock name = CardInk.Write(size, ink.Text, weight, text);
@@ -180,7 +190,7 @@ namespace MosaicShell.Host.Capabilities
                 Orientation = Orientation.Horizontal,
                 Spacing = gap,
                 VerticalAlignment = VerticalAlignment.Center,
-                Children = { new AppMark(notice.Name, icon, true, ink, icons, notice.Target), name },
+                Children = { Mark(notice, icon, ink, icons), name },
             };
         }
     }

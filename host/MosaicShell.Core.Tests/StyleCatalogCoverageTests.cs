@@ -16,12 +16,10 @@ namespace MosaicShell.Core.Tests
         private static readonly Dictionary<string, Func<bool>> CoversCatalogByType = new(StringComparer.Ordinal)
         {
             [nameof(PhonoLayoutCoverage)] = PhonoLayoutCoverage.CoversCatalog,
-            [nameof(InlayLayoutCoverage)] = InlayLayoutCoverage.CoversCatalog,
         };
 
         [Theory]
         [InlineData(nameof(PhonoLayoutCoverage))]
-        [InlineData(nameof(InlayLayoutCoverage))]
         public void Widget_and_capability_styles_have_coverage_entries(string coverageType)
         {
             _ = CoversCatalogByType[coverageType]().Should().BeTrue($"{coverageType} should classify every StyleCatalog id");
@@ -32,8 +30,6 @@ namespace MosaicShell.Core.Tests
         {
             _ = PhonoLayoutCoverage.IsFlagship("Compact").Should().BeTrue();
             _ = PhonoLayoutCoverage.IsFlagship("Simple").Should().BeTrue();
-            _ = InlayLayoutCoverage.IsFlagship("Windows11").Should().BeTrue();
-            _ = InlayLayoutCoverage.IsFlagship("Win11").Should().BeTrue();
             _ = TesseraLayoutCoverage.IsPolished("MaterialYou").Should().BeTrue();
             _ = TesseraLayoutCoverage.IsPolished("Pixel").Should().BeTrue();
             _ = TesseraLayoutCoverage.UsesStackedMediaStrip("MaterialYou").Should().BeFalse();

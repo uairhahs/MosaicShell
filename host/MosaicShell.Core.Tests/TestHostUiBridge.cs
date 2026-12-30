@@ -52,6 +52,13 @@ namespace MosaicShell.Core.Tests
         public void OpenModuleConfig(string moduleId) { }
         public void RefreshOverlay(string moduleId) { }
 
+        public HashSet<string> KeptReady { get; } = [];
+
+        public void KeepOverlayReady(string moduleId, bool ready)
+        {
+            _ = ready ? KeptReady.Add(moduleId) : KeptReady.Remove(moduleId);
+        }
+
         public void PreviewFlyout(FlyoutRequest request)
         {
             PreviewCount++;

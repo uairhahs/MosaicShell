@@ -45,7 +45,6 @@ namespace MosaicShell.Core.Tests
         [InlineData("Tessera", /*lang=json,strict*/ """{"Style":"Win11"}""", "Fluent")]
         [InlineData("Chrono", /*lang=json,strict*/ """{"Style":"Center","ShowSeconds":true}""", "Square")]
         [InlineData("Phono", /*lang=json,strict*/ """{"Style":"Simple","ShowArtist":true}""", "Compact")]
-        [InlineData("Inlay", /*lang=json,strict*/ """{"Style":"Win11"}""", "Windows11")]
         public void ModuleSettingsStore_migrates_legacy_style_ids_on_load(
             string moduleId, string json, string expectedStyle)
         {
@@ -58,7 +57,6 @@ namespace MosaicShell.Core.Tests
                 "Tessera" => ModuleSettingsStore.Load(moduleId, () => new TesseraSettings()).Style,
                 "Chrono" => ModuleSettingsStore.Load(moduleId, () => new ChronoSettings()).Style,
                 "Phono" => ModuleSettingsStore.Load(moduleId, () => new PhonoSettings()).Style,
-                "Inlay" => ModuleSettingsStore.Load(moduleId, () => new InlaySettings()).Style,
                 _ => throw new ArgumentOutOfRangeException(nameof(moduleId))
             };
 

@@ -20,6 +20,8 @@ namespace MosaicShell.Core.Services.Linux
             WorkingDirectory = values.GetValueOrDefault("Path") is { Length: > 0 } path ? path : null;
             Icon = values.GetValueOrDefault("Icon") is { Length: > 0 } icon ? icon : null;
             WindowClass = values.GetValueOrDefault("StartupWMClass") is { Length: > 0 } window ? window : null;
+            Words = $"{values.GetValueOrDefault("GenericName")} {(values.GetValueOrDefault("Keywords") ?? values.GetValueOrDefault("X-KDE-Keywords"))?.Replace(',', ' ').Replace(';', ' ')}".Trim();
+            IsSettingsPage = values.GetValueOrDefault("X-KDE-AliasFor") == "systemsettings" && !IsTrue(values, "Hidden");
             _hidden = IsTrue(values, "NoDisplay") || IsTrue(values, "Hidden");
             _onlyShowIn = values.TryGetValue("OnlyShowIn", out string? only) ? List(only) : null;
             _notShowIn = List(values.GetValueOrDefault("NotShowIn") ?? "");
@@ -40,6 +42,12 @@ namespace MosaicShell.Core.Services.Linux
 
         /// <summary>What its windows call themselves.</summary>
         public string? WindowClass { get; }
+
+        /// <summary>What kind of app it is and what else it is looked for by, untranslated.</summary>
+        public string Words { get; }
+
+        /// <summary>A page of Plasma's System Settings, which launchers are to list only where they list those.</summary>
+        public bool IsSettingsPage { get; }
 
         /// <summary>Whether a launcher shows it on <paramref name="desktops"/> (the parts of XDG_CURRENT_DESKTOP).</summary>
         public bool IsListedOn(IReadOnlyList<string> desktops)

@@ -182,6 +182,9 @@ namespace MosaicShell.Host.ViewModels
 
         public bool IsModuleConfigOpening { get; private set; }
 
+        /// <summary>Where a module's page was opened from, for when the module is removed there.</summary>
+        private string _pageBeforeModule = "Home";
+
         [RelayCommand]
         private void Navigate(string page)
         {
@@ -277,6 +280,12 @@ namespace MosaicShell.Host.ViewModels
             TesseraConfigPreviewReady = false;
             try
             {
+                if (!IsModuleConfig)
+                {
+                    // Not the first run's page, which is over by then.
+                    _pageBeforeModule = IsHome ? "Home" : ModuleCatalog.IsCapability(info.Id) ? "Modules" : "Widgets";
+                }
+
                 CloseModulePage();
                 ConfigModuleId = info.Id;
                 ConfigModuleTitle = info.DisplayName;

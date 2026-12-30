@@ -90,6 +90,9 @@ namespace MosaicShell.Core.Services
     {
         bool Register(string id, ModifierKeys modifiers, int virtualKey, Action callback);
         void Unregister(string id);
+
+        /// <summary>Shortcuts of the system's own that this can take. The system keeps them from a window that waits for one.</summary>
+        IReadOnlyList<string> TakesFromSystem => [];
     }
 
     [Flags]
@@ -175,6 +178,12 @@ namespace MosaicShell.Core.Services
 
         /// <summary>The icons of the installed apps; none unless a platform factory says otherwise.</summary>
         public IAppIcons AppIcons { get; init; } = new NoAppIcons();
+
+        /// <summary>Locking, restarting and the like; none unless a platform factory says otherwise.</summary>
+        public ISystemCommands SystemCommands { get; init; } = new NoSystemCommands();
+
+        /// <summary>The open windows of the installed apps; none unless a platform factory says otherwise.</summary>
+        public IRunningApps RunningApps { get; init; } = new NoRunningApps();
 
         /// <summary>The time, for whatever shows it.</summary>
         public TimeProvider Clock { get; init; } = TimeProvider.System;
@@ -307,8 +316,9 @@ namespace MosaicShell.Core.Services
 
             // One pactl subscription serves per-app audio and the output devices; disposing it twice is harmless.
             Linux.PulseAppAudioService streams = new();
+            Linux.KWinAppWindowActivator? windows = Xdg.XdgCurrentDesktop.IsPlasma(desktop) ? new() : null;
             Mpris.MprisMediaSessionService mpris = new(new Linux.DBusMprisBus(), new Mpris.MprisArtSource(),
-                windows: Xdg.XdgCurrentDesktop.IsPlasma(desktop) ? new Linux.KWinAppWindowActivator() : null);
+                windows: windows);
             IMediaSessionService media;
             List<IDisposable> companions = [];
             if (browserSources)
@@ -356,7 +366,9 @@ namespace MosaicShell.Core.Services
                 CreateLinuxVolumeKeyStep(desktop),
                 accent,
                 new Linux.SysfsBatteryService(),
-                Linux.LinuxAppIcons.ForCurrentUser());
+                Linux.LinuxAppIcons.ForCurrentUser(),
+                new Linux.LinuxSystemCommands(desktop, Linux.LinuxAppLauncher.IsOnPath),
+                new Linux.LinuxRunningApps(windows, Linux.LinuxAppLauncher.Find));
         }
 
         /// <summary>Capability shortcuts through KDE's KGlobalAccel on Plasma; elsewhere none (GNOME has no route yet).</summary>
@@ -483,7 +495,9 @@ namespace MosaicShell.Core.Services
             IVolumeKeyStep? volumeKeyStep = null,
             ISystemAccent? accent = null,
             IBatteryService? battery = null,
-            IAppIcons? appIcons = null)
+            IAppIcons? appIcons = null,
+            ISystemCommands? systemCommands = null,
+            IRunningApps? runningApps = null)
         {
             return new HostServices
             {
@@ -491,6 +505,8 @@ namespace MosaicShell.Core.Services
                 Accent = accent ?? new DefaultSystemAccent(),
                 Battery = battery ?? new NoBatteryService(),
                 AppIcons = appIcons ?? new NoAppIcons(),
+                SystemCommands = systemCommands ?? new NoSystemCommands(),
+                RunningApps = runningApps ?? new NoRunningApps(),
                 Features = features ?? HostPlatform.DesktopFeatures.None,
                 Audio = audio ?? new NullAudioService(),
                 AppAudio = appAudio ?? new NullAppAudioService(),
@@ -549,6 +565,8 @@ namespace MosaicShell.Core.Services
                 Accent = new WindowsSystemAccent(),
                 Battery = new WindowsBatteryService(),
                 AppIcons = new WindowsAppIcons(),
+                SystemCommands = new WindowsSystemCommands(),
+                RunningApps = new WindowsRunningApps(),
             };
         }
 

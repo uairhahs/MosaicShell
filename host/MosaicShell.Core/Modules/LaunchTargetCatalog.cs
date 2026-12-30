@@ -1,7 +1,11 @@
 namespace MosaicShell.Core.Modules
 {
     /// <summary>Searchable launch targets for Inlay pins / Chord actions.</summary>
-    public sealed record LaunchTarget(string DisplayName, string Target, string Group);
+    public sealed record LaunchTarget(string DisplayName, string Target, string Group)
+    {
+        /// <summary>More words it is found by.</summary>
+        public string Words { get; init; } = "";
+    }
 
     public static class LaunchTargetCatalog
     {
@@ -21,10 +25,11 @@ namespace MosaicShell.Core.Modules
             return _cached;
         }
 
-        /// <summary>Looks for apps again the next time they are asked for, so one installed since then is found.</summary>
-        public static void Refresh()
+        /// <summary>Looks for apps again, so one installed since then is found. It reads many files: not for the UI thread.</summary>
+        public static IReadOnlyList<LaunchTarget> Renew()
         {
             _cached = null;
+            return All();
         }
 
         /// <summary>The apps by name, then the settings pages. An app that is there twice is listed once.</summary>
@@ -35,6 +40,12 @@ namespace MosaicShell.Core.Modules
                 .DistinctBy(t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(t => t.Group is SettingsGroup or ShellGroup)
                 .ThenBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+        }
+
+        /// <summary>A page of the system's settings, not an app.</summary>
+        public static bool IsSettings(LaunchTarget target)
+        {
+            return target.Group == SettingsGroup;
         }
 
         /// <summary>One of the entries that every Windows has, and nothing else does.</summary>
@@ -118,7 +129,9 @@ namespace MosaicShell.Core.Modules
         private static IEnumerable<LaunchTarget> Installed()
         {
             return OperatingSystem.IsLinux()
-                ? Services.Linux.LinuxAppLauncher.Apps().Select(app => new LaunchTarget(app.Entry.Name, app.Id, "Apps"))
+                ? Services.Linux.LinuxAppLauncher.Apps().Select(app => new LaunchTarget(app.Entry.Name, app.Id, "Apps") { Words = app.Entry.Words })
+                    .Concat(Services.Linux.LinuxAppLauncher.SettingsPages().Select(page =>
+                        new LaunchTarget("Settings - " + page.Entry.Name, page.Id, SettingsGroup) { Words = page.Entry.Words }))
                 : [];
         }
 #else

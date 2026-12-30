@@ -22,6 +22,7 @@ namespace MosaicShell.Host.Tests
     public sealed class ChordTileTests : HeadlessHostTest
     {
         private readonly List<string> _opened = [];
+        private FakeRunningApps _running = new();
         private bool _opens = true;
         private bool _closed;
 
@@ -33,7 +34,7 @@ namespace MosaicShell.Host.Tests
                 Style = style,
                 Actions = [.. names.Select(n => new ChordAction { Name = n, Target = "/apps/" + n.ToLowerInvariant() })],
             });
-            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, new ChordTileView(HostServicesFakes.Create().Accent, new NoAppIcons(), target =>
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, new ChordTileView(HostServicesFakes.Create().Accent, new NoAppIcons(), _running, target =>
             {
                 _opened.Add(target);
                 return _opens;
@@ -77,6 +78,48 @@ namespace MosaicShell.Host.Tests
 
             _ = _opened.Should().Equal("/apps/calculator");
             _ = _closed.Should().BeTrue();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void An_app_that_is_open_is_shown_and_not_started_again(bool click)
+        {
+            _running = new() { Open = { "/apps/files" } };
+            TileOverlayWindow window = Open(ChordLook.Grid, "Files", "Browser");
+
+            if (click)
+            {
+                Button files = Tile(window, "Files");
+                Point at = files.TranslatePoint(new Point(files.Bounds.Width / 2, files.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+                HeadlessPump.For(30);
+            }
+            else
+            {
+                Press(window, Key.Enter);
+            }
+
+            _ = _running.Shown.Should().Equal("/apps/files");
+            _ = _opened.Should().BeEmpty();
+            _ = _closed.Should().BeTrue();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Ctrl_N_opens_another_window_where_windows_can_be_shown(bool canShow)
+        {
+            _running = new() { Open = { "/apps/files" }, CanShow = canShow };
+            TileOverlayWindow window = Open(ChordLook.Grid, "Files");
+
+            window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.None, null);
+            HeadlessPump.For(30);
+
+            _ = _running.Shown.Should().BeEmpty();
+            _ = _opened.Should().HaveCount(canShow ? 1 : 0);
+            _ = _closed.Should().Be(canShow);
         }
 
         [AvaloniaFact]
@@ -203,7 +246,7 @@ namespace MosaicShell.Host.Tests
         public void It_goes_back_to_where_it_was_moved_in_the_same_style(string style, int x, int y, bool stays)
         {
             Open(style, "A", "B").Close();
-            ChordTileView view = new(HostServicesFakes.Create().Accent, new NoAppIcons(), _ => true);
+            ChordTileView view = new(HostServicesFakes.Create().Accent, new NoAppIcons(), _running, _ => true);
             _ = ModuleCatalog.TryGet(ModuleIds.Chord, out ModuleInfo? info);
             TileOverlayWindow window = new(info!, view, NullHostUiBridge.Instance, HostServicesFakes.Create().TransparencyEffects);
             window.PutBack(new TileSessionState(ModuleIds.Chord, x, y, 100, 100) { MovedFrom = nameof(AlignPreset.Center) });
@@ -237,7 +280,7 @@ namespace MosaicShell.Host.Tests
         public void Without_actions_it_leads_to_the_Hub()
         {
             ModuleSettingsStore.Save(ModuleIds.Chord, new ChordSettings { Version = 1, Actions = [] });
-            ChordTileView view = new(HostServicesFakes.Create().Accent, new NoAppIcons(), _ => true);
+            ChordTileView view = new(HostServicesFakes.Create().Accent, new NoAppIcons(), _running, _ => true);
             int asked = 0;
             view.ConfigureRequested += (_, _) => asked++;
             TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Chord, view);

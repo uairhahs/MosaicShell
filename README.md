@@ -36,6 +36,7 @@
   - [Mixdeck: a level for each app](#mixdeck-a-level-for-each-app)
   - [Canvas: what your computer is doing](#canvas-what-your-computer-is-doing)
   - [Chord: your apps and folders](#chord-your-apps-and-folders)
+  - [Inlay: find or run anything](#inlay-find-or-run-anything)
   - [Substrate: quick settings](#substrate-quick-settings)
   - [Moving and resizing widgets](#moving-and-resizing-widgets)
 - [Credits](#credits)
@@ -69,8 +70,8 @@ Show it on screen to try each. Done takes you to Home.
 ![First start: "MosaicShell is ready", with Tessera and Mixdeck on, each with Show it on screen, and Done.](.github/res/hub/first-run.png)
 
 With the window closed, MosaicShell keeps running in the tray. Its menu has a switch for each module. On Windows,
-left-click the icon instead for a panel of switches that stays open while you turn several on and off. On GNOME the
-switches are in MosaicShell's top bar menu.
+left-click the icon instead for a panel of switches that stays open while you turn several on and off; a name in it opens that tile's settings.
+On GNOME the switches are in MosaicShell's top bar menu.
 
 ![The tray panel: a switch for Tessera and Mixdeck, then Open MosaicShell and Quit MosaicShell.](.github/res/hub/tray-panel.png)
 
@@ -235,7 +236,7 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | --------- | ----------------------------------------------------------------- | ------- |
 | Tessera   | Volume, brightness and media pop-ups in place of the system's own | MPL-2.0 |
 | Mixdeck   | A volume mixer with four styles and a level for each app          | MPL-2.0 |
-| Inlay     | A start-menu launcher with pinned apps and search                 | MPL-2.0 |
+| Inlay     | A command palette for apps, settings, sums and commands           | MPL-2.0 |
 | Slate     | A full-screen clock with four styles for when you step away       | MPL-2.0 |
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
 | Substrate | Quick settings: volume, brightness and what is playing            | MPL-2.0 |
@@ -314,10 +315,29 @@ Plain writes them on the wallpaper with bars made of slashes. A figure turns ora
 ![Chord in its two styles, Grid and Dock, and finding an app by typing.](.github/res/promo/chord-styles.png)
 
 Chord shows your actions as tiles, with the icons your system uses for them. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
+An app that is already open comes to the front instead of starting again, on Windows and KDE Plasma; Ctrl+N opens another window of it.
 Its Grid style opens in the middle of the screen and Dock as one row at the bottom. It closes once something opens, or when you press its shortcut again.
 
-An action can have a shortcut of its own, which opens it without Chord; add one on Chord's page. A short notice then says what
+An action can have a shortcut of its own, which opens it, or shows its open window, without Chord; add one on Chord's page. A short notice then says what
 opened, at the bottom, in the middle or at the side of the screen, or not at all.
+
+### Inlay: find or run anything
+
+![Inlay open, finding an app by typing, the volume as a bar in its list, and the answer to a sum.](.github/res/promo/inlay.png)
+
+Press Meta+Space (Ctrl+Alt+Space on Windows, where you can also choose Win+Space, which works except while an app that runs as administrator is in front) and type. Inlay lists apps, settings pages, MosaicShell's own tiles and commands
+such as Lock or Restart, the best match first, with what you use most moved up. Enter does the obvious thing and Ctrl+K lists
+the rest, such as pinning an app or adding it to Chord. Commands that could lose work ask first.
+
+- **An app that is already open** comes to the front instead of starting again, on Windows and KDE Plasma. Ctrl+N opens
+  another window of it.
+- **Sums:** `18% of 249.99` or `3 x 4` shows the answer, and Enter copies it.
+- **Volume and brightness** are bars in the list. The left and right arrow keys change them.
+- **One kind of thing only:** start with `$` for settings pages, `=` for a sum, `>` to run a command in a terminal, or `?` to
+  search the web.
+
+A web search is always the last result. Nothing is sent until you choose it, and it then opens in your browser with the search
+engine set on Inlay's page.
 
 ### Substrate: quick settings
 

@@ -10,6 +10,8 @@ namespace MosaicShell.Core.Capabilities.Ipc
     /// </summary>
     public sealed class RemoteCapabilityHost : ICapabilityHost
     {
+        private const int RetryDelayMs = 20;
+
         private readonly Lock _sendGate = new();
         private ClientConnection? _connection;
         private int _nextId;
@@ -30,32 +32,48 @@ namespace MosaicShell.Core.Capabilities.Ipc
             SendRequest(new CapabilityControlMessage(CapabilityControlMessageType.GetArmedIds, NextId()))
                 .StringList?.ToList() ?? [];
 
+        /// <summary>
+        /// True once the Worker has answered. Being let in is not enough: on Linux a Worker that is still closing its last
+        /// connection lets the next one in and then drops it, so a dropped one is tried again while there is time.
+        /// </summary>
         public bool TryConnect(string pipeName = CapabilityIpcControlPolicy.PipeName)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            try
+            using CancellationTokenSource timeout = new(CapabilityIpcControlPolicy.ConnectTimeoutMs);
+            while (!timeout.IsCancellationRequested)
             {
-                NamedPipeClientStream pipe = new(
-                    ".",
-                    pipeName,
-                    PipeDirection.InOut,
-                    PipeOptions.Asynchronous);
-
-                using CancellationTokenSource timeout = new(CapabilityIpcControlPolicy.ConnectTimeoutMs);
-                pipe.ConnectAsync(timeout.Token).GetAwaiter().GetResult();
-
-                lock (_sendGate)
+                ClientConnection? connection = null;
+                try
                 {
-                    _connection?.Dispose();
-                    _connection = new ClientConnection(pipe);
-                }
+                    NamedPipeClientStream pipe = new(
+                        ".",
+                        pipeName,
+                        PipeDirection.InOut,
+                        PipeOptions.Asynchronous);
+                    pipe.ConnectAsync(timeout.Token).GetAwaiter().GetResult();
+                    connection = new ClientConnection(pipe);
+                    _ = connection.SendRequest(new CapabilityControlMessage(CapabilityControlMessageType.GetArmedIds, NextId()));
+                    lock (_sendGate)
+                    {
+                        _connection?.Dispose();
+                        _connection = connection;
+                    }
 
-                return true;
+                    return true;
+                }
+                catch (IOException)
+                {
+                    connection?.Dispose();
+                    Thread.Sleep(RetryDelayMs);
+                }
+                catch
+                {
+                    connection?.Dispose();
+                    return false;
+                }
             }
-            catch
-            {
-                return false;
-            }
+
+            return false;
         }
 
         public bool IsArmed(string moduleId)
@@ -181,9 +199,16 @@ namespace MosaicShell.Core.Capabilities.Ipc
                     long deadline = Environment.TickCount64 + CapabilityIpcControlPolicy.ConnectTimeoutMs;
                     while (Environment.TickCount64 < deadline)
                     {
+                        // Asked first: the answer may be the last thing that came.
+                        bool peerGone = _peerGone;
                         if (_responses.TryRemove(request.RequestId, out CapabilityControlMessage? response))
                         {
                             return response;
+                        }
+
+                        if (peerGone)
+                        {
+                            throw new IOException("Capability control IPC closed before it answered.");
                         }
 
                         Thread.Sleep(5);

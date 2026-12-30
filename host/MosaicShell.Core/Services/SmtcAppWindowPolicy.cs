@@ -1,7 +1,11 @@
 namespace MosaicShell.Core.Services
 {
     /// <summary>One top-level window: its handle, title, taskbar identity and the program that owns it.</summary>
-    public sealed record AppWindow(nint Handle, string Title, string? AppUserModelId, string? ProgramName);
+    public sealed record AppWindow(nint Handle, string Title, string? AppUserModelId, string? ProgramName)
+    {
+        /// <summary>The whole path of the program, where it can be read.</summary>
+        public string? ProgramPath { get; init; }
+    }
 
     /// <summary>
     /// Which window belongs to the app Windows' media controls name. That name is the app's taskbar identity (Store apps,

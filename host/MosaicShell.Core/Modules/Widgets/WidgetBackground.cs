@@ -84,6 +84,7 @@ namespace MosaicShell.Core.Modules.Widgets
                 ModuleIds.Canvas => ModuleSettingsStore.Load(moduleId, () => new CanvasSettings()),
                 ModuleIds.Mixdeck => ModuleSettingsStore.Load(moduleId, () => new MixdeckSettings()),
                 ModuleIds.Chord => ModuleSettingsStore.Load(moduleId, () => new ChordSettings()),
+                ModuleIds.Inlay => ModuleSettingsStore.Load(moduleId, () => new InlaySettings()),
                 _ => null,
             };
             return settings?.Background ?? WidgetBackgrounds.Solid;

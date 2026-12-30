@@ -10,18 +10,35 @@ namespace MosaicShell.Core.Tests.Linux
         private static readonly AppWindowTarget Target = new(57814, "vivaldi-stable", "On You");
 
         [LinuxBusFact]
-        public async Task It_loads_the_script_runs_it_and_unloads_it()
+        public async Task It_says_that_there_was_a_window()
+        {
+            await Run(KWinActivatePolicy.Found, found: true);
+        }
+
+        [LinuxBusFact]
+        public async Task It_says_that_there_was_none()
+        {
+            await Run("none", found: false);
+        }
+
+        [LinuxBusFact]
+        public async Task A_kwin_that_says_nothing_had_no_window()
+        {
+            await Run(report: null, found: false);
+        }
+
+        private static async Task Run(string? report, bool found)
         {
             using PrivateDBus dbus = PrivateDBus.Start();
-            using FakeKWinReporter kwin = await FakeKWinReporter.StartAsync(dbus.Address, report: null);
+            using FakeKWinReporter kwin = await FakeKWinReporter.StartAsync(dbus.Address, report);
             using KWinAppWindowActivator activator = new(dbus.Address);
 
-            await activator.ActivateAsync(Target);
+            _ = (await activator.ActivateAsync(Target)).Should().Be(found);
 
             string load = "loadScript " + KWinActivatePolicy.ScriptName;
             string unload = "unloadScript " + KWinActivatePolicy.ScriptName;
             _ = kwin.Calls().Should().Equal(unload, load, "start", unload);
-            _ = kwin.LoadedScript.Should().Be(KWinActivatePolicy.Script(Target));
+            _ = kwin.LoadedScript.Should().StartWith(KWinActivatePolicy.Script(Target, "*")[..200]);
         }
 
         [LinuxBusFact]
@@ -31,8 +48,8 @@ namespace MosaicShell.Core.Tests.Linux
             using KWinAppWindowActivator noKWin = new(dbus.Address);
             using KWinAppWindowActivator noBus = new(address: "");
 
-            await noKWin.ActivateAsync(Target);
-            await noBus.ActivateAsync(Target);
+            _ = (await noKWin.ActivateAsync(Target)).Should().BeFalse();
+            _ = (await noBus.ActivateAsync(Target)).Should().BeFalse();
         }
     }
 }

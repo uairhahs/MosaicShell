@@ -92,6 +92,11 @@ namespace MosaicShell.Host.Capabilities
             Dispatcher.UIThread.Post(() => getTileHost().Refresh(moduleId));
         }
 
+        public void KeepOverlayReady(string moduleId, bool ready)
+        {
+            Dispatcher.UIThread.Post(() => getTileHost().KeepReady(moduleId, ready));
+        }
+
         public void PreviewFlyout(FlyoutRequest request)
         {
             Dispatcher.UIThread.Post(() => flyouts.Show(request));
