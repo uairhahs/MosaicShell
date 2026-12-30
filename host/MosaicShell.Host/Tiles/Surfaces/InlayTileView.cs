@@ -218,7 +218,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             CloseMenu();
             _choices.Clear();
             _tiles = 0;
-            StackPanel rows = new();
+            StackPanel rows = new() { Width = Wide };
             string? title = null;
             if (_asked is { } asked)
             {
@@ -232,7 +232,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
             else
             {
-                foreach (PaletteItem item in Found().Find(Typed))
+                IReadOnlyList<PaletteItem> found = Found().Find(Typed);
+                rows.Width = found.Count > Rows ? Wide - CardScroll.BarRoom : Wide;
+                foreach (PaletteItem item in found)
                 {
                     Add(rows, item);
                 }
@@ -302,17 +304,17 @@ namespace MosaicShell.Host.Tiles.Surfaces
             if (item.Level != PaletteLevel.None)
             {
                 FillBar bar = new(item.Title, 14, _ink.Fill, _ink, level => SetLevel(item.Level, level));
-                Border frame = new() { Width = Wide, Padding = new Thickness(2), Margin = new Thickness(0, 0, 0, 4), CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(2), Child = bar };
+                Border frame = new() { Width = rows.Width, Padding = new Thickness(2), Margin = new Thickness(0, 0, 0, 4), CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(2), Child = bar };
                 choice = new Choice(item, frame, on => frame.BorderBrush = on ? _ink.Accent : Brushes.Transparent) { Bar = bar };
             }
             else if (item.Answer is not null)
             {
-                InlayAnswer answer = new(item, Wide, _ink, Press) { Margin = new Thickness(0, 0, 0, 4) };
+                InlayAnswer answer = new(item, rows.Width, _ink, Press) { Margin = new Thickness(0, 0, 0, 4) };
                 choice = new Choice(item, answer, answer.Light);
             }
             else
             {
-                InlayRow row = new(item, _asked is null ? Typed : "", Wide, _ink, _services.AppIcons, Press);
+                InlayRow row = new(item, _asked is null ? Typed : "", rows.Width, _ink, _services.AppIcons, Press);
                 choice = new Choice(item, row, row.Light);
             }
 

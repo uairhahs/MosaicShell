@@ -24,6 +24,7 @@ namespace MosaicShell.Host.Tests
             new("Files", "/apps/files", ""),
             new("Firefox", "/apps/firefox", ""),
             new("Calculator", "/apps/calc", ""),
+            .. Enumerable.Range(1, 12).Select(n => new LaunchTarget($"Editor {n}", $"/apps/editor{n}", "")),
         ];
 
         private readonly List<string> _opened = [];
@@ -269,6 +270,27 @@ namespace MosaicShell.Host.Tests
             _ = window.ClientSize.Should().Be(full);
             _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).Scale.Should().Be(100);
             window.Close();
+        }
+
+        [AvaloniaTheory]
+        [InlineData("fi")]
+        [InlineData("e")]
+        public void Every_result_shows_its_whole_width(string typed)
+        {
+            TileOverlayWindow window = Open();
+            Type(window, typed);
+
+            List<InlayRow> rows = [.. window.GetVisualDescendants().OfType<InlayRow>()];
+            _ = (rows.Count > 8).Should().Be(typed == "e", "a longer list scrolls");
+            StackPanel list = (StackPanel)rows[0].Parent!;
+            ScrollViewer? scroll = list.FindAncestorOfType<ScrollViewer>();
+            double room = scroll?.Bounds.Width ?? list.Bounds.Width;
+            foreach (InlayRow row in rows)
+            {
+                double left = row.TranslatePoint(default, scroll ?? (Visual)list)!.Value.X;
+                _ = left.Should().BeGreaterThanOrEqualTo(0);
+                _ = (left + row.Bounds.Width).Should().BeLessThanOrEqualTo(room);
+            }
         }
 
         [AvaloniaTheory]
