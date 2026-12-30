@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using FluentAssertions;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Capabilities.Ipc;
@@ -30,6 +31,20 @@ namespace MosaicShell.Core.Tests
 
             _ = client.TryConnect(pipeName: NewPipeName()).Should().BeFalse();
             _ = client.IsConnected.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task A_server_that_hangs_up_without_an_answer_does_not_count_as_connected()
+        {
+            // What a Host meets on Linux when it starts while the Worker is still letting go of the one before.
+            string name = NewPipeName();
+            NamedPipeServerStream server = new(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            Task hangUp = server.WaitForConnectionAsync().ContinueWith(_ => server.Dispose(), TaskScheduler.Default);
+            using RemoteCapabilityHost client = new();
+
+            _ = client.TryConnect(pipeName: name).Should().BeFalse();
+            _ = client.IsConnected.Should().BeFalse();
+            await hangUp;
         }
 
         [Fact]
@@ -147,16 +162,10 @@ namespace MosaicShell.Core.Tests
             _ = first.IsArmed("Tessera").Should().BeTrue();
             first.Dispose();
 
-            // The server notices the peer is gone on its own thread; give the next instance a moment to open.
-            RemoteCapabilityHost? second = null;
-            bool reconnected = SpinWait.SpinUntil(
-                () => (second = new RemoteCapabilityHost()).TryConnect(pipeName: pipe), TimeSpan.FromSeconds(10));
+            // At once, as the app does: the server notices on its own thread that the first one is gone.
+            using RemoteCapabilityHost second = Connect(pipe);
 
-            _ = reconnected.Should().BeTrue("a Worker that outlives its Host must accept the next Host");
-            using (second)
-            {
-                _ = second!.IsArmed("Tessera").Should().BeTrue();
-            }
+            _ = second.IsArmed("Tessera").Should().BeTrue("a Worker that outlives its Host must accept the next Host");
         }
 
         [Fact]
