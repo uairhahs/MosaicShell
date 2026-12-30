@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules.Widgets;
 using MosaicShell.Core.Runtime;
 
@@ -35,6 +36,25 @@ namespace MosaicShell.Host.Tiles.Surfaces
     public interface IPlacedTile
     {
         AlignPreset Place { get; }
+    }
+
+    /// <summary>
+    /// A tile whose content grows and shrinks all the time. On X11 a new size can cross with the window manager's word on
+    /// the last one, so only dragging its edge counts as the user's choice of a size.
+    /// </summary>
+    public interface IGrowingTile;
+
+    /// <summary>A tile that opens on a screen of its choice, not always on the one in use.</summary>
+    public interface IScreenChoice
+    {
+        bool OnMainScreen { get; }
+    }
+
+    /// <summary>A tile that reaches the rest of MosaicShell: its tiles, the Hub and its notices.</summary>
+    public interface IBridgedTile
+    {
+        /// <summary>Called once, before the tile is shown.</summary>
+        void Connect(IHostUiBridge hostUi);
     }
 
     /// <summary>A tile that can send the user to its page in the Hub.</summary>

@@ -10,13 +10,20 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         [
             with(StringComparer.OrdinalIgnoreCase),
             "Win+A", "Win+S", "Win+Q", "Win+E", "Win+I", "Win+L", "Win+D", "Win+R", "Win+X",
-            "Win+Tab", "Win+Space", "Win+V", "Win+N", "Win+W", "Win+H", "Win+K", "Win+P",
+            "Win+Tab", "Win+V", "Win+N", "Win+W", "Win+H", "Win+K", "Win+P",
             "Win+U", "Win+G", "Win+Z", "Ctrl+Esc"
         ];
 
         public static bool IsLikelyOsReserved(string gesture)
         {
-            return !string.IsNullOrWhiteSpace(gesture) && OsReserved.Contains(Normalize(gesture));
+            return IsLikelyOsReserved(gesture, OperatingSystem.IsWindows());
+        }
+
+        /// <summary>Win+Space changes the keyboard language on Windows, and is free elsewhere.</summary>
+        internal static bool IsLikelyOsReserved(string gesture, bool windows)
+        {
+            return !string.IsNullOrWhiteSpace(gesture)
+                && (OsReserved.Contains(Normalize(gesture)) || (windows && Normalize(gesture) == "Win+Space"));
         }
 
         public static string Normalize(string gesture)
@@ -42,7 +49,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         {
             return moduleId.ToLowerInvariant() switch
             {
-                "inlay" => "Ctrl+Alt+I",
+                "inlay" => Settings.InlaySettings.DefaultShortcut,
                 "chord" => "Ctrl+Alt+K",
                 "substrate" => "Ctrl+Alt+Q",
                 "mixdeck" => "Ctrl+Alt+X",

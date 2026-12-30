@@ -144,7 +144,7 @@ namespace MosaicShell.Core.Tests
         public void HotkeyGestureParser_replaces_os_reserved_defaults()
         {
             _ = HotkeyGestureParser.IsLikelyOsReserved("Win+S").Should().BeTrue();
-            _ = HotkeyGestureParser.EnsureRegisterable("Inlay", "Win+S").Should().Be("Ctrl+Alt+I");
+            _ = HotkeyGestureParser.EnsureRegisterable("Chord", "Win+S").Should().Be("Ctrl+Alt+K");
             _ = HotkeyGestureParser.EnsureRegisterable("Substrate", "Win+A").Should().Be("Ctrl+Alt+Q");
         }
 

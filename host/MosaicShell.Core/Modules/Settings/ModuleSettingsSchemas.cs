@@ -4,6 +4,7 @@ using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules.Canvas;
 using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Modules.Chrono;
+using MosaicShell.Core.Modules.Inlay;
 using MosaicShell.Core.Modules.Mixdeck;
 using MosaicShell.Core.Modules.Phono;
 using MosaicShell.Core.Modules.Pulse;
@@ -190,12 +191,40 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<InlaySettings>(ModuleIds.Inlay)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Live)
+                .Background()
+                .Toggle("Light", "Light card", s => s.Light, (s, v) => s.Light = v, Live)
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
+                .Toggle("StartSmall", "Only the search field until you type", s => s.StartSmall, (s, v) => s.StartSmall = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the launcher from any app.")
+                .Toggle("SkipFullScreen", "Ignore the shortcut while an app is full screen", s => s.SkipFullScreen, (s, v) => s.SkipFullScreen = v, Live)
+                .Choice(
+                    "OnMainScreen",
+                    "Open on",
+                    [new("False", "The screen in use"), new("True", "The main screen")],
+                    s => s.OnMainScreen.ToString(),
+                    (s, v) => s.OnMainScreen = v == bool.TrueString,
+                    Live)
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
-                .Toggle("CloseOnClickAway", "Close when you click elsewhere", s => s.CloseOnClickAway, (s, v) => s.CloseOnClickAway = v, Live)
-                .Section("Pinned apps")
+                .Toggle("EscClearsFirst", "Esc empties the search first", s => s.EscClearsFirst, (s, v) => s.EscClearsFirst = v, Live)
+                .Choice(
+                    "KeepSearchSeconds",
+                    "Keep the last search",
+                    [new("0", "No"), new("10", "For 10 seconds"), new("30", "For 30 seconds"), new("90", "For 90 seconds")],
+                    s => s.KeepSearchSeconds.ToString(CultureInfo.InvariantCulture),
+                    (s, v) => s.KeepSearchSeconds = int.Parse(v, CultureInfo.InvariantCulture),
+                    Live)
+                .Section("What it finds")
+                .Toggle("LearnsUse", "Put what you use most first", s => s.LearnsUse, (s, v) => s.LearnsUse = v, Live,
+                    "The count stays on this computer. Turning this off deletes it.")
+                .Choice(
+                    "SearchEngine",
+                    "Search the web with",
+                    [.. WebSearch.Names.Select(name => new SettingOption(name, name))],
+                    s => s.SearchEngine,
+                    (s, v) => s.SearchEngine = v,
+                    Live)
                 .TextList(
                     "Pins",
                     "Pinned apps",

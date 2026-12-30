@@ -62,12 +62,17 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData("Mixdeck", "Ctrl+Alt+X opens the mixer")]
-        [InlineData("Inlay", "Ctrl+Alt+I opens the launcher")]
         [InlineData("Chord", "Ctrl+Alt+K opens your actions")]
         [InlineData("Substrate", "Ctrl+Alt+Q opens the quick settings")]
         public void A_shortcut_module_names_its_shortcut_and_what_it_opens(string id, string line)
         {
             _ = ModuleStatusLine.For(Info(id), true, null, Plasma).Should().Be(new ModuleStatus(line, false));
+        }
+
+        [Fact]
+        public void Inlay_names_the_shortcut_it_has_on_this_system()
+        {
+            _ = ModuleStatusLine.For(Info("Inlay"), true, null, Plasma).Line.Should().Be(InlaySettings.DefaultShortcut + " opens the launcher");
         }
 
         [Fact]

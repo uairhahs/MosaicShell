@@ -286,7 +286,8 @@ namespace MosaicShell.Core.Services
         /// <param name="transparencyEffects">The desktop's transparency switch; on when omitted.</param>
         /// <param name="accent">The desktop's accent colour; the default blue when omitted.</param>
         /// <param name="media">The media session; an empty pretend one when omitted.</param>
-        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null)
+        /// <param name="systemCommands">Locking, restarting and the like; none when omitted.</param>
+        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null, ISystemCommands? systemCommands = null)
         {
             return new()
             {
@@ -310,6 +311,7 @@ namespace MosaicShell.Core.Services
                 Airplane = new NullAirplaneModeService(),
                 AudioDevices = new NullAudioDeviceService(),
                 ShellFlyoutTriggers = new NullShellFlyoutTriggerSource(),
+                SystemCommands = systemCommands ?? new NoSystemCommands(),
             };
         }
     }

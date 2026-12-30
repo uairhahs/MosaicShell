@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -6,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
 using MosaicShell.Core.HubShell;
+using MosaicShell.Host.Capabilities;
 
 namespace MosaicShell.Host.Views
 {
@@ -31,8 +31,8 @@ namespace MosaicShell.Host.Views
         /// <summary>Opens by the pointer that clicked the tray icon, or at the work area's bottom right without one.</summary>
         public void ShowByPointer()
         {
-            (int? px, int? py) = PointerPosition();
-            Screen? screen = (px is int x && py is int y ? Screens.ScreenFromPoint(new PixelPoint(x, y)) : null) ?? Screens.Primary;
+            PixelPoint? pointer = Win32WindowChrome.PointerPosition();
+            Screen? screen = (pointer is { } at ? Screens.ScreenFromPoint(at) : null) ?? Screens.Primary;
             if (screen is not null)
             {
                 double scale = screen.Scaling > 0.1 ? screen.Scaling : 1;
@@ -41,8 +41,8 @@ namespace MosaicShell.Host.Views
                 int heightPx = (int)Math.Ceiling(DesiredSize.Height * scale);
                 PixelRect work = screen.WorkingArea;
                 (int left, int top) = TrayPanelPlacement.TopLeft(
-                    px,
-                    py,
+                    pointer?.X,
+                    pointer?.Y,
                     new PixelBox(work.X, work.Y, work.Right, work.Bottom),
                     widthPx,
                     heightPx);
@@ -77,22 +77,5 @@ namespace MosaicShell.Host.Views
             Hide();
             QuitRequested?.Invoke(this, EventArgs.Empty);
         }
-
-        /// <summary>The pointer in physical pixels on Windows; none elsewhere (Wayland does not give it out).</summary>
-        private static (int? X, int? Y) PointerPosition()
-        {
-            return OperatingSystem.IsWindows() && GetCursorPos(out NativePoint p) ? (p.X, p.Y) : (null, null);
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct NativePoint
-        {
-            public int X;
-            public int Y;
-        }
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetCursorPos(out NativePoint point);
     }
 }

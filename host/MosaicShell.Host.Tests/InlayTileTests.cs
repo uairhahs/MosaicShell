@@ -1,121 +1,295 @@
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAssertions;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
 using MosaicShell.Host.Tiles;
 using MosaicShell.Host.Tiles.Surfaces;
 
 namespace MosaicShell.Host.Tests
 {
-    /// <summary>Inlay on screen, driven from the keyboard. Pins stand in for installed apps, which differ per computer.</summary>
+    /// <summary>Inlay's palette on screen, driven from the keyboard and the mouse.</summary>
     public sealed class InlayTileTests : HeadlessHostTest
     {
-        private readonly List<string> _started = [];
-        private bool _starts = true;
+        private static readonly IReadOnlyList<LaunchTarget> Apps =
+        [
+            new("Files", "/apps/files", ""),
+            new("Firefox", "/apps/firefox", ""),
+            new("Calculator", "/apps/calc", ""),
+        ];
 
-        private TileOverlayWindow Open(string style = "Windows11", params string[] pins)
+        private readonly List<string> _opened = [];
+        private readonly HostServices _services = HostServicesFakes.Create();
+        private readonly InlayMemory _memory = new();
+        private bool _opens = true;
+        private bool _closed;
+
+        private TileOverlayWindow Open(Action<InlaySettings>? change = null)
         {
-            ModuleSettingsStore.Save(ModuleIds.Inlay, new InlaySettings { Style = style, Pins = [.. pins] });
-            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Inlay, new InlayTileView(target =>
+            InlaySettings settings = new() { Version = 1, Pins = ["/apps/files", "/apps/firefox"] };
+            change?.Invoke(settings);
+            ModuleSettingsStore.Save(ModuleIds.Inlay, settings);
+            _closed = false;
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Inlay, new InlayTileView(_services, _memory, Apps, target =>
             {
-                _started.Add(target);
-                return _starts;
-            }));
-            Dispatcher.UIThread.RunJobs();
+                _opened.Add(target);
+                return _opens;
+            }), _services);
+            window.Closed += (_, _) => _closed = true;
+            HeadlessPump.For(60);
             return window;
         }
 
-        private static void Press(TileOverlayWindow window, params Key[] keys)
+        private static void Press(TileOverlayWindow window, Key key, RawInputModifiers modifiers = RawInputModifiers.None)
         {
-            foreach (Key key in keys)
-            {
-                window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
-                Dispatcher.UIThread.RunJobs();
-            }
+            window.KeyPress(key, modifiers, PhysicalKey.None, null);
+            HeadlessPump.For(20);
         }
 
         private static void Type(TileOverlayWindow window, string text)
         {
             window.KeyTextInput(text);
-            Dispatcher.UIThread.RunJobs();
+            HeadlessPump.For(40);
         }
 
-        [AvaloniaTheory]
-        [InlineData("Windows11")]
-        [InlineData("Flat")]
-        [InlineData("SideBar")]
-        [InlineData("ClassicWavy")]
-        public void Typing_right_away_and_pressing_Enter_starts_the_match_and_closes(string style)
+        private static string Typed(TileOverlayWindow window)
         {
-            TileOverlayWindow window = Open(style, "/apps/zzfirst", "/apps/zzsecond");
+            return window.GetVisualDescendants().OfType<TextBox>().Single().Text ?? "";
+        }
 
-            Type(window, "zzsec");
-            Press(window, Key.Enter);
+        private static bool Shows(TileOverlayWindow window, string text)
+        {
+            return window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && (t.Text ?? t.Inlines?.Text) == text);
+        }
 
-            _ = _started.Should().Equal("/apps/zzsecond");
-            _ = window.IsVisible.Should().BeFalse();
+        private static bool Has(TileOverlayWindow window, string name)
+        {
+            return window.GetVisualDescendants().OfType<Button>().Any(b => AutomationProperties.GetName(b) == name);
         }
 
         [AvaloniaFact]
-        public void The_arrow_keys_move_the_highlight()
-        {
-            TileOverlayWindow window = Open(pins: ["/apps/zzone", "/apps/zztwo", "/apps/zzthree"]);
-
-            Press(window, Key.Up, Key.Down, Key.Down, Key.Up, Key.Enter);
-
-            _ = _started.Should().Equal("/apps/zztwo");
-        }
-
-        [AvaloniaFact]
-        public void An_app_that_does_not_start_leaves_the_window_open_and_says_so()
-        {
-            _starts = false;
-            TileOverlayWindow window = Open(pins: "/apps/zzbroken");
-
-            Press(window, Key.Enter);
-
-            _ = window.IsVisible.Should().BeTrue();
-            _ = window.GetVisualDescendants().OfType<TextBlock>().Should()
-                .Contain(t => t.IsVisible && t.Text == "zzbroken could not be started");
-            window.Close();
-        }
-
-        [AvaloniaFact]
-        public void What_matches_nothing_is_not_started_unless_it_is_a_path()
+        public void Typing_right_away_and_pressing_Enter_opens_the_best_match_and_closes()
         {
             TileOverlayWindow window = Open();
 
-            Type(window, "zz no such app");
+            Type(window, "calc");
+            _ = Has(window, "Calculator, App").Should().BeTrue();
             Press(window, Key.Enter);
-            _ = _started.Should().BeEmpty();
 
-            window.GetVisualDescendants().OfType<TextBox>().Single().Text = "/opt/zz/tool";
-            Dispatcher.UIThread.RunJobs();
+            _ = _opened.Should().Equal("/apps/calc");
+            _ = _closed.Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public void Pinned_apps_come_first_and_the_arrow_keys_move_among_them()
+        {
+            TileOverlayWindow window = Open();
+
+            Press(window, Key.Right);
             Press(window, Key.Enter);
-            _ = _started.Should().Equal("/opt/zz/tool");
+
+            _ = _opened.Should().Equal("/apps/firefox");
+        }
+
+        [AvaloniaFact]
+        public void Down_leaves_the_pins_for_the_list_and_Up_returns()
+        {
+            TileOverlayWindow window = Open();
+
+            Press(window, Key.Down);
+            Press(window, Key.Up);
+            Press(window, Key.Enter);
+
+            _ = _opened.Should().Equal("/apps/files");
+        }
+
+        [AvaloniaFact]
+        public void An_app_that_does_not_start_is_named_and_the_palette_stays()
+        {
+            _opens = false;
+            TileOverlayWindow window = Open();
+
+            Type(window, "calc");
+            Press(window, Key.Enter);
+
+            _ = _closed.Should().BeFalse();
+            _ = Shows(window, "Calculator could not be opened").Should().BeTrue();
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void The_volume_changes_in_the_list()
+        {
+            _services.Audio.MasterVolume = 0.5;
+            TileOverlayWindow window = Open();
+
+            Type(window, "volume");
+            Press(window, Key.Right);
+            _ = _services.Audio.MasterVolume.Should().BeApproximately(0.52, 0.001);
+            Press(window, Key.Enter);
+
+            _ = _services.Audio.IsMuted.Should().BeTrue();
+            _ = _closed.Should().BeFalse();
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void The_menu_lists_the_other_actions_and_Esc_closes_only_the_menu()
+        {
+            TileOverlayWindow window = Open();
+            Type(window, "calc");
+
+            Press(window, Key.K, RawInputModifiers.Control);
+            _ = Has(window, "Pin").Should().BeTrue();
+            Press(window, Key.Escape);
+            _ = Has(window, "Pin").Should().BeFalse();
+            _ = _closed.Should().BeFalse();
+
+            Press(window, Key.K, RawInputModifiers.Control);
+            Press(window, Key.Down);
+            Press(window, Key.Enter);
+            _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).Pins.Should().Contain("/apps/calc");
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void An_action_runs_by_its_own_keys()
+        {
+            TileOverlayWindow window = Open();
+            Type(window, "calc");
+
+            Press(window, Key.P, RawInputModifiers.Control);
+
+            _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).Pins.Should().Contain("/apps/calc");
+            _ = Typed(window).Should().Be("calc", "the search stays as it was");
+            window.Close();
         }
 
         [AvaloniaTheory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Using_another_window_closes_it_if_the_setting_says_so(bool closes)
+        [InlineData(false, 0)]
+        [InlineData(true, 1)]
+        public void What_could_lose_work_starts_on_Cancel(bool confirmed, int runs)
         {
-            ModuleSettingsStore.Save(ModuleIds.Inlay, new InlaySettings { CloseOnClickAway = closes });
-            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Inlay, new InlayTileView(_ => true));
-            Dispatcher.UIThread.RunJobs();
+            Commands system = new();
+            HostServices services = WithSystem(system);
+            ModuleSettingsStore.Save(ModuleIds.Inlay, new InlaySettings { Version = 1 });
+            TileOverlayWindow window = WidgetWindows.Open(ModuleIds.Inlay, new InlayTileView(services, _memory, Apps, _ => true), services);
+            HeadlessPump.For(60);
+            Type(window, "restart");
+            Press(window, Key.Enter);
+            _ = Shows(window, "Restart the computer now? Save your work first.").Should().BeTrue();
+            _ = system.Ran.Should().BeEmpty();
 
-            // The pretend desktop has no active window, so say what a real one says.
-            window.GetVisualDescendants().OfType<InlayTileView>().Single().OnDeactivated(null, EventArgs.Empty);
-            Dispatcher.UIThread.RunJobs();
+            if (confirmed)
+            {
+                Press(window, Key.Down);
+            }
 
-            _ = window.IsVisible.Should().Be(!closes);
+            Press(window, Key.Enter);
+            _ = system.Ran.Should().HaveCount(runs);
             window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Esc_empties_the_search_first_where_that_is_chosen()
+        {
+            TileOverlayWindow window = Open(s => s.EscClearsFirst = true);
+            Type(window, "calc");
+
+            Press(window, Key.Escape);
+            _ = Typed(window).Should().BeEmpty();
+            _ = _closed.Should().BeFalse();
+
+            Press(window, Key.Escape);
+            _ = _closed.Should().BeTrue();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(0, "")]
+        [InlineData(90, "calc")]
+        public void The_last_search_is_kept_only_where_that_is_chosen(int seconds, string expected)
+        {
+            TileOverlayWindow window = Open(s => s.KeepSearchSeconds = seconds);
+            Type(window, "calc");
+            window.Close();
+
+            window = Open(s => s.KeepSearchSeconds = seconds);
+
+            _ = Typed(window).Should().Be(expected);
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void It_can_start_with_only_the_search_field()
+        {
+            TileOverlayWindow window = Open(s => s.StartSmall = true);
+            double small = window.Bounds.Height;
+            _ = Has(window, "Files").Should().BeFalse();
+
+            Type(window, "f");
+
+            _ = window.Bounds.Height.Should().BeGreaterThan(small + 80);
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Its_top_stays_where_it_is_while_the_results_change()
+        {
+            TileOverlayWindow window = Open();
+            int top = window.Position.Y;
+
+            Type(window, "calc");
+            _ = window.Position.Y.Should().Be(top);
+            Type(window, "zzz");
+            _ = window.Position.Y.Should().Be(top);
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void A_size_that_the_user_did_not_drag_is_never_saved()
+        {
+            TileOverlayWindow window = Open();
+            Size full = window.ClientSize;
+
+            // What a late word from the window manager does.
+            (window.SizeToContent, window.Width, window.Height) = (SizeToContent.Manual, full.Width, full.Height - 80);
+            HeadlessPump.For(60);
+            window.MouseMove(new Point(30, 30));
+            HeadlessPump.For(60);
+
+            _ = window.SizeToContent.Should().Be(SizeToContent.WidthAndHeight);
+            _ = window.ClientSize.Should().Be(full);
+            _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).Scale.Should().Be(100);
+            window.Close();
+        }
+
+        private static HostServices WithSystem(ISystemCommands system)
+        {
+            return HostServicesFakes.Create(systemCommands: system);
+        }
+
+        /// <summary>Writes down what it was asked for, and does none of it.</summary>
+        private sealed class Commands : ISystemCommands
+        {
+            public List<SystemCommand> Ran { get; } = [];
+
+            public bool Offers(SystemCommand command)
+            {
+                return true;
+            }
+
+            public bool Run(SystemCommand command)
+            {
+                Ran.Add(command);
+                return true;
+            }
         }
     }
 }

@@ -1,7 +1,9 @@
 using System.Text.Json.Serialization;
+using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Canvas;
 using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Modules.Chrono;
+using MosaicShell.Core.Modules.Inlay;
 using MosaicShell.Core.Modules.Mixdeck;
 using MosaicShell.Core.Modules.Phono;
 using MosaicShell.Core.Modules.Pulse;
@@ -482,14 +484,65 @@ namespace MosaicShell.Core.Settings
         }
     }
 
-    public sealed class InlaySettings
+    public sealed class InlaySettings : IUpgradableSettings, ICardSettings, IWidgetSettings
     {
-        public string Style { get; set; } = "Windows11";
-        public string HotkeyGesture { get; set; } = "Ctrl+Alt+I";
+        private const int CurrentVersion = 1;
+
+        /// <summary>The shortcut of a file from before the palette, which moves to the new default.</summary>
+        private const string OldShortcut = "Ctrl+Alt+I";
+
+        /// <summary>Windows changes the keyboard language with Win+Space, and Command Palette has Win+Alt+Space.</summary>
+        public static string DefaultShortcut => OperatingSystem.IsWindows() ? "Ctrl+Alt+Space" : "Win+Space";
+
+        /// <summary>0 for a file from before the palette.</summary>
+        public int Version { get; set; }
+
+        public string Background { get; set; } = WidgetBackgrounds.Native;
+
+        /// <summary>Dark text on a light card.</summary>
+        public bool Light { get; set; }
+        public int Scale { get; set; } = 100;
+        public int Corner { get; set; } = 20;
+
+        /// <summary>Only the search field until something is typed.</summary>
+        public bool StartSmall { get; set; }
+        public string HotkeyGesture { get; set; } = DefaultShortcut;
+
+        /// <summary>Opens on the main screen instead of the one in use.</summary>
+        public bool OnMainScreen { get; set; }
+
+        /// <summary>Leaves the shortcut to an app that fills the screen.</summary>
+        public bool SkipFullScreen { get; set; }
         public bool CloseOnEscape { get; set; } = true;
-        /// <summary>Close when another window is used, as a start menu does.</summary>
-        public bool CloseOnClickAway { get; set; } = true;
+
+        /// <summary>Esc empties the search first, and closes the next time.</summary>
+        public bool EscClearsFirst { get; set; }
+
+        /// <summary>How long the search is kept after closing.</summary>
+        public int KeepSearchSeconds { get; set; }
+
+        /// <summary>Puts what is used most first, which means keeping count of it.</summary>
+        public bool LearnsUse { get; set; } = true;
+
+        /// <summary>One of <see cref="WebSearch.Names"/>.</summary>
+        public string SearchEngine { get; set; } = WebSearch.DuckDuckGo;
         public List<string> Pins { get; set; } = OperatingSystem.IsWindows() ? ["notepad", "calc"] : [];
+
+        public bool Upgrade()
+        {
+            bool old = Version < CurrentVersion;
+            if (old)
+            {
+                HotkeyGesture = HotkeyGesture.Equals(OldShortcut, StringComparison.OrdinalIgnoreCase) ? DefaultShortcut : HotkeyGesture;
+                // Earlier versions pinned Windows' own apps everywhere.
+                _ = OperatingSystem.IsWindows() ? 0 : Pins.RemoveAll(LaunchTargetCatalog.IsWindowsOnly);
+            }
+
+            Version = CurrentVersion;
+            Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
+            Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            return old;
+        }
     }
 
     public sealed class ChordSettings : IUpgradableSettings, ICardSettings, IWidgetSettings

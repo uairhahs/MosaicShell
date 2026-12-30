@@ -125,7 +125,6 @@ namespace MosaicShell.Core.Tests
         }
 
         [Theory]
-        [InlineData("inlay", "Ctrl+Alt+I")]
         [InlineData("Chord", "Ctrl+Alt+K")]
         [InlineData("SUBSTRATE", "Ctrl+Alt+Q")]
         [InlineData("mixdeck", "Ctrl+Alt+X")]
@@ -133,6 +132,24 @@ namespace MosaicShell.Core.Tests
         public void Each_module_has_a_safe_default_gesture(string moduleId, string expected)
         {
             _ = HotkeyGestureParser.SafeDefault(moduleId).Should().Be(expected);
+        }
+
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void Win_and_Space_belong_to_the_system_only_on_Windows(bool windows, bool reserved)
+        {
+            _ = HotkeyGestureParser.IsLikelyOsReserved("win+space", windows).Should().Be(reserved);
+        }
+
+        [Fact]
+        public void Inlay_starts_on_a_shortcut_that_can_be_registered_here()
+        {
+            string start = new InlaySettings().HotkeyGesture;
+
+            _ = HotkeyGestureParser.SafeDefault("inlay").Should().Be(start);
+            _ = HotkeyGestureParser.IsLikelyOsReserved(start).Should().BeFalse();
+            _ = HotkeyGestureParser.EnsureRegisterable("Inlay", start).Should().Be(start);
         }
 
         [Fact]
@@ -143,7 +160,7 @@ namespace MosaicShell.Core.Tests
 
         [Theory]
         [InlineData("Inlay", "alt+ctrl+j", "Ctrl+Alt+J")]
-        [InlineData("Inlay", "Win+S", "Ctrl+Alt+I")]
+        [InlineData("Mixdeck", "Win+S", "Ctrl+Alt+X")]
         [InlineData("Chord", "garbage", "Ctrl+Alt+K")]
         [InlineData("Chord", "", "Ctrl+Alt+K")]
         [InlineData("Chord", "K", "Ctrl+Alt+K")]

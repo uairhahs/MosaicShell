@@ -176,6 +176,9 @@ namespace MosaicShell.Core.Services
         /// <summary>The icons of the installed apps; none unless a platform factory says otherwise.</summary>
         public IAppIcons AppIcons { get; init; } = new NoAppIcons();
 
+        /// <summary>Locking, restarting and the like; none unless a platform factory says otherwise.</summary>
+        public ISystemCommands SystemCommands { get; init; } = new NoSystemCommands();
+
         /// <summary>The time, for whatever shows it.</summary>
         public TimeProvider Clock { get; init; } = TimeProvider.System;
 
@@ -356,7 +359,8 @@ namespace MosaicShell.Core.Services
                 CreateLinuxVolumeKeyStep(desktop),
                 accent,
                 new Linux.SysfsBatteryService(),
-                Linux.LinuxAppIcons.ForCurrentUser());
+                Linux.LinuxAppIcons.ForCurrentUser(),
+                new Linux.LinuxSystemCommands(desktop, Linux.LinuxAppLauncher.IsOnPath));
         }
 
         /// <summary>Capability shortcuts through KDE's KGlobalAccel on Plasma; elsewhere none (GNOME has no route yet).</summary>
@@ -483,7 +487,8 @@ namespace MosaicShell.Core.Services
             IVolumeKeyStep? volumeKeyStep = null,
             ISystemAccent? accent = null,
             IBatteryService? battery = null,
-            IAppIcons? appIcons = null)
+            IAppIcons? appIcons = null,
+            ISystemCommands? systemCommands = null)
         {
             return new HostServices
             {
@@ -491,6 +496,7 @@ namespace MosaicShell.Core.Services
                 Accent = accent ?? new DefaultSystemAccent(),
                 Battery = battery ?? new NoBatteryService(),
                 AppIcons = appIcons ?? new NoAppIcons(),
+                SystemCommands = systemCommands ?? new NoSystemCommands(),
                 Features = features ?? HostPlatform.DesktopFeatures.None,
                 Audio = audio ?? new NullAudioService(),
                 AppAudio = appAudio ?? new NullAppAudioService(),
@@ -549,6 +555,7 @@ namespace MosaicShell.Core.Services
                 Accent = new WindowsSystemAccent(),
                 Battery = new WindowsBatteryService(),
                 AppIcons = new WindowsAppIcons(),
+                SystemCommands = new WindowsSystemCommands(),
             };
         }
 

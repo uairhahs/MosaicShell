@@ -1,10 +1,10 @@
 # MosaicShell privacy policy
 
-_Last updated 29 December 2026._
+_Last updated 30 December 2026._
 
 MosaicShell is a desktop shell that runs on your own computer. It has no account, no server of its own, no analytics
-and no advertising. What it reads to show its flyouts and widgets stays on your computer, apart from the two network
-requests described below.
+and no advertising. What it reads to show its flyouts and widgets stays on your computer, apart from what is described
+under "What goes over the network".
 
 This policy covers every copy of MosaicShell: the Microsoft Store copy, Setup, the portable zip and the Linux build.
 
@@ -32,8 +32,10 @@ Only what its modules need, and only while they are switched on:
 - **System information:** for the Canvas widget, figures such as processor and memory use; for Slate, how long the
   computer has been idle, whether media is playing and the battery level.
 - **Pictures:** for Slate, the picture you choose for it, opened from where it is on your computer.
-- **Apps:** for Inlay's launcher, the shortcuts in your Start menu, or on Linux the installed apps' `.desktop` files. For
-  Chord, the icons of the apps, files and folders you add to it.
+- **Apps:** for Inlay, the shortcuts in your Start menu, or on Linux the `.desktop` files of the installed apps and settings
+  pages, with their icons. For Chord, the icons of the apps, files and folders you add to it.
+- **What you type in Inlay:** only to find what you are looking for. It is not kept, unless you choose to keep the last search
+  for up to 90 seconds, and then only in memory.
 
 ## What goes over the network
 
@@ -46,6 +48,9 @@ Only what its modules need, and only while they are switched on:
   Setup is downloaded if you choose to install it; on Linux, the install script that came with MosaicShell downloads the
   release from GitHub when you choose to. The Microsoft Store copy never does this; the Store updates it.
 
+- **Web searches you choose.** When you pick **Search the web** in Inlay, your browser opens the search engine you set there with
+  the words you typed. Nothing is sent while you type, and MosaicShell itself makes no request.
+
 Nothing MosaicShell reads about your music, apps, devices or keys is sent anywhere.
 
 ## What MosaicShell keeps
@@ -55,6 +60,9 @@ on Windows, `~/.local/share/MosaicShell` on Linux. The Microsoft Store copy keep
 package, under `%LocalAppData%\Packages`. The logs record what MosaicShell itself did (for example, that a
 flyout was shown) so that problems can be reported; they do not contain track titles or key presses. Nothing is synced
 to any account.
+
+To put what you use most first, Inlay keeps which of its results you opened, how often and when last, in `inlay-used.json` in
+that folder. Turning off **Put what you use most first** on Inlay's page deletes it.
 
 The Microsoft Store copy also keeps, for each browser you pair with Grout, the browser's name, the day you paired and a
 secret key, in a file that Windows encrypts for your account. **Forget** in Settings deletes it.

@@ -347,6 +347,8 @@ namespace MosaicShell.Host.Tiles
         private readonly Stopwatch _hubAsked = new();
         private readonly OverlayDismissal? _dismissal;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
+        private readonly DispatcherTimer _sizeSettled = new() { Interval = TimeSpan.FromMilliseconds(120) };
+        private int _sizeChecks;
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi, ITransparencyEffects transparency)
         {
@@ -364,7 +366,12 @@ namespace MosaicShell.Host.Tiles
                 SizeToContent = SizeToContent.WidthAndHeight;
                 _dragPaused.Tick += (_, _) => SaveDraggedSize();
                 Closing += (_, _) => SaveDraggedSize();
-                Closed += (_, _) => _dragPaused.Stop();
+                _sizeSettled.Tick += (_, _) => CheckSize();
+                Closed += (_, _) =>
+                {
+                    _dragPaused.Stop();
+                    _sizeSettled.Stop();
+                };
             }
             else
             {
@@ -393,6 +400,7 @@ namespace MosaicShell.Host.Tiles
                 configurable.ConfigureRequested += (_, _) => Configure();
             }
 
+            (surface as IBridgedTile)?.Connect(hostUi);
             ScalingChanged += (_, _) => ShapeBlur();
             // A drawing may be a slim one; the rest need room for their controls.
             MinWidth = FitsItsContent ? 48 : 160;
@@ -617,7 +625,11 @@ namespace MosaicShell.Host.Tiles
 
         public void AlignTo(AlignPreset preset)
         {
-            Screen? screen = Screens?.ScreenFromWindow(this) ?? Screens?.Primary;
+            AlignTo(preset, Screens?.ScreenFromWindow(this) ?? Screens?.Primary);
+        }
+
+        private void AlignTo(AlignPreset preset, Screen? screen)
+        {
             if (screen is null)
             {
                 return;
@@ -632,13 +644,14 @@ namespace MosaicShell.Host.Tiles
                 AlignPreset.TopLeft or AlignPreset.BottomLeft => wa.X + 16,
                 AlignPreset.TopRight or AlignPreset.BottomRight => wa.X + wa.Width - w - 16,
                 AlignPreset.Center or AlignPreset.HorizontalCenter or AlignPreset.VerticalCenter
-                    or AlignPreset.TopCenter or AlignPreset.BottomCenter =>
+                    or AlignPreset.TopCenter or AlignPreset.UpperCenter or AlignPreset.BottomCenter =>
                     wa.X + ((wa.Width - w) / 2),
                 _ => Position.X
             };
             int y = preset switch
             {
                 AlignPreset.TopLeft or AlignPreset.TopRight or AlignPreset.TopCenter => wa.Y + 16,
+                AlignPreset.UpperCenter => wa.Y + (int)(wa.Height * 0.16),
                 AlignPreset.BottomLeft or AlignPreset.BottomRight or AlignPreset.BottomCenter =>
                     wa.Y + wa.Height - h - 16,
                 AlignPreset.Center or AlignPreset.HorizontalCenter or AlignPreset.VerticalCenter =>
@@ -741,8 +754,16 @@ namespace MosaicShell.Host.Tiles
             if (_surface is IPlacedTile placed)
             {
                 (_place, _movedByHand) = (placed.Place, false);
-                AlignTo(placed.Place);
+                AlignTo(placed.Place, OpeningScreen());
             }
+        }
+
+        /// <summary>The main screen where the tile wants that, else the one in use: under the pointer, or where the window manager put the window.</summary>
+        private Screen? OpeningScreen()
+        {
+            return _surface is IScreenChoice { OnMainScreen: true } ? Screens.Primary
+                : _surface is IScreenChoice && Win32WindowChrome.PointerPosition() is { } pointer ? Screens.ScreenFromPoint(pointer) ?? Screens.Primary
+                : Screens.ScreenFromWindow(this) ?? Screens.Primary;
         }
 
         private void Configure()
@@ -861,7 +882,7 @@ namespace MosaicShell.Host.Tiles
         {
             if (_surface is IFramelessTile tile
                 && SizeToContent != SizeToContent.WidthAndHeight
-                && (_dragged != TileEdge.None || FitsTheScreen(tile.FullSize)))
+                && (_dragged != TileEdge.None || (_surface is not IGrowingTile && FitsTheScreen(tile.FullSize))))
             {
                 SaveSize(tile);
                 _dragged = TileEdge.None;
@@ -872,6 +893,25 @@ namespace MosaicShell.Host.Tiles
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
+            if (change.Property == SizeToContentProperty && SizeToContent != SizeToContent.WidthAndHeight
+                && _surface is IGrowingTile and IFramelessTile && _dragged == TileEdge.None)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_dragged == TileEdge.None && FitsTheScreen(((IFramelessTile)_surface).FullSize))
+                    {
+                        FitContentAgain();
+                    }
+                });
+            }
+
+            if (change.Property == ClientSizeProperty && _surface is IGrowingTile)
+            {
+                _sizeChecks = 6;
+                _sizeSettled.Stop();
+                _sizeSettled.Start();
+            }
+
             if (change.Property == ClientSizeProperty && HasBlur)
             {
                 ShapeBlur();
@@ -922,6 +962,29 @@ namespace MosaicShell.Host.Tiles
                 _ => room,
             });
             _isSavingSize = false;
+        }
+
+        /// <summary>
+        /// The window must really have the size its content wants. Asked a few times after each change, because an older size
+        /// can still arrive late.
+        /// </summary>
+        private void CheckSize()
+        {
+            if (!IsVisible || _dragged != TileEdge.None || --_sizeChecks <= 0)
+            {
+                _sizeSettled.Stop();
+                return;
+            }
+
+            if (Math.Abs(ClientSize.Height - DesiredSize.Height) > 1 && FitsTheScreen(((IFramelessTile)_surface).FullSize))
+            {
+                InvalidateMeasure();
+                FitContentAgain();
+            }
+            else
+            {
+                X11WindowLayer.AskAgainForSize(this, PixelSize.FromSize(ClientSize, RenderScaling));
+            }
         }
 
         private bool FitsTheScreen(Size content)
@@ -1047,6 +1110,9 @@ namespace MosaicShell.Host.Tiles
         VerticalCenter,
         TopLeft,
         TopCenter,
+
+        /// <summary>Some way down from the top, where what grows downwards has room.</summary>
+        UpperCenter,
         TopRight,
         BottomLeft,
         BottomCenter,

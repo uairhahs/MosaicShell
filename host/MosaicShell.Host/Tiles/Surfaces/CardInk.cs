@@ -42,6 +42,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
             return new SolidColorBrush(Color.FromRgb(0x0E, 0x0F, 0x18), strength);
         }
 
+        /// <summary>A part of the card that stands out a little, such as a search field.</summary>
+        public IBrush Fill => new SolidColorBrush(((ISolidColorBrush)Hair).Color, 0.07);
+
         /// <summary>The accent as a fill that text can stand on.</summary>
         public IBrush AccentWash => new SolidColorBrush(((ISolidColorBrush)Accent).Color, 0.45);
 

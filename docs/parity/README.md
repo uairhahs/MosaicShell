@@ -107,9 +107,11 @@ Armed hotkey opens a **Host overlay** via bridge (same pattern as Mixdeck), not 
 
 - Hotkey opens Host overlay via bridge
 - Pins from `InlaySettings` render and launch (`AppLauncher`)
-- Typing filters, the best match first; Enter launches the highlighted one and closes the overlay
-- StyleCatalog style reflected lightly in chrome
-- Escape closes overlay
+- Typing ranks apps, settings pages, tiles, controls and commands in one list; Enter runs the highlighted one's first action,
+  and Ctrl+K lists the others
+- One style, `Base`; an older saved style is dropped, and an old default shortcut becomes the new one
+- What could lose work asks first, with Cancel highlighted
+- Escape closes the actions menu or the question first, then the overlay
 
 ### Chord (`tile_chord_mvp`)
 

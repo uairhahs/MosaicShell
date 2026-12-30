@@ -36,6 +36,7 @@
   - [Mixdeck: a level for each app](#mixdeck-a-level-for-each-app)
   - [Canvas: what your computer is doing](#canvas-what-your-computer-is-doing)
   - [Chord: your apps and folders](#chord-your-apps-and-folders)
+  - [Inlay: find or run anything](#inlay-find-or-run-anything)
   - [Substrate: quick settings](#substrate-quick-settings)
   - [Moving and resizing widgets](#moving-and-resizing-widgets)
 - [Credits](#credits)
@@ -235,7 +236,7 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | --------- | ----------------------------------------------------------------- | ------- |
 | Tessera   | Volume, brightness and media pop-ups in place of the system's own | MPL-2.0 |
 | Mixdeck   | A volume mixer with four styles and a level for each app          | MPL-2.0 |
-| Inlay     | A start-menu launcher with pinned apps and search                 | MPL-2.0 |
+| Inlay     | A command palette for apps, settings, sums and commands           | MPL-2.0 |
 | Slate     | A full-screen clock with four styles for when you step away       | MPL-2.0 |
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
 | Substrate | Quick settings: volume, brightness and what is playing            | MPL-2.0 |
@@ -318,6 +319,20 @@ Its Grid style opens in the middle of the screen and Dock as one row at the bott
 
 An action can have a shortcut of its own, which opens it without Chord; add one on Chord's page. A short notice then says what
 opened, at the bottom, in the middle or at the side of the screen, or not at all.
+
+### Inlay: find or run anything
+
+Press Meta+Space (Ctrl+Alt+Space on Windows) and type. Inlay lists apps, settings pages, MosaicShell's own tiles and commands
+such as Lock or Restart, the best match first, with what you use most moved up. Enter does the obvious thing and Ctrl+K lists
+the rest, such as pinning an app or adding it to Chord. Commands that could lose work ask first.
+
+- **Sums:** `18% of 249.99` or `3 x 4` shows the answer, and Enter copies it.
+- **Volume and brightness** are bars in the list. The left and right arrow keys change them.
+- **One kind of thing only:** start with `$` for settings pages, `=` for a sum, `>` to run a command in a terminal, or `?` to
+  search the web.
+
+A web search is always the last result. Nothing is sent until you choose it, and it then opens in your browser with the search
+engine set on Inlay's page.
 
 ### Substrate: quick settings
 

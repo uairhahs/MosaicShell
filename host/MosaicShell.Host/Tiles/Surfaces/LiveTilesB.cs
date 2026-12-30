@@ -9,14 +9,6 @@ using MosaicShell.Host.Theming;
 
 namespace MosaicShell.Host.Tiles.Surfaces
 {
-    internal static class WidgetChrome
-    {
-        public static IBrush Brush(string hex)
-        {
-            return new SolidColorBrush(Color.Parse(hex));
-        }
-    }
-
     public sealed class TesseraTileView : UserControl
     {
         private readonly IAudioService _audio;

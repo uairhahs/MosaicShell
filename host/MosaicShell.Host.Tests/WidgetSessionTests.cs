@@ -57,14 +57,14 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaTheory]
-        [InlineData("Mixdeck")]
-        [InlineData("Inlay")]
-        [InlineData("Chrono")]
-        public void A_closed_tile_opens_again_where_it_was(string moduleId)
+        [InlineData("Mixdeck", null)]
+        [InlineData("Inlay", nameof(AlignPreset.UpperCenter))]
+        [InlineData("Chrono", null)]
+        public void A_closed_tile_opens_again_where_it_was(string moduleId, string? movedFrom)
         {
             using HostServices services = HostServicesFakes.Create();
             AvaloniaTileSurfaceHost host = new(services, NullHostUiBridge.Instance);
-            _ = host.Show(moduleId, new TileSessionState(moduleId, 210, 160, 300, 200), out _).Should().BeTrue();
+            _ = host.Show(moduleId, new TileSessionState(moduleId, 210, 160, 300, 200) { MovedFrom = movedFrom }, out _).Should().BeTrue();
             HeadlessPump.For(60);
             host.Close(moduleId);
             _ = SessionStore.Load().Should().BeEmpty();

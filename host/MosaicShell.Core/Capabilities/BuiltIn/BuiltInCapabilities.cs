@@ -90,9 +90,17 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
             return Task.CompletedTask;
         }
 
+        /// <summary>Whether to leave the shortcut alone while a window fills the screen.</summary>
+        protected virtual bool SkipsFullScreen => false;
+
         private void OnHotkey()
         {
             DiagnosticLog.Append("hotkeys.log", $"{ModuleId} pressed");
+            if (SkipsFullScreen && _services.Fullscreen.IsForegroundFullscreen && !_hostUi.IsOverlayOpen(ModuleId))
+            {
+                return;
+            }
+
             _ = _hostUi.ToggleOverlayAsync(ModuleId).ContinueWith(
                 t => DiagnosticLog.Append("hotkeys.log", $"{ModuleId} toggle failed: {t.Exception?.GetBaseException().Message}"),
                 CancellationToken.None,
@@ -122,6 +130,8 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
             () => ModuleSettingsStore.Load("Inlay", () => new InlaySettings()).HotkeyGesture,
             PersistInlay)
     {
+        protected override bool SkipsFullScreen => ModuleSettingsStore.Load("Inlay", () => new InlaySettings()).SkipFullScreen;
+
         private static void PersistInlay(string g)
         {
             InlaySettings s = ModuleSettingsStore.Load("Inlay", () => new InlaySettings());
