@@ -120,6 +120,16 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
+        public void MosaicShells_logo_stands_before_the_search_text()
+        {
+            TileOverlayWindow window = Open();
+
+            CardSearch field = window.GetVisualDescendants().OfType<CardSearch>().Single();
+            _ = field.GetVisualDescendants().OfType<Image>().Single().Source.Should().NotBeNull();
+            window.Close();
+        }
+
+        [AvaloniaFact]
         public void Pinned_apps_come_first_and_the_arrow_keys_move_among_them()
         {
             TileOverlayWindow window = Open();

@@ -7,6 +7,8 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Material.Icons;
 using Material.Icons.Avalonia;
@@ -42,6 +44,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private const int Rows = 8;
         private const int Recents = 5;
         private const double LevelStep = 0.02;
+
+        private static readonly Lazy<Bitmap> Logo = new(() => new Bitmap(AssetLoader.Open(new Uri("avares://MosaicShell.Host/Assets/logo-256.png"))));
 
         private readonly HostServices _services;
         private readonly InlayMemory _memory;
@@ -187,7 +191,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         private CardSearch Field(string typed)
         {
-            return new CardSearch(_ink, typed, "Type to find or run anything", "Find or run anything", 17) { Height = 52, Width = Wide };
+            Image logo = new() { Source = Logo.Value, Width = 24, Height = 24 };
+            RenderOptions.SetBitmapInterpolationMode(logo, BitmapInterpolationMode.HighQuality);
+            return new CardSearch(_ink, typed, "Type to find or run anything", "Find or run anything", 17, logo) { Height = 52, Width = Wide };
         }
 
         private Grid Foot()

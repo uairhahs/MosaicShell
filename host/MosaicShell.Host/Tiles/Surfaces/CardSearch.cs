@@ -10,7 +10,7 @@ using Material.Icons.Avalonia;
 
 namespace MosaicShell.Host.Tiles.Surfaces
 {
-    /// <summary>A card's search field: a glass and a line of text on a round fill.</summary>
+    /// <summary>A card's search field: a mark and a line of text on a round fill.</summary>
     internal sealed class CardSearch : Border
     {
         /// <param name="ink">The card's colours.</param>
@@ -18,15 +18,16 @@ namespace MosaicShell.Host.Tiles.Surfaces
         /// <param name="hint">Shown while it is empty.</param>
         /// <param name="name">For a screen reader.</param>
         /// <param name="size">Of the text.</param>
-        public CardSearch(CardInk ink, string typed, string hint, string name, double size)
+        /// <param name="mark">Stands before the text, a glass if there is none.</param>
+        public CardSearch(CardInk ink, string typed, string hint, string name, double size, Control? mark = null)
         {
             Box = Make(ink, typed, hint, name, size);
-            MaterialIcon glass = new() { Kind = MaterialIconKind.Magnify, Width = 20, Height = 20, Foreground = ink.Quiet };
+            mark ??= new MaterialIcon { Kind = MaterialIconKind.Magnify, Width = 20, Height = 20, Foreground = ink.Quiet };
             Grid.SetColumn(Box, 1);
             CornerRadius = new CornerRadius(14);
             Background = ink.Fill;
             ClipToBounds = true;
-            Child = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10, Margin = new Thickness(14, 0), Children = { glass, Box } };
+            Child = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10, Margin = new Thickness(14, 0), Children = { mark, Box } };
         }
 
         public TextBox Box { get; }
