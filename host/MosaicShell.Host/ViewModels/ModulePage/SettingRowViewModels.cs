@@ -2,12 +2,14 @@ using System.Collections.ObjectModel;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MosaicShell.Core.Capabilities.BuiltIn;
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules.Settings;
 using MosaicShell.Core.Modules.Tessera;
+using MosaicShell.Core.Services;
 using MosaicShell.Host.Input;
 
 namespace MosaicShell.Host.ViewModels.ModulePage
@@ -267,6 +269,24 @@ namespace MosaicShell.Host.ViewModels.ModulePage
             IsCapturing = true;
             Refusal = null;
             page.CapturingHotkey = this;
+            foreach (string gesture in page.Hotkeys.TakesFromSystem)
+            {
+                _ = HotkeyGestureParser.TryParse(gesture, out ModifierKeys modifiers, out int key);
+                _ = page.Hotkeys.Register(HeardAs(gesture), modifiers, key, () => Dispatcher.UIThread.Post(() => Hear(gesture)));
+            }
+        }
+
+        private static string HeardAs(string gesture)
+        {
+            return "capture:" + gesture;
+        }
+
+        private void Hear(string gesture)
+        {
+            if (IsCapturing)
+            {
+                Capture(gesture);
+            }
         }
 
         [RelayCommand]
@@ -276,6 +296,10 @@ namespace MosaicShell.Host.ViewModels.ModulePage
             {
                 IsCapturing = false;
                 page.CapturingHotkey = null;
+                foreach (string gesture in page.Hotkeys.TakesFromSystem)
+                {
+                    page.Hotkeys.Unregister(HeardAs(gesture));
+                }
             }
         }
 

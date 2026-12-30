@@ -134,12 +134,10 @@ namespace MosaicShell.Core.Tests
             _ = HotkeyGestureParser.SafeDefault(moduleId).Should().Be(expected);
         }
 
-        [Theory]
-        [InlineData(true, true)]
-        [InlineData(false, false)]
-        public void Win_and_Space_belong_to_the_system_only_on_Windows(bool windows, bool reserved)
+        [Fact]
+        public void Win_and_Space_can_be_chosen()
         {
-            _ = HotkeyGestureParser.IsLikelyOsReserved("win+space", windows).Should().Be(reserved);
+            _ = HotkeyGestureParser.EnsureRegisterable("Inlay", "win+space").Should().Be("Win+Space");
         }
 
         [Fact]

@@ -8,6 +8,7 @@ namespace MosaicShell.Core.Services
     /// Capability hotkeys through RegisterHotKey on a message-only window. RegisterHotKey and UnregisterHotKey refuse a
     /// window owned by another thread (ERROR_WINDOW_OF_OTHER_THREAD), so every call runs on the window's own thread
     /// (<see cref="WindowsMessageWindow.Run{T}"/>); the tables are touched only there, where WM_HOTKEY also reads them.
+    /// What Windows keeps for itself comes through <see cref="WindowsShortcutHook"/>.
     /// </summary>
     public sealed class WindowsHotkeyService : IHotkeyService
     {
@@ -16,6 +17,10 @@ namespace MosaicShell.Core.Services
         private readonly Dictionary<int, Action> _callbacks = [];
         private int _nextId = 1;
         private readonly WindowsMessageWindow _window;
+        private WindowsShortcutHook? _hook;
+
+        /// <summary>Win+Space changes the keyboard language.</summary>
+        public IReadOnlyList<string> TakesFromSystem { get; } = ["Win+Space"];
 
         public WindowsHotkeyService()
         {
@@ -37,10 +42,17 @@ namespace MosaicShell.Core.Services
             {
                 UnregisterOnWindowThread(id);
                 int hotkeyId = _nextId++;
+                bool hooked = TakesFromSystem.Contains(Capabilities.BuiltIn.HotkeyGestureParser.Format(modifiers, virtualKey));
                 // MOD_NOREPEAT = 0x4000 avoids key-repeat floods
                 uint fsModifiers = (uint)modifiers | 0x4000u;
-                if (!RegisterHotKey(_window.Handle, hotkeyId, fsModifiers, (uint)virtualKey))
+                if (!RegisterHotKey(_window.Handle, hotkeyId, fsModifiers, (uint)(hooked ? WindowsShortcutHook.StandIn : virtualKey)))
                 {
+                    return false;
+                }
+
+                if (hooked && !(_hook ??= new WindowsShortcutHook()).Add(id, modifiers, virtualKey))
+                {
+                    _ = UnregisterHotKey(_window.Handle, hotkeyId);
                     return false;
                 }
 
@@ -66,6 +78,7 @@ namespace MosaicShell.Core.Services
                 return;
             }
 
+            _hook?.Remove(id);
             _ = UnregisterHotKey(_window.Handle, hotkeyId);
             _ = _callbacks.Remove(hotkeyId);
         }
@@ -91,6 +104,7 @@ namespace MosaicShell.Core.Services
                 _callbacks.Clear();
                 return true;
             }, fallback: false);
+            _hook?.Dispose();
             _window.Dispose();
         }
 

@@ -43,3 +43,11 @@ PKEY_Link_Arguments
 DwmGetWindowAttribute
 GetWindowLong
 WINDOW_EX_STYLE
+SetWindowsHookEx
+CallNextHookEx
+GetModuleHandle
+GetAsyncKeyState
+SendInput
+KBDLLHOOKSTRUCT
+WM_KEYDOWN
+WM_SYSKEYDOWN

@@ -191,6 +191,8 @@ namespace MosaicShell.Core.Services
         /// <summary>When true, every registration fails, as when another app holds the gesture.</summary>
         public bool FailRegistrations { get; set; }
 
+        public IReadOnlyList<string> TakesFromSystem { get; init; } = [];
+
         public bool Register(string id, ModifierKeys modifiers, int virtualKey, Action callback)
         {
             if (FailRegistrations)

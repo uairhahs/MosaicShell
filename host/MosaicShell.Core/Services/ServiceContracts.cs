@@ -90,6 +90,9 @@ namespace MosaicShell.Core.Services
     {
         bool Register(string id, ModifierKeys modifiers, int virtualKey, Action callback);
         void Unregister(string id);
+
+        /// <summary>Shortcuts of the system's own that this can take. The system keeps them from a window that waits for one.</summary>
+        IReadOnlyList<string> TakesFromSystem => [];
     }
 
     [Flags]

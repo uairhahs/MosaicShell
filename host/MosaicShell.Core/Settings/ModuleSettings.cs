@@ -491,7 +491,7 @@ namespace MosaicShell.Core.Settings
         /// <summary>The shortcut of a file from before the palette, which moves to the new default.</summary>
         private const string OldShortcut = "Ctrl+Alt+I";
 
-        /// <summary>Windows changes the keyboard language with Win+Space, and Command Palette has Win+Alt+Space.</summary>
+        /// <summary>Windows changes the keyboard language with Win+Space, so there it is only taken when chosen. Command Palette has Win+Alt+Space.</summary>
         public static string DefaultShortcut => OperatingSystem.IsWindows() ? "Ctrl+Alt+Space" : "Win+Space";
 
         /// <summary>0 for a file from before the palette.</summary>

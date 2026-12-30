@@ -16,14 +16,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
 
         public static bool IsLikelyOsReserved(string gesture)
         {
-            return IsLikelyOsReserved(gesture, OperatingSystem.IsWindows());
-        }
-
-        /// <summary>Win+Space changes the keyboard language on Windows, and is free elsewhere.</summary>
-        internal static bool IsLikelyOsReserved(string gesture, bool windows)
-        {
-            return !string.IsNullOrWhiteSpace(gesture)
-                && (OsReserved.Contains(Normalize(gesture)) || (windows && Normalize(gesture) == "Win+Space"));
+            return !string.IsNullOrWhiteSpace(gesture) && OsReserved.Contains(Normalize(gesture));
         }
 
         public static string Normalize(string gesture)

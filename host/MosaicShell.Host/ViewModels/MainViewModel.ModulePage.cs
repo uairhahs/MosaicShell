@@ -3,6 +3,7 @@ using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Settings;
 using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
 using MosaicShell.Host.ViewModels.ModulePage;
 
 namespace MosaicShell.Host.ViewModels
@@ -45,11 +46,14 @@ namespace MosaicShell.Host.ViewModels
             if (ModulePage is ModulePageViewModel page)
             {
                 ModulePage = null;
+                page.CapturingHotkey?.Cancel();
                 _ = page.FlushAsync();
             }
         }
 
         DesktopFeatures IModulePageHost.Features => _services.Features;
+
+        IHotkeyService IModulePageHost.Hotkeys => _services.Hotkeys;
 
         bool IModulePageHost.IsSignInStartOn => AutostartEnabled;
 
@@ -113,6 +117,12 @@ namespace MosaicShell.Host.ViewModels
 
         async Task IModulePageHost.FollowUpAsync(string moduleId, SettingFollowUp followUp)
         {
+            // A change made just before Remove must not start the module again.
+            if (!ModuleCatalog.IsInstalled(moduleId))
+            {
+                return;
+            }
+
             switch (followUp)
             {
                 case SettingFollowUp.ReArm when _capabilityHost is not null:
