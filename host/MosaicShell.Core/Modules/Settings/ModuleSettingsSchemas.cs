@@ -193,6 +193,7 @@ namespace MosaicShell.Core.Modules.Settings
                 .Section("Look")
                 .Background()
                 .Toggle("Light", "Light card", s => s.Light, (s, v) => s.Light = v, Live)
+                .WholeNumber("AccentTint", "Accent tint", 0, 100, 5, "%", s => s.AccentTint, (s, v) => s.AccentTint = v, Live)
                 .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
                 .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Toggle("StartSmall", "Only the search field until you type", s => s.StartSmall, (s, v) => s.StartSmall = v, Live)

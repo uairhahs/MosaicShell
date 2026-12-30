@@ -48,6 +48,24 @@ namespace MosaicShell.Host.Tiles.Surfaces
         /// <summary>The accent as a fill that text can stand on.</summary>
         public IBrush AccentWash => new SolidColorBrush(((ISolidColorBrush)Accent).Color, 0.45);
 
+        /// <summary>The accent running up through a whole card from its bottom edge, thin enough to read on.</summary>
+        /// <param name="percent">From 0 to 100.</param>
+        public IBrush Tint(int percent)
+        {
+            Color accent = ((ISolidColorBrush)Accent).Color;
+            double strongest = percent / 100.0 * 0.55;
+            return new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new GradientStop(new Color((byte)(strongest * 0.4 * 255), accent.R, accent.G, accent.B), 0),
+                    new GradientStop(new Color((byte)(strongest * 255), accent.R, accent.G, accent.B), 1),
+                },
+            };
+        }
+
         public static TextBlock Write(double size, IBrush colour, FontWeight weight = FontWeight.Normal, string text = "")
         {
             return new TextBlock

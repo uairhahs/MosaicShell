@@ -504,6 +504,9 @@ namespace MosaicShell.Core.Settings
         public int Scale { get; set; } = 100;
         public int Corner { get; set; } = 20;
 
+        /// <summary>How much of the accent colour runs through the card, from 0 to 100.</summary>
+        public int AccentTint { get; set; }
+
         /// <summary>Only the search field until something is typed.</summary>
         public bool StartSmall { get; set; }
         public string HotkeyGesture { get; set; } = DefaultShortcut;
@@ -541,6 +544,7 @@ namespace MosaicShell.Core.Settings
             Version = CurrentVersion;
             Scale = Math.Clamp(Scale, WidgetScale.CardMin, WidgetScale.CardMax);
             Corner = Math.Clamp(Corner, 0, WidgetScale.CardMaxCorner);
+            AccentTint = Math.Clamp(AccentTint, 0, 100);
             return old;
         }
     }

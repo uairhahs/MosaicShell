@@ -172,7 +172,12 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 // Without a fill, the gaps would let clicks through to the desktop.
                 Background = Settings.Light ? CardInk.LightCard : Brushes.Transparent,
                 CornerRadius = new CornerRadius(Settings.Corner),
-                Child = new Panel { Children = { all, _over } },
+                Child = new Border
+                {
+                    Background = Settings.AccentTint > 0 ? _ink.Tint(Settings.AccentTint) : null,
+                    CornerRadius = new CornerRadius(Settings.Corner),
+                    Child = new Panel { Children = { all, _over } },
+                },
             };
         }
 

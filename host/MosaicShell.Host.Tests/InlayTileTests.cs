@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using FluentAssertions;
 using MosaicShell.Core.Modules;
@@ -268,6 +269,18 @@ namespace MosaicShell.Host.Tests
             _ = window.ClientSize.Should().Be(full);
             _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).Scale.Should().Be(100);
             window.Close();
+        }
+
+        [AvaloniaTheory]
+        [InlineData(0, false)]
+        [InlineData(40, true)]
+        public void The_accent_tints_the_card_only_where_that_is_chosen(int percent, bool tinted)
+        {
+            TileOverlayWindow window = Open(s => s.AccentTint = percent);
+
+            // The window's frame has a gradient of its own.
+            InlayTileView palette = window.GetVisualDescendants().OfType<InlayTileView>().Single();
+            _ = palette.GetVisualDescendants().OfType<Border>().Any(b => b.Background is LinearGradientBrush).Should().Be(tinted);
         }
 
         private static HostServices WithSystem(ISystemCommands system)
