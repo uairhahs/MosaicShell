@@ -28,7 +28,7 @@ namespace MosaicShell.Core.Services.Linux
         private List<KdeDisplay> _displays = [];
         private DBusConnection? _connection;
         private double _pendingDelta;
-        private bool _started;
+        private int _uses;
         private bool _disposed;
 
         /// <param name="address">A bus address; null for the user's session bus, empty for none. Tests pass a private bus.</param>
@@ -93,7 +93,7 @@ namespace MosaicShell.Core.Services.Linux
         {
             lock (_gate)
             {
-                _started = true;
+                _uses++;
             }
         }
 
@@ -101,7 +101,7 @@ namespace MosaicShell.Core.Services.Linux
         {
             lock (_gate)
             {
-                _started = false;
+                _uses--;
             }
         }
 
@@ -117,7 +117,7 @@ namespace MosaicShell.Core.Services.Linux
                 }
 
                 _disposed = true;
-                _started = false;
+                _uses = 0;
                 watches = [.. _watches];
                 _watches.Clear();
                 connection = _connection;
@@ -275,7 +275,7 @@ namespace MosaicShell.Core.Services.Linux
                 double? before = KdeScreenBrightnessPolicy.Reference(_displays) is { } old ? KdeScreenBrightnessPolicy.Ratio(old) : null;
                 _displays = displays;
                 double? after = KdeScreenBrightnessPolicy.Reference(_displays) is { } now ? KdeScreenBrightnessPolicy.Ratio(now) : null;
-                raise = _started && before is not null && after is not null
+                raise = _uses > 0 && before is not null && after is not null
                     && Math.Abs(after.Value - before.Value) >= KdeScreenBrightnessPolicy.ChangeThreshold;
             }
 
@@ -298,7 +298,7 @@ namespace MosaicShell.Core.Services.Linux
                     KdeDisplay before = _displays[index];
                     KdeDisplay after = before with { Brightness = value };
                     _displays[index] = after;
-                    raise = _started
+                    raise = _uses > 0
                         && KdeScreenBrightnessPolicy.Reference(_displays)?.DbusName == display
                         && Math.Abs(KdeScreenBrightnessPolicy.Ratio(after) - KdeScreenBrightnessPolicy.Ratio(before))
                             >= KdeScreenBrightnessPolicy.ChangeThreshold;

@@ -22,7 +22,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         private readonly HostServices _services;
         private readonly Func<string, bool> _isInstalled;
-        private readonly EventHandler _onChanged;
+        private readonly EventHandler _onVolume;
+        private readonly EventHandler _onBrightness;
+        private readonly EventHandler _onMedia;
         private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
 
         // Made again by Draw.
@@ -41,7 +43,9 @@ namespace MosaicShell.Host.Tiles.Surfaces
         {
             (_services, _isInstalled) = (services, isInstalled);
             _ink = CardInk.For(services.Accent, Settings.Light);
-            _onChanged = (_, _) => Dispatcher.UIThread.Post(Update);
+            _onVolume = (_, _) => Dispatcher.UIThread.Post(ShowVolume);
+            _onBrightness = (_, _) => Dispatcher.UIThread.Post(ShowBrightness);
+            _onMedia = (_, _) => Dispatcher.UIThread.Post(ShowMedia);
             _timer.Tick += (_, _) => Tell();
         }
 
@@ -61,18 +65,22 @@ namespace MosaicShell.Host.Tiles.Surfaces
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
             base.OnAttachedToVisualTree(e);
-            _services.Audio.Changed += _onChanged;
-            _services.Media.Changed += _onChanged;
-            _services.BrightnessChanges.Changed += _onChanged;
+            _services.Audio.Changed += _onVolume;
+            _services.Audio.Adjusted += _onVolume;
+            _services.Media.Changed += _onMedia;
+            _services.BrightnessChanges.Changed += _onBrightness;
+            _services.BrightnessChanges.Start();
             _timer.Start();
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             _timer.Stop();
-            _services.Audio.Changed -= _onChanged;
-            _services.Media.Changed -= _onChanged;
-            _services.BrightnessChanges.Changed -= _onChanged;
+            _services.Audio.Changed -= _onVolume;
+            _services.Audio.Adjusted -= _onVolume;
+            _services.Media.Changed -= _onMedia;
+            _services.BrightnessChanges.Changed -= _onBrightness;
+            _services.BrightnessChanges.Stop();
             base.OnDetachedFromVisualTree(e);
         }
 
@@ -81,12 +89,6 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _ink = CardInk.For(_services.Accent, Settings.Light);
             _card = Settings.Light ? CardInk.LightCard : CardInk.DarkCard;
             StackPanel all = new() { Width = Wide, Spacing = 10, Children = { Head(), Card(Buttons(), 14) } };
-            _volume = new FillBar("Volume", Settings.Corner, _card, _ink, level =>
-            {
-                _services.Audio.MasterVolume = level;
-                Update();
-            });
-            all.Children.Add(_volume);
             _brightnessBar = null;
             if (_services.Brightness.IsSupported)
             {
@@ -98,13 +100,23 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 all.Children.Add(_brightnessBar);
             }
 
+            // Next to the player, whose sound it sets.
+            _volume = new FillBar("Volume", Settings.Corner, _card, _ink, level =>
+            {
+                _services.Audio.MasterVolume = level;
+                ShowVolume();
+            });
+            all.Children.Add(_volume);
+
             // Tessera's player is white on dark, so its card is dark among light ones too.
             _playing = new Border { CornerRadius = new CornerRadius(Settings.Corner), ClipToBounds = true, Background = CardInk.DarkCard, Child = new TesseraPlayer(_services) { HorizontalAlignment = HorizontalAlignment.Center } };
             MaterialIcon note = Symbol(MaterialIconKind.MusicNote, 22, _ink.Quiet);
             _idle = Card(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { note, CardInk.Write(14, _ink.Quiet, text: "Nothing playing") } }, 18);
             all.Children.Add(new Panel { Children = { _playing, _idle } });
             Tell();
-            Update();
+            ShowBrightness();
+            ShowVolume();
+            ShowMedia();
             // The gaps between the cards belong to the tile too: a press there must not close it.
             return new Border { Background = Brushes.Transparent, Child = all };
         }
@@ -139,7 +151,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 _mute = new RoundButton("Mute", MaterialIconKind.VolumeOff, _ink, () =>
                 {
                     _services.Audio.IsMuted = !_services.Audio.IsMuted;
-                    Update();
+                    ShowVolume();
                 });
                 row.Children.Add(_mute);
             }
@@ -167,22 +179,28 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _date.Text = now.ToString("dddd, d MMMM", CultureInfo.CurrentCulture);
         }
 
+        private void ShowBrightness()
+        {
+            if (_brightnessBar is not null)
+            {
+                ShowBrightness(_services.Brightness.Brightness);
+            }
+        }
+
         private void ShowBrightness(double level)
         {
             _brightnessBar?.Show(level, "Brightness", MaterialIconKind.WhiteBalanceSunny, off: false);
         }
 
-        private void Update()
+        private void ShowVolume()
         {
             bool muted = _services.Audio.IsMuted;
             _mute?.Light(muted);
             _volume?.Show(_services.Audio.MasterVolume, muted ? "Muted" : "Volume", muted ? MaterialIconKind.VolumeOff : MaterialIconKind.VolumeHigh, muted);
+        }
 
-            if (_brightnessBar is not null)
-            {
-                ShowBrightness(_services.Brightness.Brightness);
-            }
-
+        private void ShowMedia()
+        {
             _playing.IsVisible = _services.Media.Current is { Title.Length: > 0 };
             _idle.IsVisible = !_playing.IsVisible;
         }

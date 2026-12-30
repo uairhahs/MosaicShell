@@ -135,13 +135,20 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
 
             _services.Audio.Changed += _onLevel;
+            _services.Audio.Adjusted += _onLevel;
             _services.BrightnessChanges.Changed += _onLevel;
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
             _services.Audio.Changed -= _onLevel;
+            _services.Audio.Adjusted -= _onLevel;
             _services.BrightnessChanges.Changed -= _onLevel;
+            if (_wasShown)
+            {
+                _services.BrightnessChanges.Stop();
+            }
+
             if (_window is not null)
             {
                 _window.Opened -= OnOpened;
@@ -175,6 +182,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private void OnOpened(object? sender, EventArgs e)
         {
             _wasShown = true;
+            // Not while it waits hidden: watching asks the screen for its brightness over and over.
+            _services.BrightnessChanges.Start();
         }
 
         private void OnActivated(object? sender, EventArgs e)

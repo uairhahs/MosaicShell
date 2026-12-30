@@ -13,6 +13,7 @@ namespace MosaicShell.Core.Services
         public double MasterVolume { get; set; }
         public bool IsMuted { get; set; }
         public event EventHandler? Changed { add { } remove { } }
+        public event EventHandler? Adjusted { add { } remove { } }
         public void Dispose() { }
     }
 
