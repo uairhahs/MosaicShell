@@ -352,14 +352,9 @@ namespace MosaicShell.Host.Tiles.Slate
         public CoreUIFace(SlateSettings settings, Size screen)
             : base(settings, screen)
         {
-            Control inside;
-            if (LoadPicture(settings) is Bitmap picture)
-            {
-                inside = new Image { Source = picture, Stretch = Stretch.UniformToFill };
-            }
-            else
-            {
-                inside = _logo = new Image
+            Image inside = LoadPicture(settings) is Bitmap picture
+                ? new Image { Source = picture, Stretch = Stretch.UniformToFill }
+                : _logo = new Image
                 {
                     Source = new Bitmap(AssetLoader.Open(new Uri("avares://MosaicShell.Host/Assets/MosaicShell.png"))),
                     Width = 352 * Unit,
@@ -367,7 +362,6 @@ namespace MosaicShell.Host.Tiles.Slate
                     Stretch = Stretch.Uniform,
                     RenderTransform = new RotateTransform(),
                 };
-            }
 
             Border first = Tile(inside);
             (first.Width, first.Height) = (Side * Unit, Side * Unit);

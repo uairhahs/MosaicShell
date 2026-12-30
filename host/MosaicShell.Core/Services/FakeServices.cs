@@ -312,6 +312,8 @@ namespace MosaicShell.Core.Services
         /// <param name="media">The media session; an empty pretend one when omitted.</param>
         /// <param name="systemCommands">Locking, restarting and the like; none when omitted.</param>
         /// <param name="runningApps">The open windows of the apps; none when omitted.</param>
+        /// <param name="audio">The main volume; a pretend one when omitted.</param>
+        /// <param name="brightnessChanges">Tells when the brightness changes; never when omitted.</param>
         public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null, ISystemCommands? systemCommands = null, IRunningApps? runningApps = null, IAudioService? audio = null, IBrightnessChangeSource? brightnessChanges = null)
         {
             return new()

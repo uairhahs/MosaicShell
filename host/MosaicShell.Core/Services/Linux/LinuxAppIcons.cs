@@ -27,7 +27,14 @@ namespace MosaicShell.Core.Services.Linux
                 [Path.Combine(home, ".icons"), .. data.Select(d => Path.Combine(d, "icons"))],
                 [.. data.Select(d => Path.Combine(d, "pixmaps"))],
                 LinuxIconTheme.ThemeName(XdgCurrentDesktop.IsPlasma(XdgCurrentDesktop.Current), ReadSetting)));
-            return new LinuxAppIcons(() => entries.All(""), (name, pixels) => theme.Value.Find(name, pixels));
+
+            // The theme is read when the first icon is asked for, not here.
+            string? InTheme(string name, int pixels)
+            {
+                return theme.Value.Find(name, pixels);
+            }
+
+            return new LinuxAppIcons(() => entries.All(""), InTheme);
         }
 
         public AppIconImage? Find(string source, int pixels)

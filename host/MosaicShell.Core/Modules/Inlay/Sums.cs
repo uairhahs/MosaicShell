@@ -49,17 +49,10 @@ namespace MosaicShell.Core.Modules.Inlay
         private static string? Write(object? answer, CultureInfo culture)
         {
             double value = Convert.ToDouble(answer, CultureInfo.InvariantCulture);
-            if (answer is bool or null || !double.IsFinite(value))
-            {
-                return null;
-            }
-
-            if (answer is decimal exact)
-            {
-                return exact.ToString("#,0.##########", culture);
-            }
-
-            return Math.Abs(value) is >= 1e15 or (> 0 and < 1e-9) ? value.ToString("G10", culture) : value.ToString("#,0.##########", culture);
+            return answer is bool or null || !double.IsFinite(value) ? null
+                : answer is decimal exact ? exact.ToString("#,0.##########", culture)
+                : Math.Abs(value) is >= 1e15 or (> 0 and < 1e-9) ? value.ToString("G10", culture)
+                : value.ToString("#,0.##########", culture);
         }
 
         [GeneratedRegex(@"^[\d\s.,+\-−*×÷/^%()a-z]+$")]

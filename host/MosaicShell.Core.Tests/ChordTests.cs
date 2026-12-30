@@ -71,7 +71,11 @@ namespace MosaicShell.Core.Tests
             _ = File.ReadAllText(path).Should().Contain($"\"Style\": \"{style}\"");
 
             int saves = 0;
-            void Count(string id) => saves++;
+            void Count(string id)
+            {
+                saves++;
+            }
+
             ModuleSettingsStore.Saved += Count;
             _ = ModuleSettingsStore.Load("Chord", () => new ChordSettings()).Style.Should().Be(style);
             ModuleSettingsStore.Saved -= Count;

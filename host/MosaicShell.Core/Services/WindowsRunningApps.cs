@@ -34,7 +34,7 @@ namespace MosaicShell.Core.Services
                 Guid wanted = typeof(IShellItem2).GUID;
                 fixed (char* text = file)
                 {
-                    PInvoke.SHCreateItemFromParsingName(text, null, &wanted, out object item).ThrowOnFailure();
+                    _ = PInvoke.SHCreateItemFromParsingName(text, null, &wanted, out object item).ThrowOnFailure();
                     IShellItem2 link = (IShellItem2)item;
                     return new(
                         Read(link, PInvoke.PKEY_AppUserModel_ID),

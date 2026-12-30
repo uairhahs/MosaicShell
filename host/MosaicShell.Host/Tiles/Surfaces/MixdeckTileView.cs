@@ -53,7 +53,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         protected override void OnReloaded()
         {
-            if (_covers != Look is not null)
+            if (_covers != (Look is not null))
             {
                 _covers = !_covers;
                 LookChanged?.Invoke(this, EventArgs.Empty);
@@ -184,7 +184,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             (main.Figure.HorizontalAlignment, main.Name.VerticalAlignment) = (HorizontalAlignment.Right, VerticalAlignment.Bottom);
             (main.Name.FontSize, main.Name.Margin) = (14, new Thickness(0, 0, 0, 9));
             (main.Mute.HorizontalAlignment, main.Mute.VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Bottom);
-            Grid head = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Children = { main.Mute, main.Name, main.Figure } };
+            Grid head = new() { ColumnDefinitions = [with("Auto,*,Auto")], Children = { main.Mute, main.Name, main.Figure } };
             main.Mute.Margin = new Thickness(-4, 0, 6, 3);
             Grid.SetColumn(main.Name, 1);
             Grid.SetColumn(main.Figure, 2);
@@ -241,7 +241,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             Panel figure = new() { Children = { channel.Figure, channel.MutedMark } };
             channel.Figure.HorizontalAlignment = channel.MutedMark.HorizontalAlignment = HorizontalAlignment.Right;
             Control[] parts = [channel.Mute, channel.Name, channel.Line, figure];
-            Grid row = new() { Height = height, ColumnDefinitions = new ColumnDefinitions("28,92,*,34"), ColumnSpacing = 8 };
+            Grid row = new() { Height = height, ColumnDefinitions = [with("28,92,*,34")], ColumnSpacing = 8 };
             for (int i = 0; i < parts.Length; i++)
             {
                 parts[i].VerticalAlignment = VerticalAlignment.Center;
@@ -263,7 +263,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 rows.Children.Add(quiet);
             }
 
-            double height = _sessions.Count == 0 ? 0 : ((Control)rows.Children[0]).Height;
+            double height = _sessions.Count == 0 ? 0 : rows.Children[0].Height;
             StackPanel all = new() { Width = width, Margin = margin };
             all.Children.AddRange(head);
             all.Children.Add(rule);

@@ -83,7 +83,7 @@ namespace MosaicShell.Core.Tests
             await Until(() => _server.Port != 0, "listening");
             Browser browser = new();
             _disposables.Add(browser);
-            await browser.ConnectAsync(_server.Port, origin ?? "chrome-extension://" + NativeHostRegistration.WebStoreExtensionId, host, path);
+            await browser.ConnectAsync(_server.Port, origin ?? ("chrome-extension://" + NativeHostRegistration.WebStoreExtensionId), host, path);
             return browser;
         }
 
