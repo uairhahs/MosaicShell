@@ -12,13 +12,26 @@ yyyy.M.d-bN    e.g. 2026.8.23-b1
 
 That string is the GitHub release tag, `VERSION.txt`, assembly informational version, and Setup filename (`MosaicShell-Setup-2026.8.23-b1.exe`). Inno `VersionInfoVersion` is a numeric PE field only (`2026.8.23.1`), derived from the same tag.
 
+### Dev builds
+
+A build that is not a release is versioned `0.0.0-dev`, or `0.0.0-dev.<UTC time>.g<commit>` when it is stamped. The
+installer and the Hub both rank that below every release, so any release replaces a dev build with no `--force`.
+
+- Never give a dev build a `yyyy.M.d-bN` number. `N` is the release workflow's run number; a made-up one can outrank the
+  real release of that day, and then neither the installer nor the Hub will update to it.
+- **Linux:** [`linux/install-dev.sh`](linux/install-dev.sh) builds this checkout and installs it over the current copy.
+  `build-tarball.sh` stamps the version itself and refuses a release number outside CI.
+- **Windows:** leave out `-Version`, which defaults to `0.0.0-dev`.
+- A dev build does not look for updates at startup. Go back to a release with **Check for updates** in the Hub, or
+  by running the installer again.
+
 ## Local
 
 1. Install [Inno Setup 7.1+](https://jrsoftware.org/isinfo.php) (`winget install --id JRSoftware.InnoSetup.7 -e`).
 2. From repo root:
 
 ```powershell
-.\packaging\build-setup.ps1 -Version "2026.8.23-b1"
+.\packaging\build-setup.ps1
 ```
 
 Outputs:
@@ -95,8 +108,9 @@ it carries, so whoever submits the package to Partner Center has one list to wor
 A per-user tarball and an install script, modeled on SyncLens's.
 
 ```bash
-packaging/linux/build-tarball.sh 2026.8.23-b1          # -> packaging/output/MosaicShell-2026.8.23-b1-linux-x86_64.tar.gz
-packaging/linux/test-install.sh packaging/output/MosaicShell-2026.8.23-b1-linux-x86_64.tar.gz
+packaging/linux/install-dev.sh       # build this checkout and install it for the current user
+packaging/linux/build-tarball.sh     # only build; the last line it prints is the tarball's path
+packaging/linux/test-install.sh packaging/output/MosaicShell-<version>-linux-x86_64.tar.gz
 ```
 
 The tarball holds the same `Host/`, `Tiles/` and `VERSION.txt` as the Windows stage, plus `dotnet/`, a
@@ -112,7 +126,7 @@ curl -fsSL https://raw.githubusercontent.com/uairhahs/MosaicShell/main/packaging
 
 It installs into `~/.local/lib/mosaicshell`, adds a menu entry, icons and `~/.local/bin/mosaicshell`, and restarts a
 running copy on the new version. The download is checked against the release's `SHA256SUMS.txt`. Options:
-`--version TAG`, `--force`, `--no-restart`, `--uninstall` (keeps settings and modules). `MOSAICSHELL_RELEASES_URL`
+`--version TAG`, `--force` (after a pipe: `| bash -s -- --force`), `--no-restart`, `--uninstall` (keeps settings and modules). `MOSAICSHELL_RELEASES_URL`
 points it at another release source; `test-install.sh` uses that to serve a local release.
 
 CI builds the tarball and runs `test-install.sh` on every push to `dev` or `main` (`package (linux)` in `ci.yml`). The
