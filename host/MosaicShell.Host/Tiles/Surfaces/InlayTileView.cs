@@ -592,9 +592,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
             }
         }
 
-        bool IPaletteHost.Launch(string target)
+        bool IPaletteHost.ShowsWindows => _services.RunningApps.CanShow;
+
+        bool IPaletteHost.Launch(string target, bool orShow)
         {
-            return _launch(target);
+            return (orShow && _services.RunningApps.TryShow(target)) || _launch(target);
         }
 
         bool IPaletteHost.RunInTerminal(string line)

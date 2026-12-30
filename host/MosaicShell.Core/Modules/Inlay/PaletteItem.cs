@@ -99,7 +99,11 @@ namespace MosaicShell.Core.Modules.Inlay
     /// <summary>What the palette's actions do outside it.</summary>
     public interface IPaletteHost
     {
-        bool Launch(string target);
+        /// <summary>Starts it, or shows its window when <paramref name="orShow"/> and it is an app that has one.</summary>
+        bool Launch(string target, bool orShow = false);
+
+        /// <summary>Whether open windows can be shown here.</summary>
+        bool ShowsWindows { get; }
 
         /// <summary>Runs a line in a terminal.</summary>
         bool RunInTerminal(string line);

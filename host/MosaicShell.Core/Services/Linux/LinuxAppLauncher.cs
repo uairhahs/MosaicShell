@@ -53,7 +53,13 @@ namespace MosaicShell.Core.Services.Linux
         /// <summary>How to start the app with this id, or null when it is not installed or needs a terminal and there is none.</summary>
         public static ProcessStartInfo? StartInfo(string id)
         {
-            return LinuxDesktopEntries.ForCurrentUser().Find(id, Language) is DesktopEntry app ? StartInfo(app, IsOnPath) : null;
+            return Find(id) is { } app ? StartInfo(app, IsOnPath) : null;
+        }
+
+        /// <summary>The app with this id, or null when it is not installed.</summary>
+        public static DesktopEntry? Find(string id)
+        {
+            return LinuxDesktopEntries.ForCurrentUser().Find(id, Language);
         }
 
         /// <summary>How to start <paramref name="app"/>, or null when it needs a terminal and there is none.</summary>

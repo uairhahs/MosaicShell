@@ -5,6 +5,9 @@ namespace MosaicShell.Core.Modules.Inlay
     {
         private const int Most = 40;
 
+        /// <summary>After everything that matches by name or by its words.</summary>
+        private const int Last = 10;
+
         /// <summary>What fits <paramref name="text"/>. With nothing typed, everything there is, by use.</summary>
         public IReadOnlyList<PaletteItem> Find(string text)
         {
@@ -53,6 +56,12 @@ namespace MosaicShell.Core.Modules.Inlay
             if (rank == LaunchMatch.None)
             {
                 rank = LaunchMatch.RankWords(item.Words, typed);
+            }
+
+            // One letter is too little to put what could lose work under Enter.
+            if (rank != LaunchMatch.None && typed.Length == 1 && item.Actions[0].Question is not null)
+            {
+                return Last;
             }
 
             // Much used beats a slightly better name, but never an exact one.

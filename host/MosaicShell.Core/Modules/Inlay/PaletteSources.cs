@@ -35,7 +35,7 @@ namespace MosaicShell.Core.Modules.Inlay
         private PaletteItem Item(LaunchTarget app, Shelf shelf)
         {
             string name = settingsPages && app.DisplayName.StartsWith(PageMark, StringComparison.Ordinal) ? app.DisplayName[PageMark.Length..] : app.DisplayName;
-            return new PaletteItem("open:" + app.Target, name, settingsPages ? "Settings" : "App", [new("Open", () => PaletteResult.Of(host.Launch(app.Target), name)), .. Keep(app, name, shelf)])
+            return new PaletteItem("open:" + app.Target, name, settingsPages ? "Settings" : "App", [new("Open", () => PaletteResult.Of(host.Launch(app.Target, orShow: !settingsPages), name)), .. Again(app, name), .. Keep(app, name, shelf)])
             {
                 Words = settingsPages ? app.Words + " settings" : app.Words,
                 Target = app.Target,
@@ -50,6 +50,14 @@ namespace MosaicShell.Core.Modules.Inlay
                 InlaySettings inlay = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings());
                 return new Shelf(new HashSet<string>(inlay.Pins, StringComparer.OrdinalIgnoreCase), ModuleCatalog.IsInstalled(ModuleIds.Chord));
             }
+        }
+
+        /// <summary>Another window of an app, whose open one is shown otherwise.</summary>
+        private IEnumerable<PaletteAction> Again(LaunchTarget app, string name)
+        {
+            return settingsPages || !host.ShowsWindows
+                ? []
+                : [new PaletteAction("Open another window", () => PaletteResult.Of(host.Launch(app.Target), name)) { Shortcut = "Ctrl+N" }];
         }
 
         private static IEnumerable<PaletteAction> Keep(LaunchTarget app, string name, Shelf shelf)

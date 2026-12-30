@@ -37,3 +37,9 @@ DeleteObject
 GetApplicationUserModelId
 QueryFullProcessImageName
 OpenProcess
+IShellItem2
+PKEY_Link_TargetParsingPath
+PKEY_Link_Arguments
+DwmGetWindowAttribute
+GetWindowLong
+WINDOW_EX_STYLE

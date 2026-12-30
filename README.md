@@ -326,6 +326,8 @@ Press Meta+Space (Ctrl+Alt+Space on Windows) and type. Inlay lists apps, setting
 such as Lock or Restart, the best match first, with what you use most moved up. Enter does the obvious thing and Ctrl+K lists
 the rest, such as pinning an app or adding it to Chord. Commands that could lose work ask first.
 
+- **An app that is already open** comes to the front instead of starting again, on Windows and KDE Plasma. Ctrl+N opens
+  another window of it.
 - **Sums:** `18% of 249.99` or `3 x 4` shows the answer, and Enter copies it.
 - **Volume and brightness** are bars in the list. The left and right arrow keys change them.
 - **One kind of thing only:** start with `$` for settings pages, `=` for a sum, `>` to run a command in a terminal, or `?` to

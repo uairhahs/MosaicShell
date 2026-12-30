@@ -273,6 +273,31 @@ namespace MosaicShell.Core.Tests
             _ = settings.HotkeyGesture.Should().Be("Ctrl+Alt+J");
         }
 
+        [Fact]
+        public void An_open_app_is_shown_and_another_window_is_a_choice()
+        {
+            _ = Act("firefox", "Open");
+            _ = Act("firefox", "Open another window");
+            _ = Act("display", "Open");
+
+            _ = _host.Launched.Should().Equal("/apps/firefox or its window", "/apps/firefox", "/apps/kcm_kscreen");
+        }
+
+        [Fact]
+        public void Where_windows_cannot_be_shown_there_is_only_Open()
+        {
+            _host.ShowsWindows = false;
+
+            _ = Make().Find("firefox")[0].Actions.Select(a => a.Name).Should().NotContain("Open another window");
+        }
+
+        [Fact]
+        public void One_letter_does_not_put_a_command_that_asks_first()
+        {
+            _ = Titles("r").Should().Contain("Restart").And.Subject.First().Should().NotBe("Restart");
+            _ = Titles("re")[0].Should().Be("Restart");
+        }
+
         private PaletteResult Act(string typed, string action)
         {
             return Make().Find(typed)[0].Actions.Single(a => a.Name == action).Run();
@@ -287,9 +312,11 @@ namespace MosaicShell.Core.Tests
             public List<string> Pages { get; } = [];
             public string? Copied { get; private set; }
 
-            public bool Launch(string target)
+            public bool ShowsWindows { get; set; } = true;
+
+            public bool Launch(string target, bool orShow = false)
             {
-                Launched.Add(target);
+                Launched.Add(orShow ? target + " or its window" : target);
                 return Works;
             }
 
