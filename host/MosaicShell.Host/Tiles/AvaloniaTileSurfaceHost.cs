@@ -34,6 +34,9 @@ namespace MosaicShell.Host.Tiles
         /// <summary>Closed only to open again, which nobody has to hear about.</summary>
         private readonly HashSet<Window> _reopening = [];
         private readonly TilePlaces _places = new();
+
+        /// <summary>The overlays to have ready, each with the window that waits for its turn. A window is shown once.</summary>
+        private readonly Dictionary<string, TileOverlayWindow?> _ready = [with(StringComparer.OrdinalIgnoreCase)];
         private readonly HostServices _services = services;
         private readonly IHostUiBridge _hostUi = hostUi;
         private readonly Action<string>? _onClosedByUser = onClosedByUser;
@@ -79,7 +82,8 @@ namespace MosaicShell.Host.Tiles
                         ModuleKind.Capability);
                 }
 
-                Control surface = TileSurfaceFactory.Create(info, _services);
+                TileOverlayWindow? ready = TakeReady(moduleId);
+                Control surface = ready?.Surface ?? TileSurfaceFactory.Create(info, _services);
                 if (surface is IScreenTile covering)
                 {
                     covering.LookChanged += (_, _) => Dispatcher.UIThread.Post(() => Refresh(moduleId));
@@ -91,7 +95,7 @@ namespace MosaicShell.Host.Tiles
                     }
                 }
 
-                TileOverlayWindow window = new(info, surface, _hostUi, _services.TransparencyEffects);
+                TileOverlayWindow window = ready ?? new(info, surface, _hostUi, _services.TransparencyEffects);
                 window.Closing += (_, e) =>
                 {
                     Remember(window);
@@ -111,6 +115,7 @@ namespace MosaicShell.Host.Tiles
 
                     PersistAll();
                     TellClosed(moduleId, window);
+                    MakeReady(moduleId);
                 };
                 window.PropertyChanged += (_, e) =>
                 {
@@ -149,6 +154,47 @@ namespace MosaicShell.Host.Tiles
                 error = ex.Message;
                 return false;
             }
+        }
+
+        /// <summary>From now on, makes the overlay's next window as soon as there is time, or stops doing so.</summary>
+        public void KeepReady(string moduleId, bool ready)
+        {
+            if (ready)
+            {
+                _ = _ready.TryAdd(moduleId, null);
+                MakeReady(moduleId);
+            }
+            else if (_ready.Remove(moduleId, out TileOverlayWindow? unused))
+            {
+                unused?.Close();
+            }
+        }
+
+        private void MakeReady(string moduleId)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_leaving && _ready.TryGetValue(moduleId, out TileOverlayWindow? made) && made is null
+                    && !_windows.ContainsKey(moduleId) && ModuleCatalog.TryGet(moduleId, out ModuleInfo? info) && info is not null)
+                {
+                    TileOverlayWindow window = new(info, TileSurfaceFactory.Create(info, _services), _hostUi, _services.TransparencyEffects);
+                    // Lays it out, which is most of the work of opening it.
+                    window.Measure(Size.Infinity);
+                    _ready[moduleId] = window;
+                }
+            }, DispatcherPriority.ApplicationIdle);
+        }
+
+        private TileOverlayWindow? TakeReady(string moduleId)
+        {
+            if (!_ready.TryGetValue(moduleId, out TileOverlayWindow? window) || window is null)
+            {
+                return null;
+            }
+
+            _ready[moduleId] = null;
+            window.CatchUp();
+            return window;
         }
 
         private void Cover(ModuleInfo info, Control surface, ScreenLook look)
@@ -320,6 +366,9 @@ namespace MosaicShell.Host.Tiles
         /// <summary>True when the window takes the size its content asks for (<see cref="IFramelessTile"/>).</summary>
         public bool FitsItsContent { get; }
 
+        /// <summary>The tile in it.</summary>
+        public Control Surface => _surface;
+
         /// <summary>What is behind the content now; see <see cref="WidgetBackgroundPolicy"/>.</summary>
         public WidgetBackdrop Backdrop { get; private set; }
 
@@ -472,6 +521,13 @@ namespace MosaicShell.Host.Tiles
                     Close();
                 }
             };
+        }
+
+        /// <summary>Follows what changed while the window waited to be shown.</summary>
+        public void CatchUp()
+        {
+            ApplyBackdrop();
+            (_surface as IReadyTile)?.CatchUp();
         }
 
         /// <summary>How round the window is: as the theme's cards, or as its card asks.</summary>

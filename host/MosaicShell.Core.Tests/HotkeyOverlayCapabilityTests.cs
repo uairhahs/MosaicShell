@@ -50,6 +50,19 @@ namespace MosaicShell.Core.Tests
             await cap.DisarmAsync();
         }
 
+        [Fact]
+        public async Task Inlay_is_kept_ready_while_it_is_on()
+        {
+            RecordingHostUiBridge hostUi = new();
+            using InlayCapability inlay = new(TestCapabilityContext.Create(HostServicesFakes.Create(), new BridgeUi(new CountingFlyouts(), hostUi), "Inlay"));
+
+            await inlay.ArmAsync();
+            _ = hostUi.KeptReady.Should().Equal("Inlay");
+
+            await inlay.DisarmAsync();
+            _ = hostUi.KeptReady.Should().BeEmpty();
+        }
+
         [Theory]
         [InlineData("Mixdeck")]
         [InlineData("Inlay")]

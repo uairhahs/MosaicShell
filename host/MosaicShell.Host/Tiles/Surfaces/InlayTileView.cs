@@ -33,7 +33,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
     /// Inlay's command palette. Typing always goes to the search field: the arrow keys choose, Enter does the first thing
     /// there is to do with the choice, and Ctrl+K lists the rest.
     /// </summary>
-    public sealed class InlayTileView : CardTileView<InlaySettings>, IPlacedTile, IGrowingTile, IScreenChoice, IBridgedTile, IConfigurableTile, IPaletteHost
+    public sealed class InlayTileView : CardTileView<InlaySettings>, IPlacedTile, IGrowingTile, IScreenChoice, IBridgedTile, IConfigurableTile, IReadyTile, IPaletteHost
     {
         private const double Wide = 692;
         private const double Side = 14;
@@ -55,6 +55,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         private Palette? _palette;
         private IHostUiBridge _hostUi = NullHostUiBridge.Instance;
         private Window? _window;
+        private bool _wasShown;
 
         // Made again by Draw.
         private CardInk _ink;
@@ -89,8 +90,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
         {
             (_services, _memory, _catalog, _launch) = (services, memory, catalog, launch);
             _ink = CardInk.For(services.Accent, Settings.Light);
-            bool kept = Settings.KeepSearchSeconds > 0 && services.Clock.GetUtcNow() - memory.ClosedAt < TimeSpan.FromSeconds(Settings.KeepSearchSeconds);
-            _field = Field(kept ? memory.Typed : "");
+            _field = Field(Remembered());
             _onLevel = (_, _) => Dispatcher.UIThread.Post(ShowLevels);
             AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         }
@@ -105,6 +105,20 @@ namespace MosaicShell.Host.Tiles.Surfaces
 
         private PaletteItem? Current => _chosen >= 0 && _chosen < _choices.Count ? _choices[_chosen].Item : null;
 
+        public void CatchUp()
+        {
+            _field.Box.Text = Remembered();
+            Redraw();
+            _ = RenewAsync();
+        }
+
+        /// <summary>The last search, for as long as it is kept.</summary>
+        private string Remembered()
+        {
+            bool kept = Settings.KeepSearchSeconds > 0 && _services.Clock.GetUtcNow() - _memory.ClosedAt < TimeSpan.FromSeconds(Settings.KeepSearchSeconds);
+            return kept ? _memory.Typed : "";
+        }
+
         public void Connect(IHostUiBridge hostUi)
         {
             _hostUi = hostUi;
@@ -116,6 +130,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _window = TopLevel.GetTopLevel(this) as Window;
             if (_window is not null)
             {
+                _window.Opened += OnOpened;
                 _window.Activated += OnActivated;
             }
 
@@ -129,11 +144,16 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _services.BrightnessChanges.Changed -= _onLevel;
             if (_window is not null)
             {
+                _window.Opened -= OnOpened;
                 _window.Activated -= OnActivated;
                 _window = null;
             }
 
-            (_memory.Typed, _memory.ClosedAt) = (_field.Box.Text ?? "", _services.Clock.GetUtcNow());
+            if (_wasShown)
+            {
+                (_memory.Typed, _memory.ClosedAt) = (_field.Box.Text ?? "", _services.Clock.GetUtcNow());
+            }
+
             base.OnDetachedFromVisualTree(e);
         }
 
@@ -150,6 +170,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 (_catalog, _palette) = (catalog, null);
                 Update(Current?.Key);
             }
+        }
+
+        private void OnOpened(object? sender, EventArgs e)
+        {
+            _wasShown = true;
         }
 
         private void OnActivated(object? sender, EventArgs e)

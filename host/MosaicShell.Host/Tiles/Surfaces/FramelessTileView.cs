@@ -57,6 +57,13 @@ namespace MosaicShell.Host.Tiles.Surfaces
         void Connect(IHostUiBridge hostUi);
     }
 
+    /// <summary>A tile whose window can be made some time before it is shown.</summary>
+    public interface IReadyTile
+    {
+        /// <summary>It is about to be shown after waiting: catch up with what changed.</summary>
+        void CatchUp();
+    }
+
     /// <summary>A tile that can send the user to its page in the Hub.</summary>
     public interface IConfigurableTile
     {
