@@ -241,7 +241,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             ToolTip.SetTip(settings, "Inlay settings (Ctrl+,)");
             Grid.SetColumn(_said, 1);
             Grid.SetColumn(_hints, 2);
-            return new Grid { Height = 40, Margin = new Thickness(4, 0, 6, 0), ColumnSpacing = 8, ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Children = { settings, _said, _hints } };
+            return new Grid { Height = 40, Margin = new Thickness(4, 0, 6, 0), ColumnSpacing = 8, ColumnDefinitions = [with("Auto,*,Auto")], Children = { settings, _said, _hints } };
         }
 
         private void Configure()

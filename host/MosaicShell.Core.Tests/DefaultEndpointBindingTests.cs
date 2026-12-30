@@ -102,7 +102,7 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
-        public void MarkStale_does_not_wait_for_an_operation_in_progress()
+        public async Task MarkStale_does_not_wait_for_an_operation_in_progress()
         {
             // Windows raises device changes on its audio callback thread, and releasing an endpoint waits for that thread.
             // A MarkStale that queued for the binding while the holder released an endpoint deadlocked the Host.
@@ -117,9 +117,10 @@ namespace MosaicShell.Core.Tests
             }, -1));
             _ = inside.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
 
-            bool returned = Task.Run(binding.MarkStale).Wait(TimeSpan.FromSeconds(2));
+            Task marking = Task.Run(binding.MarkStale);
+            bool returned = await Task.WhenAny(marking, Task.Delay(TimeSpan.FromSeconds(2))) == marking;
             proceed.Set();
-            _ = holder.Wait(TimeSpan.FromSeconds(10));
+            await holder.WaitAsync(TimeSpan.FromSeconds(10));
 
             _ = returned.Should().BeTrue();
         }

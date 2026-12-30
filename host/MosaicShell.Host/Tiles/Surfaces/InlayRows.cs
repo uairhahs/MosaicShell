@@ -53,7 +53,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _detail = CardInk.Write(13, ink.Quiet, text: item.Detail);
             _kind = CardInk.Write(12, ink.Quiet, text: item.Kind);
             Control mark = item.Target is { } target ? new AppMark(item.Title, 28, true, ink, icons, target) : InlaySymbols.Mark(item.Symbol, ink);
-            Grid line = new() { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), ColumnSpacing = 12, Children = { mark, name, _detail, _kind } };
+            Grid line = new() { ColumnDefinitions = [with("Auto,Auto,*,Auto")], ColumnSpacing = 12, Children = { mark, name, _detail, _kind } };
             // A long name must leave room for what kind of thing it is.
             name.MaxWidth = width - 170;
             foreach ((int column, Control part) in line.Children.Index())
@@ -101,7 +101,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             (Padding, CornerRadius, Focusable) = (default, _face.CornerRadius, false);
             TextBlock label = CardInk.Write(14, ink.Text, text: name);
             label.VerticalAlignment = VerticalAlignment.Center;
-            Grid line = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { label } };
+            Grid line = new() { ColumnDefinitions = [with("*,Auto")], Children = { label } };
             if (shortcut.Length > 0)
             {
                 KeyCaps keys = new(shortcut, ink);

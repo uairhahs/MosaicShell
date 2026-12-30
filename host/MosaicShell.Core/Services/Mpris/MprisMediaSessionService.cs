@@ -396,7 +396,7 @@ namespace MosaicShell.Core.Services.Mpris
             await CommandAsync(player => player.CanRaise ? _bus.RaiseAsync(player.BusName) : Task.CompletedTask).ConfigureAwait(false);
             if (_windows is not null && _active is { } active)
             {
-                await _windows.ActivateAsync(new AppWindowTarget(ActiveProcessId, Current?.AppId, active.Title)).ConfigureAwait(false);
+                _ = await _windows.ActivateAsync(new AppWindowTarget(ActiveProcessId, Current?.AppId, active.Title)).ConfigureAwait(false);
             }
         }
 

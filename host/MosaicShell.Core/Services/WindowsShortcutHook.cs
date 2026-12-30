@@ -34,7 +34,7 @@ namespace MosaicShell.Core.Services
             {
                 if (_hook is null)
                 {
-                    UnhookWindowsHookExSafeHandle hook = PInvoke.SetWindowsHookEx(WINDOWS_HOOK_ID.WH_KEYBOARD_LL, _onKey, PInvoke.GetModuleHandle((string?)null), 0);
+                    UnhookWindowsHookExSafeHandle hook = PInvoke.SetWindowsHookEx(WINDOWS_HOOK_ID.WH_KEYBOARD_LL, _onKey, PInvoke.GetModuleHandle(null), 0);
                     if (hook.IsInvalid)
                     {
                         return false;

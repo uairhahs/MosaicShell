@@ -31,6 +31,8 @@ namespace MosaicShell.Host.Tiles
         private bool _settled;
         private bool _hadFocus;
 
+        /// <param name="overlay">The window to close.</param>
+        /// <param name="moduleId">The module it belongs to, whose settings say whether it can be pinned.</param>
         /// <param name="isInUse">Whether the person is still busy with the overlay, although another window has the focus.</param>
         public OverlayDismissal(Window overlay, string moduleId, Func<bool> isInUse)
         {

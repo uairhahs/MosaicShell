@@ -22,7 +22,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _moduleId = moduleId;
             Settings = Load();
             // On glass, text smoothed for one background colour gets coloured edges.
-            RenderOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
+            TextOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
         }
 
         protected TSettings Settings { get; private set; }

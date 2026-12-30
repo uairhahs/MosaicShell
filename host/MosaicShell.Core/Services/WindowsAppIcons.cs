@@ -44,7 +44,7 @@ namespace MosaicShell.Core.Services
             Guid wanted = typeof(IShellItemImageFactory).GUID;
             fixed (char* text = name)
             {
-                PInvoke.SHCreateItemFromParsingName(text, null, &wanted, out object item).ThrowOnFailure();
+                _ = PInvoke.SHCreateItemFromParsingName(text, null, &wanted, out object item).ThrowOnFailure();
                 return (IShellItemImageFactory)item;
             }
         }

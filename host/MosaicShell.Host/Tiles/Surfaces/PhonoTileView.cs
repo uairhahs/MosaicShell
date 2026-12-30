@@ -148,7 +148,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _card = new Border
             {
                 Padding = new Thickness(Edge),
-                Child = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _cover, side } },
+                Child = new Grid { ColumnDefinitions = [with("Auto,*")], Children = { _cover, side } },
             };
             return _card;
         }

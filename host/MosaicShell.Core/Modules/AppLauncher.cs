@@ -9,12 +9,8 @@ namespace MosaicShell.Core.Modules
         /// <summary>Starts it, and says whether that worked.</summary>
         public static bool TryLaunch(string? target)
         {
-            if (string.IsNullOrWhiteSpace(target))
-            {
-                return false;
-            }
-
-            return TryStart(Inlay.Addresses.IsWeb(target) ? "A web address" : "An app or file", () => StartInfo(target));
+            return !string.IsNullOrWhiteSpace(target)
+                && TryStart(Inlay.Addresses.IsWeb(target) ? "A web address" : "An app or file", () => StartInfo(target));
         }
 
         /// <summary>Runs a line in a terminal, which stays open for what it writes, and says whether that worked.</summary>

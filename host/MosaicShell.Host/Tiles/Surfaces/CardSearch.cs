@@ -27,7 +27,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             CornerRadius = new CornerRadius(14);
             Background = ink.Fill;
             ClipToBounds = true;
-            Child = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10, Margin = new Thickness(14, 0), Children = { mark, Box } };
+            Child = new Grid { ColumnDefinitions = [with("Auto,*")], ColumnSpacing = 10, Margin = new Thickness(14, 0), Children = { mark, Box } };
         }
 
         public TextBox Box { get; }

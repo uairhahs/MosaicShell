@@ -367,14 +367,13 @@ namespace MosaicShell.Host.Tiles
         public bool FitsItsContent { get; }
 
         /// <summary>The tile in it.</summary>
-        public Control Surface => _surface;
+        public Control Surface { get; }
 
         /// <summary>What is behind the content now; see <see cref="WidgetBackgroundPolicy"/>.</summary>
         public WidgetBackdrop Backdrop { get; private set; }
 
         private readonly IHostUiBridge _hostUi;
         private readonly ITransparencyEffects _transparency;
-        private readonly Control _surface;
         private readonly Panel _backdropLayers = new() { IsHitTestVisible = false };
         private readonly Border _content;
         private readonly Border _frame;
@@ -404,7 +403,7 @@ namespace MosaicShell.Host.Tiles
             _transparency = transparency;
             ModuleId = info.Id;
             _hostUi = hostUi;
-            _surface = surface;
+            Surface = surface;
             IsDesktopWidget = info.Kind == ModuleKind.Widget;
             _layer = TileZLayerPolicy.InitialLayer(info.Kind, info.Id);
 
@@ -527,11 +526,11 @@ namespace MosaicShell.Host.Tiles
         public void CatchUp()
         {
             ApplyBackdrop();
-            (_surface as IReadyTile)?.CatchUp();
+            (Surface as IReadyTile)?.CatchUp();
         }
 
         /// <summary>How round the window is: as the theme's cards, or as its card asks.</summary>
-        private CornerRadius Corners => _surface is ICardTile card ? new CornerRadius(card.Corner) : ThemeTokens.OverlayRadius();
+        private CornerRadius Corners => Surface is ICardTile card ? new CornerRadius(card.Corner) : ThemeTokens.OverlayRadius();
 
         private void FollowCorner()
         {
@@ -578,7 +577,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             // A drawing brings its own shadow, if any: this one would be blurred again for every frame of it.
-            _content.Effect = Backdrop == WidgetBackdrop.Solid || (FitsItsContent && _surface is not ICardTile) ? null : GlassFinish.ContentShadow(frosted);
+            _content.Effect = Backdrop == WidgetBackdrop.Solid || (FitsItsContent && Surface is not ICardTile) ? null : GlassFinish.ContentShadow(frosted);
             TransparencyLevelHint = HasBlur && backend == NativeTranslucencyBackend.WindowsAcrylic
                 ? [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Transparent]
                 : [WindowTransparencyLevel.Transparent];
@@ -589,7 +588,7 @@ namespace MosaicShell.Host.Tiles
         private void FollowPresence(double presence)
         {
             _backdropLayers.Opacity = presence;
-            if (_isGone != presence <= 0)
+            if (_isGone != (presence <= 0))
             {
                 _isGone = presence <= 0;
                 ApplyBackdrop();
@@ -767,14 +766,14 @@ namespace MosaicShell.Host.Tiles
         public TileSessionState State => new(ModuleId, Position.X, Position.Y, ClientSize.Width, ClientSize.Height);
 
         /// <summary>What to come back to: null for a tile that is where it always opens.</summary>
-        public TileSessionState? CurrentPlace => _surface is not IPlacedTile
+        public TileSessionState? CurrentPlace => Surface is not IPlacedTile
             ? State
             : _movedByHand ? State with { MovedFrom = _place.ToString() } : null;
 
         /// <summary>Puts it where it was, unless its tile now opens somewhere else than it was moved from.</summary>
         public void PutBack(TileSessionState place)
         {
-            if (_surface is IPlacedTile placed)
+            if (Surface is IPlacedTile placed)
             {
                 if (place.MovedFrom != placed.Place.ToString())
                 {
@@ -807,7 +806,7 @@ namespace MosaicShell.Host.Tiles
         /// <summary>Puts the window where its tile opens (<see cref="IPlacedTile"/>).</summary>
         private void PutInPlace()
         {
-            if (_surface is IPlacedTile placed)
+            if (Surface is IPlacedTile placed)
             {
                 (_place, _movedByHand) = (placed.Place, false);
                 AlignTo(placed.Place, OpeningScreen());
@@ -817,8 +816,8 @@ namespace MosaicShell.Host.Tiles
         /// <summary>The main screen where the tile wants that, else the one in use: under the pointer, or where the window manager put the window.</summary>
         private Screen? OpeningScreen()
         {
-            return _surface is IScreenChoice { OnMainScreen: true } ? Screens.Primary
-                : _surface is IScreenChoice && Win32WindowChrome.PointerPosition() is { } pointer ? Screens.ScreenFromPoint(pointer) ?? Screens.Primary
+            return Surface is IScreenChoice { OnMainScreen: true } ? Screens.Primary
+                : Surface is IScreenChoice && Win32WindowChrome.PointerPosition() is { } pointer ? Screens.ScreenFromPoint(pointer) ?? Screens.Primary
                 : Screens.ScreenFromWindow(this) ?? Screens.Primary;
         }
 
@@ -936,9 +935,9 @@ namespace MosaicShell.Host.Tiles
         /// </remarks>
         private void SettleResize()
         {
-            if (_surface is IFramelessTile tile
+            if (Surface is IFramelessTile tile
                 && SizeToContent != SizeToContent.WidthAndHeight
-                && (_dragged != TileEdge.None || (_surface is not IGrowingTile && FitsTheScreen(tile.FullSize))))
+                && (_dragged != TileEdge.None || (Surface is not IGrowingTile && FitsTheScreen(tile.FullSize))))
             {
                 SaveSize(tile);
                 _dragged = TileEdge.None;
@@ -950,18 +949,18 @@ namespace MosaicShell.Host.Tiles
         {
             base.OnPropertyChanged(change);
             if (change.Property == SizeToContentProperty && SizeToContent != SizeToContent.WidthAndHeight
-                && _surface is IGrowingTile and IFramelessTile && _dragged == TileEdge.None)
+                && Surface is IGrowingTile and IFramelessTile && _dragged == TileEdge.None)
             {
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (_dragged == TileEdge.None && FitsTheScreen(((IFramelessTile)_surface).FullSize))
+                    if (_dragged == TileEdge.None && FitsTheScreen(((IFramelessTile)Surface).FullSize))
                     {
                         FitContentAgain();
                     }
                 });
             }
 
-            if (change.Property == ClientSizeProperty && _surface is IGrowingTile)
+            if (change.Property == ClientSizeProperty && Surface is IGrowingTile)
             {
                 _sizeChecks = 6;
                 _sizeSettled.Stop();
@@ -999,7 +998,7 @@ namespace MosaicShell.Host.Tiles
         private void SaveDraggedSize()
         {
             _dragPaused.Stop();
-            if (_dragged != TileEdge.None && SizeToContent != SizeToContent.WidthAndHeight && _surface is IFramelessTile tile)
+            if (_dragged != TileEdge.None && SizeToContent != SizeToContent.WidthAndHeight && Surface is IFramelessTile tile)
             {
                 SaveSize(tile);
             }
@@ -1008,7 +1007,7 @@ namespace MosaicShell.Host.Tiles
         /// <summary>Dragging one side sets the size by that side alone; the other follows, as far as the screen allows.</summary>
         private void SaveSize(IFramelessTile tile)
         {
-            Size room = _surface.Bounds.Size;
+            Size room = Surface.Bounds.Size;
             Size frame = ClientSize - room;
             _isSavingSize = true;
             tile.FitTo(_dragged switch
@@ -1032,7 +1031,7 @@ namespace MosaicShell.Host.Tiles
                 return;
             }
 
-            if (Math.Abs(ClientSize.Height - DesiredSize.Height) > 1 && FitsTheScreen(((IFramelessTile)_surface).FullSize))
+            if (Math.Abs(ClientSize.Height - DesiredSize.Height) > 1 && FitsTheScreen(((IFramelessTile)Surface).FullSize))
             {
                 InvalidateMeasure();
                 FitContentAgain();
@@ -1045,7 +1044,7 @@ namespace MosaicShell.Host.Tiles
 
         private bool FitsTheScreen(Size content)
         {
-            Size frame = ClientSize - _surface.Bounds.Size;
+            Size frame = ClientSize - Surface.Bounds.Size;
             return content.Width + frame.Width <= MaxWidth && content.Height + frame.Height <= MaxHeight;
         }
 
@@ -1066,7 +1065,7 @@ namespace MosaicShell.Host.Tiles
                     ApplyBackdrop();
                     _dismissal?.Follow();
                     _dragged = TileEdge.None;
-                    if (_surface is IPlacedTile placed && placed.Place != _place)
+                    if (Surface is IPlacedTile placed && placed.Place != _place)
                     {
                         PutInPlace();
                     }

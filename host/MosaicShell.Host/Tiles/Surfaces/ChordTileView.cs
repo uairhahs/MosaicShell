@@ -62,20 +62,13 @@ namespace MosaicShell.Host.Tiles.Surfaces
         {
             base.OnAttachedToVisualTree(e);
             _window = TopLevel.GetTopLevel(this) as Window;
-            if (_window is not null)
-            {
-                _window.Activated += OnActivated;
-            }
+            _window?.Activated += OnActivated;
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
-            if (_window is not null)
-            {
-                _window.Activated -= OnActivated;
-                _window = null;
-            }
-
+            _window?.Activated -= OnActivated;
+            _window = null;
             base.OnDetachedFromVisualTree(e);
         }
 

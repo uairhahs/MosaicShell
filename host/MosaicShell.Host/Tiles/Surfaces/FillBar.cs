@@ -30,7 +30,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _name = CardInk.Write(14, ink.Text, FontWeight.Medium);
             Grid words = new()
             {
-                ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+                ColumnDefinitions = [with("Auto,*,Auto")],
                 ColumnSpacing = 10,
                 Margin = new Thickness(Side, 0),
                 VerticalAlignment = VerticalAlignment.Center,

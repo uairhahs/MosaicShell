@@ -109,7 +109,7 @@ namespace MosaicShell.Core.Tests.Linux
 
         private LinuxAppIcons Icons()
         {
-            (string Id, DesktopEntry Entry) App(string id, string exec, string rest)
+            static (string Id, DesktopEntry Entry) App(string id, string exec, string rest)
             {
                 return (id, DesktopEntry.Parse(["[Desktop Entry]", "Type=Application", "Exec=" + exec, .. rest.Split('|')], id, "")!);
             }

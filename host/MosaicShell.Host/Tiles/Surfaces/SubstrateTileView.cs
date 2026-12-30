@@ -132,11 +132,11 @@ namespace MosaicShell.Host.Tiles.Surfaces
                 CornerRadius = new CornerRadius(18),
                 VerticalAlignment = VerticalAlignment.Bottom,
             };
-            Name(gear, "Quick settings' own settings");
+            Label(gear, "Quick settings' own settings");
             Grid.SetColumn(gear, 1);
             return new Grid
             {
-                ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+                ColumnDefinitions = [with("*,Auto")],
                 Margin = new Thickness(6, 0, 0, 2),
                 Children = { new StackPanel { Children = { _time, _date } }, gear },
             };
@@ -215,7 +215,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             return new MaterialIcon { Kind = kind, Width = size, Height = size, Foreground = colour };
         }
 
-        private static void Name(Control button, string name)
+        private static void Label(Control button, string name)
         {
             AutomationProperties.SetName(button, name);
             ToolTip.SetTip(button, name);
