@@ -344,7 +344,7 @@ engine set on Inlay's page.
 ![Substrate over the dimmed desktop, with dark and with light cards.](.github/res/promo/substrate.png)
 
 Substrate dims and blurs the desktop and slides its cards in at the top right, under the time: buttons for mute, Mixdeck,
-Chord and Slate, bars for the volume and brightness, and the player from Tessera's Fluent style. The player follows
+Chord and Slate, bars for the brightness and volume, and the player from Tessera's Fluent style. The player follows
 Tessera's settings for the cover's side, the progress and the accent. While Substrate is open, Tessera does not also pop up for
 the volume, the brightness or a new track. Esc or a click beside the cards closes it.
 

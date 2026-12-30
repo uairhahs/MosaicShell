@@ -31,18 +31,22 @@ namespace MosaicShell.Core.Services
             set
             {
                 float v = (float)VolumePercent.Quantize(value);
-                _ = _endpoint.Run(d =>
+                bool set = _endpoint.Run(d =>
                 {
                     float cur = d.AudioEndpointVolume.MasterVolumeLevelScalar;
                     if (Math.Abs(cur - v) < 0.004f) // <0.5% - already there
                     {
-                        return 0;
+                        return false;
                     }
                     // Pre-arm filter so our own write's notification doesn't look like an external change
                     _lastVol = v;
                     d.AudioEndpointVolume.MasterVolumeLevelScalar = v;
-                    return 0;
-                }, 0);
+                    return true;
+                }, false);
+                if (set)
+                {
+                    Adjusted?.Invoke(this, EventArgs.Empty);
+                }
             }
         }
 
@@ -87,6 +91,8 @@ namespace MosaicShell.Core.Services
         }
 
         public event EventHandler? Changed;
+
+        public event EventHandler? Adjusted;
 
         private float _lastVol = float.NaN;
         private bool _lastMute;

@@ -1,7 +1,10 @@
 namespace MosaicShell.Core.Services
 {
+    /// <summary>Every change to it counts as one from outside.</summary>
     public sealed class FakeAudioService : IAudioService
     {
+        public event EventHandler? Adjusted { add { } remove { } }
+
         public double MasterVolume
         {
             get;
@@ -309,7 +312,7 @@ namespace MosaicShell.Core.Services
         /// <param name="media">The media session; an empty pretend one when omitted.</param>
         /// <param name="systemCommands">Locking, restarting and the like; none when omitted.</param>
         /// <param name="runningApps">The open windows of the apps; none when omitted.</param>
-        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null, ISystemCommands? systemCommands = null, IRunningApps? runningApps = null)
+        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null, ISystemCommands? systemCommands = null, IRunningApps? runningApps = null, IAudioService? audio = null, IBrightnessChangeSource? brightnessChanges = null)
         {
             return new()
             {
@@ -317,7 +320,7 @@ namespace MosaicShell.Core.Services
                 Features = features ?? HostPlatform.DesktopFeatures.All,
                 TransparencyEffects = new FakeTransparencyEffects { Enabled = transparencyEffects },
                 Accent = accent ?? new FakeSystemAccent(),
-                Audio = new FakeAudioService(),
+                Audio = audio ?? new FakeAudioService(),
                 AppAudio = new FakeAppAudioService(),
                 Brightness = new FakeBrightnessService(),
                 Media = media ?? new FakeMediaSessionService(),
@@ -325,7 +328,7 @@ namespace MosaicShell.Core.Services
                 Metrics = new FakeSystemMetricsService(),
                 AudioLevels = new FakeAudioLevelService(),
                 Autostart = new FakeAutostartService(),
-                BrightnessChanges = new NullBrightnessChangeSource(),
+                BrightnessChanges = brightnessChanges ?? new NullBrightnessChangeSource(),
                 OsdSuppressor = new NullNativeOsdSuppressor(),
                 LegacyVolumeKeys = new NullLegacyMediaKeyHook(),
                 Idle = new FakeIdleService(),

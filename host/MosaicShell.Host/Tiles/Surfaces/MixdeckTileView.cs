@@ -66,6 +66,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             base.OnAttachedToVisualTree(e);
             _apps.SessionsChanged += _onChanged;
             _main.Changed += _onChanged;
+            _main.Adjusted += _onChanged;
             _timer.Start();
         }
 
@@ -74,6 +75,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _timer.Stop();
             _apps.SessionsChanged -= _onChanged;
             _main.Changed -= _onChanged;
+            _main.Adjusted -= _onChanged;
             base.OnDetachedFromVisualTree(e);
         }
 

@@ -4,7 +4,15 @@ namespace MosaicShell.Core.Services
     {
         double MasterVolume { get; set; }
         bool IsMuted { get; set; }
+
+        /// <summary>Something else changed the volume or the mute.</summary>
         event EventHandler? Changed;
+
+        /// <summary>
+        /// MosaicShell set the volume, with a slider or by answering the volume keys. Not a <see cref="Changed"/>, which
+        /// brings up Tessera's flyout; whatever shows the volume listens to both.
+        /// </summary>
+        event EventHandler? Adjusted;
     }
 
     /// <summary>An app that plays sound.</summary>

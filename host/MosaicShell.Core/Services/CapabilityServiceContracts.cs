@@ -4,6 +4,8 @@ namespace MosaicShell.Core.Services
     public interface IBrightnessChangeSource : IDisposable
     {
         event EventHandler? Changed;
+
+        /// <summary>Counted: it watches until every Start has had its <see cref="Stop"/>.</summary>
         void Start();
         void Stop();
     }

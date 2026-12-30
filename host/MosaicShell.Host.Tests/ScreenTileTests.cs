@@ -23,9 +23,16 @@ namespace MosaicShell.Host.Tests
     /// <summary>The tiles that cover the screen: Substrate's shade and Mixdeck's Full screen style.</summary>
     public sealed class ScreenTileTests : HeadlessHostTest
     {
-        private readonly HostServices _services = HostServicesFakes.Create();
+        private readonly SilentAudio _audio = new();
+        private readonly CountedBrightness _watch = new();
+        private readonly HostServices _services;
         private readonly List<string> _asked = [];
         private bool _closed;
+
+        public ScreenTileTests()
+        {
+            _services = HostServicesFakes.Create(audio: _audio, brightnessChanges: _watch);
+        }
 
         private ScreenTileWindow Shade(Action<SubstrateSettings>? change = null, Func<string, bool>? isInstalled = null)
         {
@@ -92,6 +99,32 @@ namespace MosaicShell.Host.Tests
             _ = _services.Audio.IsMuted.Should().BeTrue();
             _ = Words(window).Should().Contain("Muted");
             _ = _closed.Should().BeFalse();
+            window.Close();
+        }
+
+        [AvaloniaFact]
+        public void Its_bars_follow_the_volume_and_brightness_keys()
+        {
+            ScreenTileWindow window = Shade();
+
+            // As Tessera answers the volume keys: MosaicShell's own change, which is no Changed.
+            _audio.MasterVolume = 0.3;
+            _services.Brightness.Brightness = 0.6;
+            _watch.Tell();
+            HeadlessPump.For(40);
+
+            _ = Words(window).Should().Contain(["30%", "60%"]);
+            window.Close();
+            HeadlessPump.For(40);
+            _ = _watch.Uses.Should().Be(0);
+        }
+
+        [AvaloniaFact]
+        public void The_volume_is_next_to_the_player()
+        {
+            ScreenTileWindow window = Shade();
+
+            _ = On(window, Named<LevelLine>(window, "Volume")).Y.Should().BeGreaterThan(On(window, Named<LevelLine>(window, "Brightness")).Y);
             window.Close();
         }
 
@@ -203,6 +236,56 @@ namespace MosaicShell.Host.Tests
             _ = closed.Should().BeEmpty();
             host.Close(ModuleIds.Substrate);
             _ = HeadlessPump.Until(() => closed.Count == 1).Should().BeTrue();
+        }
+
+        /// <summary>As the real services: what MosaicShell sets itself is only Adjusted.</summary>
+        private sealed class SilentAudio : IAudioService
+        {
+            public double MasterVolume
+            {
+                get;
+                set
+                {
+                    field = value;
+                    Adjusted?.Invoke(this, EventArgs.Empty);
+                }
+            } = 0.5;
+
+            public bool IsMuted { get; set; }
+
+            public event EventHandler? Changed { add { } remove { } }
+
+            public event EventHandler? Adjusted;
+
+            public void Dispose() { }
+        }
+
+        /// <summary>Tells of a change only while someone has it started.</summary>
+        private sealed class CountedBrightness : IBrightnessChangeSource
+        {
+            public int Uses { get; private set; }
+
+            public event EventHandler? Changed;
+
+            public void Start()
+            {
+                Uses++;
+            }
+
+            public void Stop()
+            {
+                Uses--;
+            }
+
+            public void Tell()
+            {
+                if (Uses > 0)
+                {
+                    Changed?.Invoke(this, EventArgs.Empty);
+                }
+            }
+
+            public void Dispose() { }
         }
 
         /// <summary>Keeps <paramref name="covers"/> to the windows that cover a screen now, until disposed.</summary>
