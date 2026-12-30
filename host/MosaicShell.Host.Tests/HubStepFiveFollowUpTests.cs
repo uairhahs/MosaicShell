@@ -8,17 +8,19 @@ using MosaicShell.Host.ViewModels;
 
 namespace MosaicShell.Host.Tests
 {
-    /// <summary>The page shown after Remove, and the row button's name.</summary>
+    /// <summary>What Add and Remove leave on screen, and the row button's name.</summary>
     public sealed class HubStepFiveFollowUpTests : HeadlessHostTest
     {
-        [AvaloniaFact]
-        public async Task Removing_a_module_turns_its_open_page_switch_off_at_once()
+        [AvaloniaTheory]
+        [InlineData("Widgets")]
+        [InlineData("Home")]
+        public async Task Removing_a_module_goes_back_to_where_its_page_was_opened(string from)
         {
             _ = Directory.CreateDirectory(Path.Combine(AppPaths.ModulesDirectory, ModuleIds.Chrono));
             TileRuntime runtime = new(new ShowsEverything());
             _ = runtime.Start(ModuleIds.Chrono);
             MainViewModel vm = new(runtime, HostServicesFakes.Create(), null);
-            vm.NavigateCommand.Execute("Widgets");
+            vm.NavigateCommand.Execute(from);
             LibraryItemViewModel chrono = vm.Widgets.Single(w => w.Id == ModuleIds.Chrono);
             vm.OpenModuleCommand.Execute(chrono);
             _ = vm.ModulePage!.IsOn.Should().BeTrue("Chrono is on the desktop");
@@ -26,8 +28,23 @@ namespace MosaicShell.Host.Tests
             vm.RemoveModuleCommand.Execute(chrono);
             await Task.Yield();
 
-            _ = vm.ModulePage.Should().NotBeNull("Remove leaves the page open");
-            _ = vm.ModulePage!.IsOn.Should().BeFalse("the switch said On until the page was left");
+            _ = vm.ModulePage.Should().BeNull();
+            _ = vm.SelectedPage.Should().Be(from);
+            _ = vm.ToastHasUndo.Should().BeTrue();
+        }
+
+        [AvaloniaFact]
+        public async Task Adding_a_module_turns_it_on_and_opens_its_page()
+        {
+            TileRuntime runtime = new(new ShowsEverything());
+            MainViewModel vm = new(runtime, HostServicesFakes.Create(), null);
+            vm.NavigateCommand.Execute("Widgets");
+
+            await vm.AddModuleCommand.ExecuteAsync(vm.Widgets.Single(w => w.Id == ModuleIds.Chrono));
+
+            _ = runtime.IsRunning(ModuleIds.Chrono).Should().BeTrue();
+            _ = vm.ConfigModuleId.Should().Be(ModuleIds.Chrono);
+            _ = vm.ModulePage!.IsOn.Should().BeTrue();
         }
 
         [AvaloniaFact]

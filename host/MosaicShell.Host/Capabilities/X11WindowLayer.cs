@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Controls;
 
 namespace MosaicShell.Host.Capabilities
@@ -147,6 +148,26 @@ namespace MosaicShell.Host.Capabilities
             }
         }
 
+        /// <summary>
+        /// Asks for <paramref name="size"/> again if the window has another one. When several sizes are asked for in a row, the
+        /// window manager can leave an older one without a word, and Avalonia then believes that it has the last.
+        /// </summary>
+        public static void AskAgainForSize(Window window, PixelSize size)
+        {
+            lock (Gate)
+            {
+                if (OperatingSystem.IsWindows() || !TryOpen() || Xid(window) is not { } xid
+                    || XGetGeometry(_display, xid, out _, out _, out _, out uint width, out uint height, out _, out _) == 0
+                    || (width == size.Width && height == size.Height))
+                {
+                    return;
+                }
+
+                _ = XResizeWindow(_display, xid, (uint)size.Width, (uint)size.Height);
+                _ = XFlush(_display);
+            }
+        }
+
         private static nint? Xid(Window window)
         {
             return window.TryGetPlatformHandle() is { } handle
@@ -230,6 +251,21 @@ namespace MosaicShell.Host.Capabilities
 
         [DllImport(LibX11)]
         private static extern int XFlush(nint display);
+
+        [DllImport(LibX11)]
+        private static extern int XGetGeometry(
+            nint display,
+            nint window,
+            out nint root,
+            out int x,
+            out int y,
+            out uint width,
+            out uint height,
+            out uint border,
+            out uint depth);
+
+        [DllImport(LibX11)]
+        private static extern int XResizeWindow(nint display, nint window, uint width, uint height);
 
         [DllImport(LibX11)]
         private static extern int XChangeProperty(

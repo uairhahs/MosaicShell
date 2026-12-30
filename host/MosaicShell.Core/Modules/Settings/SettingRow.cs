@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MosaicShell.Core.HostPlatform;
 
 namespace MosaicShell.Core.Modules.Settings
@@ -59,8 +60,11 @@ namespace MosaicShell.Core.Modules.Settings
     /// <summary>One option of a <see cref="SettingKind.Choice"/> or <see cref="SettingKind.Style"/> row.</summary>
     public sealed record SettingOption(string Value, string Label);
 
-    /// <summary>One entry of a <see cref="SettingKind.ActionList"/> row: a name and what it opens.</summary>
-    public sealed record SettingPair(string Name, string Value);
+    /// <summary>One entry of a <see cref="SettingKind.ActionList"/> row: a name, what it opens, and its shortcut where the row has them.</summary>
+    public sealed record SettingPair(
+        string Name,
+        string Value,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Shortcut = null);
 
     /// <summary>
     /// One row of a module page: what it is called, how it is drawn and when a change takes effect. Its value is read
@@ -112,6 +116,9 @@ namespace MosaicShell.Core.Modules.Settings
 
         /// <summary>True when a <see cref="SettingKind.Hotkey"/> row can be left without a shortcut.</summary>
         public bool CanBeEmpty { get; init; }
+
+        /// <summary>True when each entry of an <see cref="SettingKind.ActionList"/> row can have a shortcut.</summary>
+        public bool HasShortcuts { get; init; }
 
         /// <summary>Which Hub control fills a <see cref="SettingKind.Custom"/> row; null for other kinds.</summary>
         public string? CustomId { get; init; }

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Settings;
+using MosaicShell.Core.Services;
 
 namespace MosaicShell.Host.ViewModels.ModulePage
 {
@@ -74,6 +75,8 @@ namespace MosaicShell.Host.ViewModels.ModulePage
 
         public string RemoveLabel => "Remove " + _info.DisplayName;
 
+        internal IHotkeyService Hotkeys => _host.Hotkeys;
+
         public IReadOnlyList<string> LaunchTargetLabels => _host.LaunchTargetLabels;
 
         [ObservableProperty] private bool _isOn;
@@ -94,7 +97,7 @@ namespace MosaicShell.Host.ViewModels.ModulePage
         public bool HasDeveloperNotes => DeveloperNotes.Count > 0;
 
         /// <summary>The shortcut row listening for a key press, if any; the window routes key presses to it.</summary>
-        [ObservableProperty] private HotkeyRowViewModel? _capturingHotkey;
+        [ObservableProperty] private ShortcutListener? _capturingHotkey;
 
         public SettingRowViewModel Row(string key)
         {

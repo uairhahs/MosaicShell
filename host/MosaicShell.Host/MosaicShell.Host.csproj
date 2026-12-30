@@ -13,7 +13,6 @@
     <AvaloniaResource Include="Assets\**" />
     <!-- Canonical logos from .github/res (source of truth) -->
     <AvaloniaResource Include="..\..\.github\res\MosaicShell.png" Link="Assets\MosaicShell.png" />
-    <AvaloniaResource Include="..\..\.github\res\logo-variants\compact-512.png" Link="Assets\logo-512.png" />
     <AvaloniaResource Include="..\..\.github\res\logo-variants\compact-256.png" Link="Assets\logo-256.png" />
   </ItemGroup>
 
@@ -25,6 +24,11 @@
     <!-- Avalonia.Diagnostics 11.x is incompatible with Avalonia 12 (TypeLoadException on F12). -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Material.Icons.Avalonia" Version="3.0.2" />
+  </ItemGroup>
+
+  <!-- Linux app icons are often SVG. 5.1.1 is the last version on the SkiaSharp that Avalonia 12.2 uses. -->
+  <ItemGroup Condition="'$(MosaicPortable)' == 'true'">
+    <PackageReference Include="Svg.Skia" Version="5.1.1" />
   </ItemGroup>
 
   <ItemGroup>

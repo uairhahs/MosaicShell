@@ -29,7 +29,7 @@ namespace MosaicShell.Core.Modules
         [
             new("Tessera", "Tessera", "Volume, brightness and media pop-ups in place of the system's own.", ModuleKind.Capability),
             new("Mixdeck", "Mixdeck", "A volume mixer with a slider for each app.", ModuleKind.Capability),
-            new("Inlay", "Inlay", "A start-menu launcher with pinned apps and search.", ModuleKind.Capability),
+            new("Inlay", "Inlay", "A command palette for apps, settings, sums and MosaicShell's own controls.", ModuleKind.Capability),
             new("Slate", "Slate", "A clock that covers the screen when you step away.", ModuleKind.Capability),
             new("Chord", "Chord", "A launcher for named actions and apps.", ModuleKind.Capability),
             new("Substrate", "Substrate", "Quick settings for mute, volume and brightness.", ModuleKind.Capability),

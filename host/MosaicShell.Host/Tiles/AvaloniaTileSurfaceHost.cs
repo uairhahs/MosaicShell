@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -28,6 +29,14 @@ namespace MosaicShell.Host.Tiles
         Action<string>? onClosedByUser = null) : ITileSurfaceHost
     {
         private readonly Dictionary<string, TileOverlayWindow> _windows = [with(StringComparer.OrdinalIgnoreCase)];
+        private readonly Dictionary<string, ScreenTileWindow> _covers = [with(StringComparer.OrdinalIgnoreCase)];
+
+        /// <summary>Closed only to open again, which nobody has to hear about.</summary>
+        private readonly HashSet<Window> _reopening = [];
+        private readonly TilePlaces _places = new();
+
+        /// <summary>The overlays to have ready, each with the window that waits for its turn. A window is shown once.</summary>
+        private readonly Dictionary<string, TileOverlayWindow?> _ready = [with(StringComparer.OrdinalIgnoreCase)];
         private readonly HostServices _services = services;
         private readonly IHostUiBridge _hostUi = hostUi;
         private readonly Action<string>? _onClosedByUser = onClosedByUser;
@@ -36,7 +45,7 @@ namespace MosaicShell.Host.Tiles
 
         public bool Show(string moduleId, out string? error)
         {
-            return Show(moduleId, null, out error);
+            return Show(moduleId, _places.Find(moduleId), out error);
         }
 
         public bool Show(string moduleId, TileSessionState? restore, out string? error)
@@ -50,7 +59,7 @@ namespace MosaicShell.Host.Tiles
                     return true;
                 }
 
-                if (_windows.ContainsKey(moduleId))
+                if (_windows.ContainsKey(moduleId) || _covers.ContainsKey(moduleId))
                 {
                     Focus(moduleId);
                     error = null;
@@ -73,10 +82,23 @@ namespace MosaicShell.Host.Tiles
                         ModuleKind.Capability);
                 }
 
-                Control surface = TileSurfaceFactory.Create(info, _services);
-                TileOverlayWindow window = new(info, surface, _hostUi, _services.TransparencyEffects);
+                TileOverlayWindow? ready = TakeReady(moduleId);
+                Control surface = ready?.Surface ?? TileSurfaceFactory.Create(info, _services);
+                if (surface is IScreenTile covering)
+                {
+                    covering.LookChanged += (_, _) => Dispatcher.UIThread.Post(() => Refresh(moduleId));
+                    if (covering.Look is { } look)
+                    {
+                        Cover(info, surface, look);
+                        error = null;
+                        return true;
+                    }
+                }
+
+                TileOverlayWindow window = ready ?? new(info, surface, _hostUi, _services.TransparencyEffects);
                 window.Closing += (_, e) =>
                 {
+                    Remember(window);
                     // Sign-out and shutdown close every window, in any order, before the Host tears down.
                     if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown)
                     {
@@ -85,9 +107,15 @@ namespace MosaicShell.Host.Tiles
                 };
                 window.Closed += (_, _) =>
                 {
+                    // Before saving: a window that is gone says it is at 0,0 on X11.
+                    if (_windows.TryGetValue(moduleId, out TileOverlayWindow? current) && current == window)
+                    {
+                        _ = _windows.Remove(moduleId);
+                    }
+
                     PersistAll();
-                    _ = _windows.Remove(moduleId);
-                    _onClosedByUser?.Invoke(moduleId);
+                    TellClosed(moduleId, window);
+                    MakeReady(moduleId);
                 };
                 window.PropertyChanged += (_, e) =>
                 {
@@ -107,7 +135,7 @@ namespace MosaicShell.Host.Tiles
                         window.Height = Math.Max(window.MinHeight, restore.Height);
                     }
 
-                    window.Position = new PixelPoint(restore.X, restore.Y);
+                    window.PutBack(restore);
                 }
                 else
                 {
@@ -128,6 +156,73 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
+        /// <summary>From now on, makes the overlay's next window as soon as there is time, or stops doing so.</summary>
+        public void KeepReady(string moduleId, bool ready)
+        {
+            if (ready)
+            {
+                _ = _ready.TryAdd(moduleId, null);
+                MakeReady(moduleId);
+            }
+            else if (_ready.Remove(moduleId, out TileOverlayWindow? unused))
+            {
+                unused?.Close();
+            }
+        }
+
+        private void MakeReady(string moduleId)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_leaving && _ready.TryGetValue(moduleId, out TileOverlayWindow? made) && made is null
+                    && !_windows.ContainsKey(moduleId) && ModuleCatalog.TryGet(moduleId, out ModuleInfo? info) && info is not null)
+                {
+                    TileOverlayWindow window = new(info, TileSurfaceFactory.Create(info, _services), _hostUi, _services.TransparencyEffects);
+                    // Lays it out, which is most of the work of opening it.
+                    window.Measure(Size.Infinity);
+                    _ready[moduleId] = window;
+                }
+            }, DispatcherPriority.ApplicationIdle);
+        }
+
+        private TileOverlayWindow? TakeReady(string moduleId)
+        {
+            if (!_ready.TryGetValue(moduleId, out TileOverlayWindow? window) || window is null)
+            {
+                return null;
+            }
+
+            _ready[moduleId] = null;
+            window.CatchUp();
+            return window;
+        }
+
+        private void Cover(ModuleInfo info, Control surface, ScreenLook look)
+        {
+            ScreenTileWindow window = new(info, surface, look, _hostUi, ReducedMotion.IsOn);
+            window.Closed += (_, _) =>
+            {
+                if (_covers.TryGetValue(info.Id, out ScreenTileWindow? current) && current == window)
+                {
+                    _ = _covers.Remove(info.Id);
+                }
+
+                TellClosed(info.Id, window);
+            };
+            _covers[info.Id] = window;
+            window.Appear();
+        }
+
+        private void TellClosed(string moduleId, Window window)
+        {
+            // It can be open again before the last one has gone.
+            bool isOpen = _windows.ContainsKey(moduleId) || _covers.ContainsKey(moduleId);
+            if (!_reopening.Remove(window) && !isOpen)
+            {
+                _onClosedByUser?.Invoke(moduleId);
+            }
+        }
+
         /// <summary>Slate covers every screen, so it has windows of its own and no place to remember.</summary>
         private static bool IsSlate(string moduleId)
         {
@@ -139,6 +234,12 @@ namespace MosaicShell.Host.Tiles
             if (IsSlate(moduleId))
             {
                 _slate.Focus();
+                return;
+            }
+
+            if (_covers.TryGetValue(moduleId, out ScreenTileWindow? cover))
+            {
+                cover.Activate();
                 return;
             }
 
@@ -171,6 +272,20 @@ namespace MosaicShell.Host.Tiles
                 return;
             }
 
+            if (_covers.Remove(moduleId, out ScreenTileWindow? cover))
+            {
+                if (_reopening.Contains(cover))
+                {
+                    cover.Close();
+                }
+                else
+                {
+                    cover.Leave();
+                }
+
+                return;
+            }
+
             if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
             {
                 return;
@@ -183,13 +298,21 @@ namespace MosaicShell.Host.Tiles
 
         public void Refresh(string moduleId)
         {
-            if (!_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
+            TileSessionState? state = null;
+            if (_windows.TryGetValue(moduleId, out TileOverlayWindow? window))
+            {
+                state = window.CurrentPlace;
+                _ = _reopening.Add(window);
+            }
+            else if (_covers.TryGetValue(moduleId, out ScreenTileWindow? cover))
+            {
+                _ = _reopening.Add(cover);
+            }
+            else
             {
                 return;
             }
 
-            TileSessionState state = new(
-                moduleId, window.Position.X, window.Position.Y, window.Width, window.Height);
             Close(moduleId);
             _ = Show(moduleId, state, out _);
         }
@@ -211,13 +334,20 @@ namespace MosaicShell.Host.Tiles
                 return;
             }
 
-            List<TileSessionState> states = [.. _windows.Values.Select(w => new TileSessionState(
-                w.ModuleId,
-                w.Position.X,
-                w.Position.Y,
-                w.ClientSize.Width,
-                w.ClientSize.Height))];
-            SessionStore.Save(states);
+            // An overlay goes when it is left, so only one that is pinned is there again at the next start.
+            SessionStore.Save(_windows.Values.Where(w => w.IsDesktopWidget || ModuleOverlaySettings.IsPinned(w.ModuleId)).Select(w => w.State));
+            foreach (TileOverlayWindow window in _windows.Values)
+            {
+                Remember(window);
+            }
+        }
+
+        private void Remember(TileOverlayWindow window)
+        {
+            if (!_leaving)
+            {
+                _places.Remember(window.ModuleId, window.CurrentPlace);
+            }
         }
     }
 
@@ -227,11 +357,17 @@ namespace MosaicShell.Host.Tiles
     /// </summary>
     public sealed class TileOverlayWindow : Window
     {
+        /// <summary>How far a press moves before it is a drag.</summary>
+        private const double DragDistance = 4;
+
         public string ModuleId { get; }
         public bool IsDesktopWidget { get; }
 
         /// <summary>True when the window takes the size its content asks for (<see cref="IFramelessTile"/>).</summary>
         public bool FitsItsContent { get; }
+
+        /// <summary>The tile in it.</summary>
+        public Control Surface => _surface;
 
         /// <summary>What is behind the content now; see <see cref="WidgetBackgroundPolicy"/>.</summary>
         public WidgetBackdrop Backdrop { get; private set; }
@@ -241,12 +377,27 @@ namespace MosaicShell.Host.Tiles
         private readonly Control _surface;
         private readonly Panel _backdropLayers = new() { IsHitTestVisible = false };
         private readonly Border _content;
+        private readonly Border _frame;
+        private CornerRadius _corners;
         private TileZLayer _layer;
         private TileEdge _edge;
         private TileEdge _dragged;
+        private PointerPressedEventArgs? _pressed;
         private bool _isSavingSize;
+
+        /// <summary>Where the tile was last put.</summary>
+        private AlignPreset? _place;
+        private bool _movedByHand;
+
+        /// <summary>Where it was put back, until it is moved: its size, and so what fits the screen, comes later.</summary>
+        private PixelPoint? _putBackAt;
         private bool _isGone;
+        private readonly ContextMenu _menu;
+        private readonly Stopwatch _hubAsked = new();
+        private readonly OverlayDismissal? _dismissal;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
+        private readonly DispatcherTimer _sizeSettled = new() { Interval = TimeSpan.FromMilliseconds(120) };
+        private int _sizeChecks;
 
         public TileOverlayWindow(ModuleInfo info, Control surface, IHostUiBridge hostUi, ITransparencyEffects transparency)
         {
@@ -264,7 +415,12 @@ namespace MosaicShell.Host.Tiles
                 SizeToContent = SizeToContent.WidthAndHeight;
                 _dragPaused.Tick += (_, _) => SaveDraggedSize();
                 Closing += (_, _) => SaveDraggedSize();
-                Closed += (_, _) => _dragPaused.Stop();
+                _sizeSettled.Tick += (_, _) => CheckSize();
+                Closed += (_, _) =>
+                {
+                    _dragPaused.Stop();
+                    _sizeSettled.Stop();
+                };
             }
             else
             {
@@ -283,6 +439,17 @@ namespace MosaicShell.Host.Tiles
                 drawing.PresenceChanged += (_, _) => FollowPresence(drawing.Presence);
             }
 
+            if (surface is ICardTile card)
+            {
+                card.CornerChanged += (_, _) => FollowCorner();
+            }
+
+            if (surface is IConfigurableTile configurable)
+            {
+                configurable.ConfigureRequested += (_, _) => Configure();
+            }
+
+            (surface as IBridgedTile)?.Connect(hostUi);
             ScalingChanged += (_, _) => ShapeBlur();
             // A drawing may be a slim one; the rest need room for their controls.
             MinWidth = FitsItsContent ? 48 : 160;
@@ -291,6 +458,9 @@ namespace MosaicShell.Host.Tiles
             WindowDecorations = WindowDecorations.None;
             Topmost = TileZLayerPolicy.IsTopmost(_layer);
             ShowInTaskbar = false;
+            // Turning a widget on in the Hub must not take the focus from the Hub.
+            ShowActivated = !TileZLayerPolicy.IsBelow(_layer);
+            Win32WindowChrome.GuardZOrder(this, toBottom => TileZLayerPolicy.MayRestack(_layer, toBottom));
             X11WindowState.ReassertOnShow(this);
             PropertyChanged += (_, e) =>
             {
@@ -307,31 +477,40 @@ namespace MosaicShell.Host.Tiles
 
             _content = new Border
             {
-                Padding = new Thickness(IsDesktopWidget ? 12 : 14),
+                Padding = new Thickness(surface is ICardTile ? 0 : IsDesktopWidget ? 12 : 14),
                 Child = surface,
             };
             // Content is the frame: no title strip.
-            Border frame = new()
+            _corners = Corners;
+            _frame = new Border
             {
-                CornerRadius = ThemeTokens.OverlayRadius(),
-                BorderThickness = new Thickness(1),
+                CornerRadius = _corners,
+                BorderThickness = new Thickness(surface is ICardTile ? 0 : 1),
                 BorderBrush = Brushes.Transparent,
                 ClipToBounds = true,
                 Child = _content,
             };
-            Panel shell = new() { Background = Brushes.Transparent, Children = { _backdropLayers, frame } };
+            Panel shell = new() { Background = Brushes.Transparent, Children = { _backdropLayers, _frame } };
             // With nothing behind it a quiet widget would be hard to find and move, so the pointer brings out an outline.
             shell.PointerEntered += (_, _) =>
-                frame.BorderBrush = Backdrop == WidgetBackdrop.None ? ThemeTokens.Brush(ThemeTokens.ControlStroke) : Brushes.Transparent;
-            shell.PointerExited += (_, _) => frame.BorderBrush = Brushes.Transparent;
+                _frame.BorderBrush = Backdrop == WidgetBackdrop.None ? ThemeTokens.Brush(ThemeTokens.ControlStroke) : Brushes.Transparent;
+            shell.PointerExited += (_, _) => _frame.BorderBrush = Brushes.Transparent;
             ApplyBackdrop();
 
             // Ahead of the content, which would otherwise take the press or leave its own pointer shape.
             AddHandler(PointerMovedEvent, OnPointerMovedOverEdges, RoutingStrategies.Tunnel);
             AddHandler(PointerPressedEvent, OnEdgePointerPressed, RoutingStrategies.Tunnel);
             shell.PointerPressed += OnSurfacePointerPressed;
-            shell.ContextMenu = BuildContextMenu();
+            shell.PointerMoved += OnSurfacePointerMoved;
+            AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel);
+            shell.PointerCaptureLost += (_, _) => _pressed = null;
+            _menu = BuildContextMenu();
+            shell.ContextMenu = _menu;
             Content = shell;
+            if (!IsDesktopWidget)
+            {
+                _dismissal = new OverlayDismissal(this, ModuleId, IsInUse);
+            }
 
             KeyDown += (_, e) =>
             {
@@ -344,9 +523,29 @@ namespace MosaicShell.Host.Tiles
             };
         }
 
+        /// <summary>Follows what changed while the window waited to be shown.</summary>
+        public void CatchUp()
+        {
+            ApplyBackdrop();
+            (_surface as IReadyTile)?.CatchUp();
+        }
+
+        /// <summary>How round the window is: as the theme's cards, or as its card asks.</summary>
+        private CornerRadius Corners => _surface is ICardTile card ? new CornerRadius(card.Corner) : ThemeTokens.OverlayRadius();
+
+        private void FollowCorner()
+        {
+            if (_corners != Corners)
+            {
+                _corners = Corners;
+                _frame.CornerRadius = _corners;
+                ApplyBackdrop();
+            }
+        }
+
         private void ApplyBackdrop()
         {
-            CornerRadius corners = ThemeTokens.OverlayRadius();
+            CornerRadius corners = _corners;
             NativeTranslucencyBackend backend = Win32HostCompositionPolicy.NativeTranslucencyRenderingAvailable
                 ? NativeTranslucencyPlatform.Backend
                 : NativeTranslucencyBackend.None;
@@ -379,7 +578,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             // A drawing brings its own shadow, if any: this one would be blurred again for every frame of it.
-            _content.Effect = Backdrop == WidgetBackdrop.Solid || FitsItsContent ? null : GlassFinish.ContentShadow(frosted);
+            _content.Effect = Backdrop == WidgetBackdrop.Solid || (FitsItsContent && _surface is not ICardTile) ? null : GlassFinish.ContentShadow(frosted);
             TransparencyLevelHint = HasBlur && backend == NativeTranslucencyBackend.WindowsAcrylic
                 ? [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Transparent]
                 : [WindowTransparencyLevel.Transparent];
@@ -410,7 +609,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             PixelSize size = PixelSize.FromSize(ClientSize, RenderScaling);
-            int radius = (int)Math.Round(ThemeTokens.OverlayRadius().TopLeft * RenderScaling);
+            int radius = (int)Math.Round(_corners.TopLeft * RenderScaling);
             X11BlurBehind.SetRegion(this, KWinBlurRegion.FromRoundedRect(size.Width, size.Height, radius));
             Win32WindowChrome.ApplyRoundRectRegion(this, size.Width, size.Height, radius);
         }
@@ -423,13 +622,6 @@ namespace MosaicShell.Host.Tiles
 
         private void ApplyDefaultSize(ModuleInfo info)
         {
-            if (info.Id.Equals("Canvas", StringComparison.OrdinalIgnoreCase))
-            {
-                Width = 340;
-                Height = 420;
-                return;
-            }
-
             if (info.Kind == ModuleKind.Widget)
             {
                 Width = 340;
@@ -489,7 +681,11 @@ namespace MosaicShell.Host.Tiles
 
         public void AlignTo(AlignPreset preset)
         {
-            Screen? screen = Screens?.ScreenFromWindow(this) ?? Screens?.Primary;
+            AlignTo(preset, Screens?.ScreenFromWindow(this) ?? Screens?.Primary);
+        }
+
+        private void AlignTo(AlignPreset preset, Screen? screen)
+        {
             if (screen is null)
             {
                 return;
@@ -504,13 +700,14 @@ namespace MosaicShell.Host.Tiles
                 AlignPreset.TopLeft or AlignPreset.BottomLeft => wa.X + 16,
                 AlignPreset.TopRight or AlignPreset.BottomRight => wa.X + wa.Width - w - 16,
                 AlignPreset.Center or AlignPreset.HorizontalCenter or AlignPreset.VerticalCenter
-                    or AlignPreset.TopCenter or AlignPreset.BottomCenter =>
+                    or AlignPreset.TopCenter or AlignPreset.UpperCenter or AlignPreset.BottomCenter =>
                     wa.X + ((wa.Width - w) / 2),
                 _ => Position.X
             };
             int y = preset switch
             {
                 AlignPreset.TopLeft or AlignPreset.TopRight or AlignPreset.TopCenter => wa.Y + 16,
+                AlignPreset.UpperCenter => wa.Y + (int)(wa.Height * 0.16),
                 AlignPreset.BottomLeft or AlignPreset.BottomRight or AlignPreset.BottomCenter =>
                     wa.Y + wa.Height - h - 16,
                 AlignPreset.Center or AlignPreset.HorizontalCenter or AlignPreset.VerticalCenter =>
@@ -533,11 +730,21 @@ namespace MosaicShell.Host.Tiles
         protected override void OnOpened(EventArgs e)
         {
             base.OnOpened(e);
+            Win32WindowChrome.StandAlone(this);
             ShapeBlur();
             if (FitsItsContent && (Screens.ScreenFromWindow(this) ?? Screens.Primary) is { } screen)
             {
                 MaxWidth = screen.WorkingArea.Width / screen.Scaling;
                 MaxHeight = screen.WorkingArea.Height / screen.Scaling;
+            }
+
+            if (_movedByHand)
+            {
+                KeepOnScreen();
+            }
+            else
+            {
+                PutInPlace();
             }
 
             if (!TileZLayerPolicy.IsBelow(_layer))
@@ -556,12 +763,86 @@ namespace MosaicShell.Host.Tiles
             }
         }
 
+        /// <summary>Where and how big it is now.</summary>
+        public TileSessionState State => new(ModuleId, Position.X, Position.Y, ClientSize.Width, ClientSize.Height);
+
+        /// <summary>What to come back to: null for a tile that is where it always opens.</summary>
+        public TileSessionState? CurrentPlace => _surface is not IPlacedTile
+            ? State
+            : _movedByHand ? State with { MovedFrom = _place.ToString() } : null;
+
+        /// <summary>Puts it where it was, unless its tile now opens somewhere else than it was moved from.</summary>
+        public void PutBack(TileSessionState place)
+        {
+            if (_surface is IPlacedTile placed)
+            {
+                if (place.MovedFrom != placed.Place.ToString())
+                {
+                    return;
+                }
+
+                (_place, _movedByHand) = (placed.Place, true);
+            }
+
+            _putBackAt = new PixelPoint(place.X, place.Y);
+            Position = _putBackAt.Value;
+        }
+
+        /// <summary>Moves an overlay that would reach past its screen, or was left on one that is gone, back onto it.</summary>
+        private void KeepOnScreen()
+        {
+            if (IsDesktopWidget || (Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen)
+            {
+                return;
+            }
+
+            PixelPoint at = _putBackAt ?? Position;
+            PixelRect free = screen.WorkingArea;
+            PixelSize size = PixelSize.FromSize(ClientSize, screen.Scaling);
+            Position = new PixelPoint(
+                Math.Clamp(at.X, free.X, Math.Max(free.X, free.Right - size.Width)),
+                Math.Clamp(at.Y, free.Y, Math.Max(free.Y, free.Bottom - size.Height)));
+        }
+
+        /// <summary>Puts the window where its tile opens (<see cref="IPlacedTile"/>).</summary>
+        private void PutInPlace()
+        {
+            if (_surface is IPlacedTile placed)
+            {
+                (_place, _movedByHand) = (placed.Place, false);
+                AlignTo(placed.Place, OpeningScreen());
+            }
+        }
+
+        /// <summary>The main screen where the tile wants that, else the one in use: under the pointer, or where the window manager put the window.</summary>
+        private Screen? OpeningScreen()
+        {
+            return _surface is IScreenChoice { OnMainScreen: true } ? Screens.Primary
+                : _surface is IScreenChoice && Win32WindowChrome.PointerPosition() is { } pointer ? Screens.ScreenFromPoint(pointer) ?? Screens.Primary
+                : Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        }
+
+        private void Configure()
+        {
+            _hubAsked.Restart();
+            _hostUi.OpenModuleConfig(ModuleId);
+        }
+
+        /// <summary>
+        /// Whether an overlay without the focus is still being used: through its menu, or its page in the Hub, which can
+        /// take a moment to come up.
+        /// </summary>
+        private bool IsInUse()
+        {
+            return _menu.IsOpen || _hostUi.IsHubActive || (_hubAsked.IsRunning && _hubAsked.Elapsed < TimeSpan.FromSeconds(2));
+        }
+
         private ContextMenu BuildContextMenu()
         {
             ContextMenu menu = new();
 
             MenuItem configure = new() { Header = "Configure in Hub" };
-            configure.Click += (_, _) => _hostUi.OpenModuleConfig(ModuleId);
+            configure.Click += (_, _) => Configure();
             _ = menu.Items.Add(configure);
 
             MenuItem align = new() { Header = "Align" };
@@ -605,7 +886,11 @@ namespace MosaicShell.Host.Tiles
         private MenuItem AlignItem(string header, AlignPreset preset)
         {
             MenuItem item = new() { Header = header };
-            item.Click += (_, _) => AlignTo(preset);
+            item.Click += (_, _) =>
+            {
+                (_movedByHand, _putBackAt) = (true, null);
+                AlignTo(preset);
+            };
             return item;
         }
 
@@ -618,7 +903,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             SettleResize();
-            TileEdge edge = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height);
+            TileEdge edge = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height, _corners.TopLeft);
             if (edge != _edge)
             {
                 _edge = edge;
@@ -629,7 +914,7 @@ namespace MosaicShell.Host.Tiles
         private void OnEdgePointerPressed(object? sender, PointerPressedEventArgs e)
         {
             PointerPoint point = e.GetCurrentPoint(this);
-            TileEdge grabbed = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height);
+            TileEdge grabbed = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height, _corners.TopLeft);
             if (!point.Properties.IsLeftButtonPressed || EdgeOf(grabbed) is not { } edge)
             {
                 return;
@@ -653,7 +938,7 @@ namespace MosaicShell.Host.Tiles
         {
             if (_surface is IFramelessTile tile
                 && SizeToContent != SizeToContent.WidthAndHeight
-                && (_dragged != TileEdge.None || FitsTheScreen(tile.FullSize)))
+                && (_dragged != TileEdge.None || (_surface is not IGrowingTile && FitsTheScreen(tile.FullSize))))
             {
                 SaveSize(tile);
                 _dragged = TileEdge.None;
@@ -664,9 +949,40 @@ namespace MosaicShell.Host.Tiles
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
+            if (change.Property == SizeToContentProperty && SizeToContent != SizeToContent.WidthAndHeight
+                && _surface is IGrowingTile and IFramelessTile && _dragged == TileEdge.None)
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_dragged == TileEdge.None && FitsTheScreen(((IFramelessTile)_surface).FullSize))
+                    {
+                        FitContentAgain();
+                    }
+                });
+            }
+
+            if (change.Property == ClientSizeProperty && _surface is IGrowingTile)
+            {
+                _sizeChecks = 6;
+                _sizeSettled.Stop();
+                _sizeSettled.Start();
+            }
+
             if (change.Property == ClientSizeProperty && HasBlur)
             {
                 ShapeBlur();
+            }
+
+            if (change.Property == BoundsProperty && _place is not null && _dragged == TileEdge.None)
+            {
+                if (_movedByHand)
+                {
+                    KeepOnScreen();
+                }
+                else
+                {
+                    PutInPlace();
+                }
             }
 
             if (change.Property == ClientSizeProperty && _dragged != TileEdge.None)
@@ -704,6 +1020,29 @@ namespace MosaicShell.Host.Tiles
             _isSavingSize = false;
         }
 
+        /// <summary>
+        /// The window must really have the size its content wants. Asked a few times after each change, because an older size
+        /// can still arrive late.
+        /// </summary>
+        private void CheckSize()
+        {
+            if (!IsVisible || _dragged != TileEdge.None || --_sizeChecks <= 0)
+            {
+                _sizeSettled.Stop();
+                return;
+            }
+
+            if (Math.Abs(ClientSize.Height - DesiredSize.Height) > 1 && FitsTheScreen(((IFramelessTile)_surface).FullSize))
+            {
+                InvalidateMeasure();
+                FitContentAgain();
+            }
+            else
+            {
+                X11WindowLayer.AskAgainForSize(this, PixelSize.FromSize(ClientSize, RenderScaling));
+            }
+        }
+
         private bool FitsTheScreen(Size content)
         {
             Size frame = ClientSize - _surface.Bounds.Size;
@@ -725,7 +1064,13 @@ namespace MosaicShell.Host.Tiles
                 Dispatcher.UIThread.Post(() =>
                 {
                     ApplyBackdrop();
+                    _dismissal?.Follow();
                     _dragged = TileEdge.None;
+                    if (_surface is IPlacedTile placed && placed.Place != _place)
+                    {
+                        PutInPlace();
+                    }
+
                     if (FitsItsContent && SizeToContent != SizeToContent.WidthAndHeight)
                     {
                         FitContentAgain();
@@ -784,7 +1129,21 @@ namespace MosaicShell.Host.Tiles
                 return;
             }
 
-            BeginMoveDrag(e);
+            _pressed = e;
+        }
+
+        /// <summary>
+        /// Dragging starts once the pointer has moved, not at the press: the window manager then takes the pointer, and a
+        /// part that can be clicked would never see it released.
+        /// </summary>
+        private void OnSurfacePointerMoved(object? sender, PointerEventArgs e)
+        {
+            if (_pressed is { } press && Point.Distance(press.GetPosition(this), e.GetPosition(this)) > DragDistance)
+            {
+                _pressed = null;
+                (_movedByHand, _putBackAt) = (true, null);
+                BeginMoveDrag(press);
+            }
         }
 
         private static bool AncestorsContainInteractive(Control control)
@@ -807,6 +1166,9 @@ namespace MosaicShell.Host.Tiles
         VerticalCenter,
         TopLeft,
         TopCenter,
+
+        /// <summary>Some way down from the top, where what grows downwards has room.</summary>
+        UpperCenter,
         TopRight,
         BottomLeft,
         BottomCenter,

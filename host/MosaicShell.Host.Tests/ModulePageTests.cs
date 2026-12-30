@@ -7,6 +7,7 @@ using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Settings;
 using MosaicShell.Core.Runtime;
+using MosaicShell.Core.Services;
 using MosaicShell.Core.Settings;
 using MosaicShell.Host.ViewModels;
 using MosaicShell.Host.ViewModels.ModulePage;
@@ -185,11 +186,11 @@ namespace MosaicShell.Host.Tests
         public void A_choice_is_saved_at_once()
         {
             ModulePageViewModel page = Page(ModuleIds.Mixdeck, new FakePageHost());
-            ChoiceRowViewModel scheme = (ChoiceRowViewModel)page.Row("ColorScheme");
+            ChoiceRowViewModel background = (ChoiceRowViewModel)page.Row("Background");
 
-            scheme.Selected = scheme.Options.Single(o => o.Value == "Midnight");
+            background.Selected = background.Options.Single(o => o.Value == "Solid");
 
-            _ = ModuleSettingsStore.Load(ModuleIds.Mixdeck, () => new MixdeckSettings()).ColorScheme.Should().Be("Midnight");
+            _ = ModuleSettingsStore.Load(ModuleIds.Mixdeck, () => new MixdeckSettings()).Background.Should().Be("Solid");
         }
 
         [AvaloniaFact]
@@ -222,22 +223,42 @@ namespace MosaicShell.Host.Tests
         }
 
         [AvaloniaFact]
+        public void A_shortcut_the_system_keeps_from_the_window_is_heard_while_listening()
+        {
+            FakePageHost host = new();
+            ModulePageViewModel page = Page(ModuleIds.Inlay, host);
+            HotkeyRowViewModel hotkey = (HotkeyRowViewModel)page.Row("HotkeyGesture");
+            _ = host.Keys.TryInvoke("capture:Win+Space").Should().BeFalse("it is the system's until the row listens");
+
+            hotkey.Listener.BeginCommand.Execute(null);
+            _ = host.Keys.TryInvoke("capture:Win+Space").Should().BeTrue();
+            HeadlessPump.For(20);
+
+            _ = hotkey.Gesture.Should().Be("Win+Space");
+            _ = hotkey.Listener.Hint.Should().Contain("runs as administrator");
+            _ = page.CapturingHotkey.Should().BeNull();
+            _ = host.Keys.TryInvoke("capture:Win+Space").Should().BeFalse();
+        }
+
+        [AvaloniaFact]
         public void A_captured_shortcut_is_saved_and_a_reserved_one_is_refused()
         {
             ModulePageViewModel page = Page(ModuleIds.Inlay, new FakePageHost());
             HotkeyRowViewModel hotkey = (HotkeyRowViewModel)page.Row("HotkeyGesture");
 
-            hotkey.BeginCaptureCommand.Execute(null);
-            _ = page.CapturingHotkey.Should().BeSameAs(hotkey);
-            _ = hotkey.TryCapture(new KeyEventArgs { Key = Key.J, KeyModifiers = KeyModifiers.Control | KeyModifiers.Alt }).Should().BeTrue();
+            hotkey.Listener.BeginCommand.Execute(null);
+            _ = page.CapturingHotkey.Should().BeSameAs(hotkey.Listener);
+            _ = hotkey.Listener.TryCapture(new KeyEventArgs { Key = Key.J, KeyModifiers = KeyModifiers.Control | KeyModifiers.Alt }).Should().BeTrue();
 
             _ = hotkey.Gesture.Should().Be("Ctrl+Alt+J");
+            _ = hotkey.Listener.Hint.Should().NotContain("administrator");
             _ = page.CapturingHotkey.Should().BeNull();
             _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).HotkeyGesture.Should().Be("Ctrl+Alt+J");
 
-            hotkey.BeginCaptureCommand.Execute(null);
-            _ = hotkey.Capture("Win+S").Should().BeTrue();
-            _ = hotkey.IsCapturing.Should().BeTrue("a shortcut the OS keeps leaves the row listening");
+            hotkey.Listener.BeginCommand.Execute(null);
+            hotkey.Listener.Capture("Win+S");
+            _ = hotkey.Listener.IsCapturing.Should().BeTrue("a shortcut the OS keeps leaves the row listening");
+            _ = hotkey.Listener.Hint.Should().Contain("Win+S");
             _ = ModuleSettingsStore.Load(ModuleIds.Inlay, () => new InlaySettings()).HotkeyGesture.Should().Be("Ctrl+Alt+J");
         }
 
@@ -260,6 +281,40 @@ namespace MosaicShell.Host.Tests
             actions.RemoveCommand.Execute(actions.Items.Last());
             await page.FlushAsync();
             _ = ModuleSettingsStore.Load(ModuleIds.Chord, () => new ChordSettings()).Actions.Should().HaveCount(before);
+        }
+
+        [AvaloniaFact]
+        public async Task An_action_takes_a_shortcut_of_its_own_and_lets_go_of_it()
+        {
+            ModulePageViewModel page = Page(ModuleIds.Chord, new FakePageHost());
+            ActionListRowViewModel actions = (ActionListRowViewModel)page.Row("Actions");
+            HotkeyRowViewModel open = (HotkeyRowViewModel)page.Row("HotkeyGesture");
+            ActionItemViewModel first = actions.Items[0];
+            _ = (first.CanHaveShortcut, first.HasShortcut, first.ShortcutText).Should().Be((true, false, "Add shortcut"));
+
+            open.Listener.BeginCommand.Execute(null);
+            first.Listener.BeginCommand.Execute(null);
+            _ = open.Listener.IsCapturing.Should().BeFalse("only one listens at a time");
+            first.Listener.Capture("Ctrl+Alt+B");
+            await page.FlushAsync();
+
+            _ = actions.Items[0].Should().BeSameAs(first);
+            _ = first.ShortcutText.Should().Be("Ctrl+Alt+B");
+            _ = Saved()[0].Should().Be("Ctrl+Alt+B");
+
+            // Another change of the list keeps it.
+            actions.RemoveCommand.Execute(actions.Items[^1]);
+            await page.FlushAsync();
+            _ = Saved()[0].Should().Be("Ctrl+Alt+B");
+
+            first.ClearShortcutCommand.Execute(null);
+            await page.FlushAsync();
+            _ = Saved()[0].Should().BeEmpty();
+
+            static string[] Saved()
+            {
+                return [.. ModuleSettingsStore.Load(ModuleIds.Chord, () => new ChordSettings()).Actions.Select(a => a.Shortcut)];
+            }
         }
 
         [AvaloniaFact]
@@ -364,8 +419,8 @@ namespace MosaicShell.Host.Tests
 
             string path = Path.Combine(Path.GetTempPath(), "beach.png");
             picture.Choose(path);
-            shortcut.BeginCaptureCommand.Execute(null);
-            _ = shortcut.Capture("Ctrl+Alt+L");
+            shortcut.Listener.BeginCommand.Execute(null);
+            shortcut.Listener.Capture("Ctrl+Alt+L");
             await page.FlushAsync();
             SlateSettings saved = ModuleSettingsStore.Load(ModuleIds.Slate, () => new SlateSettings());
             _ = saved.Picture.Should().Be(path);
@@ -403,6 +458,8 @@ namespace MosaicShell.Host.Tests
         private sealed class FakePageHost : IModulePageHost
         {
             public DesktopFeatures Features { get; init; } = DesktopFeatures.All;
+            public FakeHotkeyService Keys { get; } = new() { TakesFromSystem = ["Win+Space"] };
+            public IHotkeyService Hotkeys => Keys;
             public bool SignInStart { get; set; } = true;
             public bool Installed { get; set; } = true;
             public bool Armed { get; set; }

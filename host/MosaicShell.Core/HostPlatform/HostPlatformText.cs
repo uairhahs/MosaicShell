@@ -43,6 +43,15 @@ namespace MosaicShell.Core.HostPlatform
                 "Blank uses the system accent");
         }
 
+        /// <summary>
+        /// Said of a shortcut taken from the system: a program without administrator rights gets no key presses, not even
+        /// through a hook, while a window with them has the focus.
+        /// </summary>
+        public string TakenShortcut(string gesture)
+        {
+            return $"{OsName} keeps {gesture} from MosaicShell while an app that runs as administrator is in front.";
+        }
+
         /// <summary>The status line when a captured shortcut is one the system keeps.</summary>
         public string ReservedShortcut(string gesture)
         {

@@ -1,6 +1,12 @@
+using System.Globalization;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.HostPlatform;
+using MosaicShell.Core.Modules.Canvas;
+using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Modules.Chrono;
+using MosaicShell.Core.Modules.Inlay;
+using MosaicShell.Core.Modules.Mixdeck;
+using MosaicShell.Core.Modules.Phono;
 using MosaicShell.Core.Modules.Pulse;
 using MosaicShell.Core.Modules.Slate;
 using MosaicShell.Core.Modules.Tessera;
@@ -19,7 +25,6 @@ namespace MosaicShell.Core.Modules.Settings
     {
         private const SettingApplyEffect Live = SettingApplyEffect.Live;
         private const SettingApplyEffect ReArm = SettingApplyEffect.ReArm;
-        private const SettingApplyEffect Relaunch = SettingApplyEffect.RelaunchWidget;
 
         private static readonly IReadOnlyList<ModuleSettingsSchema> All =
         [
@@ -158,27 +163,27 @@ namespace MosaicShell.Core.Modules.Settings
 
         private static ModuleSettingsSchema Mixdeck()
         {
+            static string? NoCard(MixdeckSettings s)
+            {
+                return s.Style == MixdeckLook.FullScreen ? "Full screen has no card." : null;
+            }
+
             return ModuleSettingsSchema.For<MixdeckSettings>(ModuleIds.Mixdeck)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Live)
-                .Choice(
-                    "ColorScheme",
-                    "Colours",
-                    [
-                        new("Default", "Match the style"),
-                        new("Dark", "Dark"),
-                        new("Light", "Light"),
-                        new("Accent", "Accent"),
-                        new("Frost", "Frost"),
-                        new("Midnight", "Midnight"),
-                        new("Sunset", "Sunset"),
-                    ],
-                    s => s.ColorScheme,
-                    (s, v) => s.ColorScheme = v,
-                    Live)
+                .Style(s => s.Style, MixdeckLook.Choose, Live)
+                .Background()
+                .UnusedWhen(NoCard)
+                .Toggle("Light", "Light card", s => s.Light, (s, v) => s.Light = v, Live)
+                .UnusedWhen(NoCard)
+                .Toggle("ColourIcons", "App icons in colour", s => s.ColourIcons, (s, v) => s.ColourIcons = v, Live)
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .UnusedWhen(NoCard)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the mixer from any app.")
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
+                .Toggle("Pinned", "Keep open when you click elsewhere", s => s.Pinned, (s, v) => s.Pinned = v, Live)
+                .UnusedWhen(s => s.Style == MixdeckLook.FullScreen ? "Full screen closes with a click beside the levels." : null)
                 .Build();
         }
 
@@ -186,12 +191,41 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<InlaySettings>(ModuleIds.Inlay)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Live)
+                .Background()
+                .Toggle("Light", "Light card", s => s.Light, (s, v) => s.Light = v, Live)
+                .WholeNumber("AccentTint", "Accent tint", 0, 100, 5, "%", s => s.AccentTint, (s, v) => s.AccentTint = v, Live)
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
+                .Toggle("StartSmall", "Only the search field until you type", s => s.StartSmall, (s, v) => s.StartSmall = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the launcher from any app.")
+                .Toggle("SkipFullScreen", "Ignore the shortcut while an app is full screen", s => s.SkipFullScreen, (s, v) => s.SkipFullScreen = v, Live)
+                .Choice(
+                    "OnMainScreen",
+                    "Open on",
+                    [new("False", "The screen in use"), new("True", "The main screen")],
+                    s => s.OnMainScreen.ToString(),
+                    (s, v) => s.OnMainScreen = v == bool.TrueString,
+                    Live)
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
-                .Toggle("CloseOnClickAway", "Close when you click elsewhere", s => s.CloseOnClickAway, (s, v) => s.CloseOnClickAway = v, Live)
-                .Section("Pinned apps")
+                .Toggle("EscClearsFirst", "Esc empties the search first", s => s.EscClearsFirst, (s, v) => s.EscClearsFirst = v, Live)
+                .Choice(
+                    "KeepSearchSeconds",
+                    "Keep the last search",
+                    [new("0", "No"), new("10", "For 10 seconds"), new("30", "For 30 seconds"), new("90", "For 90 seconds")],
+                    s => s.KeepSearchSeconds.ToString(CultureInfo.InvariantCulture),
+                    (s, v) => s.KeepSearchSeconds = int.Parse(v, CultureInfo.InvariantCulture),
+                    Live)
+                .Section("What it finds")
+                .Toggle("LearnsUse", "Put what you use most first", s => s.LearnsUse, (s, v) => s.LearnsUse = v, Live,
+                    "The count stays on this computer. Turning this off deletes it.")
+                .Choice(
+                    "SearchEngine",
+                    "Search the web with",
+                    [.. WebSearch.Names.Select(name => new SettingOption(name, name))],
+                    s => s.SearchEngine,
+                    (s, v) => s.SearchEngine = v,
+                    Live)
                 .TextList(
                     "Pins",
                     "Pinned apps",
@@ -330,6 +364,9 @@ namespace MosaicShell.Core.Modules.Settings
             return ModuleSettingsSchema.For<ChordSettings>(ModuleIds.Chord)
                 .Section("Look")
                 .Style(s => s.Style, (s, v) => s.Style = v, Live)
+                .Background()
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens your actions from any app.")
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
@@ -337,16 +374,29 @@ namespace MosaicShell.Core.Modules.Settings
                 .ActionList(
                     "Actions",
                     "Actions",
-                    s => s.Actions.Select(a => new SettingPair(a.Name, a.Target)),
-                    (s, v) => s.Actions = [.. v.Select(p => new ChordAction { Name = p.Name, Target = p.Value })],
-                    Live,
-                    "Each one opens an app, a file or a link.")
+                    s => s.Actions.Select(a => new SettingPair(a.Name, a.Target, a.Shortcut)),
+                    (s, v) => s.Actions = [.. v.Select(p => new ChordAction { Name = p.Name, Target = p.Value, Shortcut = p.Shortcut ?? "" })],
+                    ReArm,
+                    "Each one opens an app, a file or a link. With a shortcut of its own, it opens from anywhere.",
+                    shortcuts: true)
+                .Choice(
+                    "Notice",
+                    "When a shortcut opens one",
+                    [new(ChordNotices.Bottom, "Show its name at the bottom"), new(ChordNotices.Centre, "Show its name in the middle"), new(ChordNotices.Side, "Show its name at the side"), new(ChordNotices.None, "Show nothing")],
+                    s => s.Notice,
+                    (s, v) => s.Notice = v,
+                    Live)
                 .Build();
         }
 
         private static ModuleSettingsSchema Substrate()
         {
             return ModuleSettingsSchema.For<SubstrateSettings>(ModuleIds.Substrate)
+                .Section("Look")
+                .Toggle("Light", "Light cards", s => s.Light, (s, v) => s.Light = v, Live)
+                .Toggle("BlurDesktop", "Blur the desktop", s => s.BlurDesktop, (s, v) => s.BlurDesktop = v, Live, "Where the system can. It is dimmed either way.")
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("Opening and closing")
                 .Hotkey("HotkeyGesture", "Shortcut", s => s.HotkeyGesture, (s, v) => s.HotkeyGesture = v, "Opens the quick settings from any app.")
                 .Toggle("CloseOnEscape", "Close with Esc", s => s.CloseOnEscape, (s, v) => s.CloseOnEscape = v, Live)
@@ -438,10 +488,21 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<PhonoSettings>(ModuleIds.Phono)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Relaunch)
+                .Style(s => s.Style, PhonoLook.Choose, Live)
                 .Background()
+                .Toggle(
+                    "CoverColors",
+                    "Colours from the cover",
+                    s => s.CoverColors,
+                    (s, v) => s.CoverColors = v,
+                    Live,
+                    description: "Off uses the background above and the system accent.")
+                .Toggle("RoundCover", "Round cover", s => s.RoundCover, (s, v) => s.RoundCover = v, Live)
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("What to show")
-                .Toggle("ShowArtist", "Artist", s => s.ShowArtist, (s, v) => s.ShowArtist = v, Relaunch)
+                .Toggle("ShowArtist", "Artist", s => s.ShowArtist, (s, v) => s.ShowArtist = v, Live)
+                .Toggle("ShowProgress", "Progress", s => s.ShowProgress, (s, v) => s.ShowProgress = v, Live)
                 .Build();
         }
 
@@ -575,13 +636,28 @@ namespace MosaicShell.Core.Modules.Settings
         {
             return ModuleSettingsSchema.For<CanvasSettings>(ModuleIds.Canvas)
                 .Section("Look")
-                .Style(s => s.Style, (s, v) => s.Style = v, Relaunch)
+                .Style(s => s.Style, CanvasLook.Choose, Live)
                 .Background()
+                .Toggle("Compact", "Compact", s => s.Compact, (s, v) => s.Compact = v, Live, "Only the figures.")
+                .Choice(
+                    "Minutes",
+                    "Time shown",
+                    [.. CanvasFigures.Spans.Select(static m => new SettingOption(m.ToString(CultureInfo.InvariantCulture), "L" + CanvasFigures.Span(m)[1..]))],
+                    s => s.Minutes.ToString(CultureInfo.InvariantCulture),
+                    (s, v) => s.Minutes = int.Parse(v, CultureInfo.InvariantCulture),
+                    Live,
+                    "How far back the CPU and memory lines go.")
+                .UnusedWhen(s => s.Style != CanvasLook.Trend ? "Only the Trend style uses it." : s.Compact ? "Compact leaves the lines out." : null)
+                .Toggle("AlignRight", "Align to the right", s => s.AlignRight, (s, v) => s.AlignRight = v, Live)
+                .UnusedWhen(s => s.Style == CanvasLook.Plain ? null : "Only the Plain style uses it.")
+                .WholeNumber("Corner", "Rounded corners", 0, WidgetScale.CardMaxCorner, 1, "px", s => s.Corner, (s, v) => s.Corner = v, Live)
+                .WholeNumber("Scale", "Overall size", WidgetScale.CardMin, WidgetScale.CardMax, 5, "%", s => s.Scale, (s, v) => s.Scale = v, Live)
                 .Section("What to show")
-                .Toggle("ShowHost", "Computer name", s => s.ShowHost, (s, v) => s.ShowHost = v, Relaunch)
-                .Toggle("ShowCpu", "CPU", s => s.ShowCpu, (s, v) => s.ShowCpu = v, Relaunch)
-                .Toggle("ShowRam", "Memory", s => s.ShowRam, (s, v) => s.ShowRam = v, Relaunch)
-                .Toggle("ShowDisk", "Disk", s => s.ShowDisk, (s, v) => s.ShowDisk = v, Relaunch)
+                .Toggle("ShowHost", "Computer name", s => s.ShowHost, (s, v) => s.ShowHost = v, Live)
+                .UnusedWhen(s => s.Compact ? "Compact leaves it out." : null)
+                .Toggle("ShowCpu", "CPU", s => s.ShowCpu, (s, v) => s.ShowCpu = v, Live)
+                .Toggle("ShowRam", "Memory", s => s.ShowRam, (s, v) => s.ShowRam = v, Live)
+                .Toggle("ShowDisk", "Drives", s => s.ShowDisk, (s, v) => s.ShowDisk = v, Live)
                 .Build();
         }
     }

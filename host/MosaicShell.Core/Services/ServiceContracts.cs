@@ -4,10 +4,24 @@ namespace MosaicShell.Core.Services
     {
         double MasterVolume { get; set; }
         bool IsMuted { get; set; }
+
+        /// <summary>Something else changed the volume or the mute.</summary>
         event EventHandler? Changed;
+
+        /// <summary>
+        /// MosaicShell set the volume, with a slider or by answering the volume keys. Not a <see cref="Changed"/>, which
+        /// brings up Tessera's flyout; whatever shows the volume listens to both.
+        /// </summary>
+        event EventHandler? Adjusted;
     }
 
-    public sealed record AppAudioSession(string Id, string DisplayName, double Volume, bool IsMuted);
+    /// <summary>An app that plays sound.</summary>
+    /// <param name="Id">Names it to <see cref="IAppAudioService"/>.</param>
+    /// <param name="DisplayName">Its name for the user.</param>
+    /// <param name="Volume">From 0 to 1.</param>
+    /// <param name="IsMuted">Whether it is muted.</param>
+    /// <param name="IconSource">What <see cref="IAppIcons"/> finds its icon by, when the system says.</param>
+    public sealed record AppAudioSession(string Id, string DisplayName, double Volume, bool IsMuted, string? IconSource = null);
 
     public interface IAppAudioService : IDisposable
     {
@@ -84,6 +98,9 @@ namespace MosaicShell.Core.Services
     {
         bool Register(string id, ModifierKeys modifiers, int virtualKey, Action callback);
         void Unregister(string id);
+
+        /// <summary>Shortcuts of the system's own that this can take. The system keeps them from a window that waits for one.</summary>
+        IReadOnlyList<string> TakesFromSystem => [];
     }
 
     [Flags]
@@ -166,6 +183,15 @@ namespace MosaicShell.Core.Services
 
         /// <summary>The desktop's accent colour; the default blue unless a platform factory says otherwise.</summary>
         public ISystemAccent Accent { get; init; } = new DefaultSystemAccent();
+
+        /// <summary>The icons of the installed apps; none unless a platform factory says otherwise.</summary>
+        public IAppIcons AppIcons { get; init; } = new NoAppIcons();
+
+        /// <summary>Locking, restarting and the like; none unless a platform factory says otherwise.</summary>
+        public ISystemCommands SystemCommands { get; init; } = new NoSystemCommands();
+
+        /// <summary>The open windows of the installed apps; none unless a platform factory says otherwise.</summary>
+        public IRunningApps RunningApps { get; init; } = new NoRunningApps();
 
         /// <summary>The time, for whatever shows it.</summary>
         public TimeProvider Clock { get; init; } = TimeProvider.System;
@@ -298,8 +324,9 @@ namespace MosaicShell.Core.Services
 
             // One pactl subscription serves per-app audio and the output devices; disposing it twice is harmless.
             Linux.PulseAppAudioService streams = new();
+            Linux.KWinAppWindowActivator? windows = Xdg.XdgCurrentDesktop.IsPlasma(desktop) ? new() : null;
             Mpris.MprisMediaSessionService mpris = new(new Linux.DBusMprisBus(), new Mpris.MprisArtSource(),
-                windows: Xdg.XdgCurrentDesktop.IsPlasma(desktop) ? new Linux.KWinAppWindowActivator() : null);
+                windows: windows);
             IMediaSessionService media;
             List<IDisposable> companions = [];
             if (browserSources)
@@ -346,7 +373,10 @@ namespace MosaicShell.Core.Services
                 HostPlatform.DesktopFeatures.Resolve(isWindows: false, desktop),
                 CreateLinuxVolumeKeyStep(desktop),
                 accent,
-                new Linux.SysfsBatteryService());
+                new Linux.SysfsBatteryService(),
+                Linux.LinuxAppIcons.ForCurrentUser(),
+                new Linux.LinuxSystemCommands(desktop, Linux.LinuxAppLauncher.IsOnPath),
+                new Linux.LinuxRunningApps(windows, Linux.LinuxAppLauncher.Find));
         }
 
         /// <summary>Capability shortcuts through KDE's KGlobalAccel on Plasma; elsewhere none (GNOME has no route yet).</summary>
@@ -472,13 +502,19 @@ namespace MosaicShell.Core.Services
             HostPlatform.DesktopFeatures? features = null,
             IVolumeKeyStep? volumeKeyStep = null,
             ISystemAccent? accent = null,
-            IBatteryService? battery = null)
+            IBatteryService? battery = null,
+            IAppIcons? appIcons = null,
+            ISystemCommands? systemCommands = null,
+            IRunningApps? runningApps = null)
         {
             return new HostServices
             {
                 VolumeKeyStep = volumeKeyStep ?? new NullVolumeKeyStep(),
                 Accent = accent ?? new DefaultSystemAccent(),
                 Battery = battery ?? new NoBatteryService(),
+                AppIcons = appIcons ?? new NoAppIcons(),
+                SystemCommands = systemCommands ?? new NoSystemCommands(),
+                RunningApps = runningApps ?? new NoRunningApps(),
                 Features = features ?? HostPlatform.DesktopFeatures.None,
                 Audio = audio ?? new NullAudioService(),
                 AppAudio = appAudio ?? new NullAppAudioService(),
@@ -536,6 +572,9 @@ namespace MosaicShell.Core.Services
                 TransparencyEffects = new WindowsTransparencyEffects(),
                 Accent = new WindowsSystemAccent(),
                 Battery = new WindowsBatteryService(),
+                AppIcons = new WindowsAppIcons(),
+                SystemCommands = new WindowsSystemCommands(),
+                RunningApps = new WindowsRunningApps(),
             };
         }
 

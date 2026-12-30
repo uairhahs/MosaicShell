@@ -1,3 +1,6 @@
+using MosaicShell.Core.Modules.Canvas;
+using MosaicShell.Core.Modules.Chord;
+using MosaicShell.Core.Modules.Mixdeck;
 using MosaicShell.Core.Runtime;
 
 namespace MosaicShell.Core.Styles
@@ -25,19 +28,18 @@ namespace MosaicShell.Core.Styles
             ],
             ["Phono"] =
             [
-                "16", "BigCirc", "Blur", "Card", "Square", "DoubleCirc", "Fortnite",
-                "MIUI", "ModernFlyouts", "Neumorphism", "Side", "Compact", "Windows11"
+                StyleIds.Compact, StyleIds.Square
             ],
             ["Pulse"] =
             [
                 "Regular", "Gradient", "Circ", "Smooth", "Screen", "Boxes"
             ],
-            ["Mixdeck"] = ["Square", "Fluent", "Fluent10", "Fluent11", "Rounded", "Solid"],
-            ["Inlay"] = ["ClassicWavy", "Flat", "SideBar", "Windows11"],
-            ["Chord"] = ["Bottom", "Square", "Expand", "Spin", "VectorSlide"],
+            ["Mixdeck"] = [MixdeckLook.Faders, MixdeckLook.Lines, MixdeckLook.Fluent, MixdeckLook.FullScreen],
+            ["Inlay"] = [StyleIds.Base],
+            ["Chord"] = [ChordLook.Grid, ChordLook.Dock],
             ["Slate"] = [StyleIds.Base, "String", "CoreUI", "Picture"],
             ["Substrate"] = [StyleIds.Base],
-            ["Canvas"] = ["DEFAULT", "Compact"],
+            ["Canvas"] = [CanvasLook.Trend, CanvasLook.Text, CanvasLook.Plain],
         };
 
         public static IReadOnlyList<string> IdsFor(string moduleId)

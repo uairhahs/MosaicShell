@@ -1,0 +1,416 @@
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Material.Icons;
+using Material.Icons.Avalonia;
+using MosaicShell.Core.Modules;
+using MosaicShell.Core.Modules.Phono;
+using MosaicShell.Core.Services;
+using MosaicShell.Core.Settings;
+
+namespace MosaicShell.Host.Tiles.Surfaces
+{
+    /// <summary>What is playing, as a small row or as the cover itself (<see cref="PhonoLook"/>).</summary>
+    public sealed class PhonoTileView : CardTileView<PhonoSettings>
+    {
+        private const double Edge = 12;
+        private const double CoverSide = 104;
+        private const double RingSide = 228;
+
+        private static readonly IBrush NoCoverFill = new SolidColorBrush(Colors.White, 0.09);
+
+        /// <summary>Light enough for a cover's colours and for glass over a light desktop.</summary>
+        private static readonly IBrush Muted = new SolidColorBrush(Color.FromRgb(0xDC, 0xD8, 0xEA));
+
+        private readonly IMediaSessionService _media;
+        private readonly ISystemAccent _systemAccent;
+        private readonly Func<bool> _reducedMotion;
+        private readonly EventHandler _onChanged;
+
+        private readonly PlayerButtons _buttons;
+        private readonly CoverArt _art = new();
+
+        // Made again by Draw for each look.
+        private TextBlock _title = new();
+        private TextBlock _artist = new();
+        private Border _cover = new();
+        private PhonoProgress _progress = new(ring: false);
+        private Border? _card;
+        private Control? _onPointing;
+        private Control? _playing;
+        private Control? _idle;
+        private Control[] _opensApp = [];
+
+        private CoverPalette? _palette;
+
+        public PhonoTileView(IMediaSessionService media, ISystemAccent systemAccent, Func<bool> reducedMotion)
+            : base(ModuleIds.Phono)
+        {
+            _media = media;
+            _systemAccent = systemAccent;
+            _reducedMotion = reducedMotion;
+            _buttons = new PlayerButtons(media);
+            _onChanged = (_, _) => Dispatcher.UIThread.Post(Update);
+        }
+
+        private bool IsSquare => Settings.Style == PhonoLook.Square;
+
+        private Size NaturalSize
+        {
+            get
+            {
+                (double width, double height) = PhonoLook.Size(Settings);
+                return new Size(width, height);
+            }
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            _media.Changed += _onChanged;
+            _media.ProgressChanged += _onChanged;
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            _media.Changed -= _onChanged;
+            _media.ProgressChanged -= _onChanged;
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == IsPointerOverProperty || change.Property == IsKeyboardFocusWithinProperty)
+            {
+                Point();
+            }
+        }
+
+        private bool IsPlayingSomething => _media.Current?.Title is { Length: > 0 };
+
+        protected override Control Draw()
+        {
+            foreach (PhonoButton button in _buttons.All)
+            {
+                _ = (button.Parent as Panel)?.Children.Remove(button);
+            }
+
+            _title = Text(IsSquare ? 18 : 16, FontWeight.SemiBold, Brushes.White);
+            _artist = Text(13, FontWeight.Normal, Muted);
+            _progress = new PhonoProgress(ring: IsSquare && Settings.RoundCover);
+            (_card, _onPointing, _playing, _idle, _opensApp) = (null, null, null, null, []);
+            Control drawing = !IsSquare ? CompactRow() : Settings.RoundCover ? RoundCard() : CoverCard();
+            (drawing.Width, drawing.Height) = (NaturalSize.Width, NaturalSize.Height);
+            foreach (Control part in _opensApp = [_title, _artist, .. _opensApp])
+            {
+                OpenAppOnClick.Attach(part, _media);
+            }
+
+            Point();
+            Update();
+            return drawing;
+        }
+
+        private Border CompactRow()
+        {
+            _cover = CoverFrame(CoverSide, Settings.RoundCover ? CoverSide / 2 : Math.Max(Settings.Corner - 6, 2));
+            _opensApp = [_cover];
+            _buttons.Previous.Resize(new Size(36, 36), 22);
+            _buttons.Next.Resize(new Size(36, 36), 22);
+            _buttons.Play.Resize(new Size(52, 36), 22);
+            _buttons.Like.Resize(new Size(36, 36), 20);
+            _buttons.Dislike.Resize(new Size(36, 36), 20);
+            _buttons.Like.HorizontalAlignment = _buttons.Dislike.HorizontalAlignment = HorizontalAlignment.Stretch;
+            _buttons.Like.VerticalAlignment = _buttons.Dislike.VerticalAlignment = VerticalAlignment.Center;
+            _progress.Height = 4;
+            _progress.VerticalAlignment = VerticalAlignment.Bottom;
+            _progress.Margin = new Thickness(0, 0, 0, 44);
+            StackPanel rating = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { _buttons.Like, _buttons.Dislike } };
+            Panel side = new()
+            {
+                Margin = new Thickness(14, 0, 0, 0),
+                Children =
+                {
+                    new StackPanel { VerticalAlignment = VerticalAlignment.Top, Children = { _title, _artist } },
+                    _progress,
+                    new Panel
+                    {
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        Children = { new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _buttons.Play, _buttons.Previous, _buttons.Next } }, rating },
+                    },
+                },
+            };
+            Grid.SetColumn(side, 1);
+            _card = new Border
+            {
+                Padding = new Thickness(Edge),
+                Child = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { _cover, side } },
+            };
+            return _card;
+        }
+
+        /// <summary>The cover from edge to edge, with the names over its lower part.</summary>
+        private Panel CoverCard()
+        {
+            _cover = CoverFrame(double.NaN, 0);
+            // Short of the edges, which keep the pointer that shows they resize.
+            Border middle = new() { Name = "Middle", Margin = new Thickness(Edge) };
+            _opensApp = [middle];
+            _progress.Height = 4;
+            _progress.Margin = new Thickness(0, 10, 0, 0);
+            _playing = new Panel
+            {
+                Children =
+                {
+                    _cover,
+                    middle,
+                    new Border { IsHitTestVisible = false, Background = Downward((0.42, 0), (0.88, 0.88)) },
+                    ShownOnPointing(new Border { Background = Downward((0, 0.35), (0.45, 0.55), (1, 0.6)) }, buttonsAt: 88, NaturalSize),
+                    new StackPanel
+                    {
+                        Margin = new Thickness(16),
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        Children = { _title, _artist, _progress },
+                    },
+                },
+            };
+            _idle = NothingPlaying();
+            return new Panel { Children = { _playing, _idle } };
+        }
+
+        /// <summary>A round cover inside a ring that shows the progress, over the names.</summary>
+        private Border RoundCard()
+        {
+            const double cover = RingSide - 20;
+            _cover = CoverFrame(cover, cover / 2);
+            _opensApp = [_cover];
+            _title.TextAlignment = TextAlignment.Center;
+            _artist.TextAlignment = TextAlignment.Center;
+            Panel disc = new()
+            {
+                Height = RingSide,
+                Children = { _progress, _cover },
+            };
+            _playing = new Panel
+            {
+                Children =
+                {
+                    new StackPanel
+                    {
+                        Margin = new Thickness(14),
+                        Children = { disc, new Border { Height = 12 }, _title, _artist },
+                    },
+                    ShownOnPointing(
+                        new Border
+                        {
+                            Width = cover,
+                            Height = cover,
+                            CornerRadius = new CornerRadius(cover / 2),
+                            Margin = new Thickness(0, 24, 0, 0),
+                            VerticalAlignment = VerticalAlignment.Top,
+                            Background = new SolidColorBrush(Color.FromRgb(12, 10, 24), 0.55),
+                        },
+                        buttonsAt: 98,
+                        NaturalSize),
+                },
+            };
+            _idle = NothingPlaying();
+            _card = new Border { Child = new Panel { Children = { _playing, _idle } } };
+            return _card;
+        }
+
+        /// <summary>The buttons over a cover, which appear with the pointer or the keyboard.</summary>
+        private Panel ShownOnPointing(Border shade, double buttonsAt, Size size)
+        {
+            _buttons.Previous.Resize(new Size(44, 44), 28);
+            _buttons.Next.Resize(new Size(44, 44), 28);
+            _buttons.Play.Resize(new Size(60, 60), 30);
+            _buttons.Like.Resize(new Size(36, 36), 22);
+            _buttons.Dislike.Resize(new Size(36, 36), 22);
+            // In opposite corners: side by side they would cover a round cover's ring.
+            _buttons.Like.HorizontalAlignment = HorizontalAlignment.Left;
+            _buttons.Dislike.HorizontalAlignment = HorizontalAlignment.Right;
+            _buttons.Like.VerticalAlignment = _buttons.Dislike.VerticalAlignment = VerticalAlignment.Top;
+            shade.IsHitTestVisible = false;
+            _onPointing = new Panel
+            {
+                Width = size.Width,
+                Height = size.Height,
+                Transitions = _reducedMotion()
+                    ? null
+                    : [new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(160) }],
+                Children =
+                {
+                    shade,
+                    new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        Spacing = 14,
+                        Margin = new Thickness(0, buttonsAt, 0, 0),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Top,
+                        Children = { _buttons.Previous, _buttons.Play, _buttons.Next },
+                    },
+                    new Panel { Margin = new Thickness(10), Children = { _buttons.Like, _buttons.Dislike } },
+                },
+            };
+            return (Panel)_onPointing;
+        }
+
+        private static StackPanel NothingPlaying()
+        {
+            TextBlock text = Text(16, FontWeight.SemiBold, Brushes.White);
+            text.Text = "Nothing playing";
+            return new StackPanel
+            {
+                Spacing = 14,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Children = { Note(56, new SolidColorBrush(Colors.White, 0.35)), text },
+            };
+        }
+
+        private void Point()
+        {
+            if (_onPointing is not null)
+            {
+                bool shown = IsPointerOver || IsKeyboardFocusWithin;
+                _onPointing.Opacity = shown ? 1 : 0;
+                _onPointing.IsHitTestVisible = shown;
+            }
+        }
+
+        private void Update()
+        {
+            MediaSessionInfo? now = _media.Current;
+            bool playing = IsPlayingSomething;
+            foreach (Control part in _opensApp)
+            {
+                // Otherwise a press is for moving the widget.
+                part.IsHitTestVisible = playing;
+            }
+
+            _title.Text = playing ? now!.Title : "Nothing playing";
+            _artist.Text = playing ? now!.Artist : "Play something and it shows here";
+            _artist.IsVisible = (Settings.ShowArtist || !playing) && !string.IsNullOrEmpty(_artist.Text);
+            ShowPicture(now?.ThumbnailPng);
+
+            (Color accent, Color onAccent) = Colours();
+            SolidColorBrush accentBrush = new(accent);
+            _buttons.Show(playing ? now : null, accentBrush, Brushes.White, playing ? new SolidColorBrush(onAccent) : Muted);
+            _buttons.Play.Background = playing ? accentBrush : NoCoverFill;
+
+            _progress.Accent = accentBrush;
+            _progress.IsVisible = playing && Settings.ShowProgress && now!.DurationSeconds > 0;
+            _progress.Passed = _progress.IsVisible ? Math.Clamp(now!.PositionSeconds / now.DurationSeconds, 0, 1) : 0;
+            _ = _playing?.IsVisible = playing;
+            _ = _idle?.IsVisible = !playing;
+            bool isTinted = playing && Settings.CoverColors && _palette is not null;
+            // Never null: an empty part of the card has to feel the pointer too.
+            _ = _card?.Background = isTinted
+                ? new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(0, 0.3, RelativeUnit.Relative),
+                    EndPoint = new RelativePoint(1, 0.7, RelativeUnit.Relative),
+                    GradientStops = { new GradientStop(ColorOf(_palette!.First), 0), new GradientStop(ColorOf(_palette.Second), 0.8) },
+                }
+                : Brushes.Transparent;
+        }
+
+        private (Color Accent, Color OnAccent) Colours()
+        {
+            (byte _, byte r, byte g, byte b) = _systemAccent.Current;
+            CoverColor accent = Settings.CoverColors && _palette is { } palette ? palette.Accent : new CoverColor(r, g, b);
+            CoverColor ink = new(0x11, 0x11, 0x1B);
+            CoverColor white = new(255, 255, 255);
+            return (ColorOf(accent), ColorOf(accent.ContrastWith(ink) >= accent.ContrastWith(white) ? ink : white));
+        }
+
+        private void ShowPicture(byte[]? picture)
+        {
+            if (_art.Take(picture, () => _cover.Background = null))
+            {
+                _palette = picture is null || _art.Picture is null ? null : PhonoCover.ReadPalette(picture);
+            }
+
+            if (_art.Picture is not { } bitmap)
+            {
+                _cover.Background = IsSquare && !Settings.RoundCover
+                    ? new LinearGradientBrush
+                    {
+                        StartPoint = new RelativePoint(0.2, 0, RelativeUnit.Relative),
+                        EndPoint = new RelativePoint(0.6, 0.8, RelativeUnit.Relative),
+                        GradientStops = { new GradientStop(Color.FromRgb(0x35, 0x50, 0x6A), 0), new GradientStop(Color.FromRgb(0x2A, 0x2A, 0x3C), 1) },
+                    }
+                    : NoCoverFill;
+                _cover.Child ??= Note(IsSquare ? 84 : 42, IsSquare ? new SolidColorBrush(Colors.White, 0.45) : Muted);
+            }
+            else if (_cover.Background is not ImageBrush)
+            {
+                _cover.Background = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
+                _cover.Child = null;
+            }
+        }
+
+        private static Color ColorOf(CoverColor color)
+        {
+            return Color.FromRgb(color.R, color.G, color.B);
+        }
+
+        private static Border CoverFrame(double side, double corner)
+        {
+            return new Border
+            {
+                Width = side,
+                Height = side,
+                CornerRadius = new CornerRadius(corner),
+                HorizontalAlignment = double.IsNaN(side) ? HorizontalAlignment.Stretch : HorizontalAlignment.Center,
+                VerticalAlignment = double.IsNaN(side) ? VerticalAlignment.Stretch : VerticalAlignment.Center,
+            };
+        }
+
+        private static MaterialIcon Note(double size, IBrush colour)
+        {
+            return new MaterialIcon
+            {
+                Kind = MaterialIconKind.MusicNote,
+                Width = size,
+                Height = size,
+                Foreground = colour,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+        }
+
+        private static TextBlock Text(double size, FontWeight weight, IBrush colour)
+        {
+            return new TextBlock
+            {
+                FontSize = size,
+                FontWeight = weight,
+                Foreground = colour,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxLines = 1,
+            };
+        }
+
+        private static LinearGradientBrush Downward(params (double At, double Strength)[] stops)
+        {
+            LinearGradientBrush brush = new()
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            };
+            foreach ((double at, double strength) in stops)
+            {
+                brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(strength * 255), 12, 10, 24), at));
+            }
+
+            return brush;
+        }
+    }
+}

@@ -61,6 +61,8 @@ namespace MosaicShell.Core.Services.Linux
 
         public event EventHandler? Changed;
 
+        public event EventHandler? Adjusted;
+
         public double MasterVolume
         {
             get
@@ -90,6 +92,7 @@ namespace MosaicShell.Core.Services.Linux
                 }
 
                 _ = _writeSignal.Release();
+                Adjusted?.Invoke(this, EventArgs.Empty);
             }
         }
 

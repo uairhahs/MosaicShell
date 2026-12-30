@@ -25,13 +25,16 @@ namespace MosaicShell.Core.Services.Linux
                 && new[] { dataHome }.Concat(dataDirs).Any(dir => File.Exists(Path.Combine(dir, "applications", name + ".desktop")));
         }
 
+        /// <summary>Every app there is a file for, listed or not.</summary>
+        public IReadOnlyList<(string Id, DesktopEntry Entry)> All(string language)
+        {
+            return [.. Files().Select(file => (file.Id, Entry: Read(file.Path, language))).Where(app => app.Entry is not null).Select(app => (app.Id, app.Entry!))];
+        }
+
         /// <summary>The apps a launcher lists. A file in an earlier folder replaces one of the same id, even to hide it.</summary>
         public IReadOnlyList<(string Id, DesktopEntry Entry)> Apps(IReadOnlyList<string> desktops, string language)
         {
-            return [.. Files()
-                .Select(file => (file.Id, Entry: Read(file.Path, language)))
-                .Where(app => app.Entry?.IsListedOn(desktops) == true)
-                .Select(app => (app.Id, app.Entry!))];
+            return [.. All(language).Where(app => app.Entry.IsListedOn(desktops))];
         }
 
         /// <summary>The app with this id, such as <c>firefox.desktop</c>, listed or not.</summary>

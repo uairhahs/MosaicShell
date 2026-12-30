@@ -22,11 +22,21 @@ namespace MosaicShell.Core.Modules.Widgets
         string Background { get; set; }
     }
 
-    /// <summary>A widget that draws itself at a size the user can drag.</summary>
-    public interface IScaledWidgetSettings : IWidgetSettings
+    /// <summary>A tile at a size the user can choose.</summary>
+    public interface IScaledSettings
     {
         /// <summary>In percent.</summary>
         int Scale { get; set; }
+    }
+
+    /// <summary>A widget that draws itself at a size the user can drag.</summary>
+    public interface IScaledWidgetSettings : IWidgetSettings, IScaledSettings;
+
+    /// <summary>A tile on a card whose corners the user can round.</summary>
+    public interface ICardSettings : IScaledSettings
+    {
+        /// <summary>In pixels at full size.</summary>
+        int Corner { get; set; }
     }
 
     /// <summary>How a <see cref="WidgetBackgrounds"/> choice is drawn on this system.</summary>
@@ -72,6 +82,9 @@ namespace MosaicShell.Core.Modules.Widgets
                 ModuleIds.Phono => ModuleSettingsStore.Load(moduleId, () => new PhonoSettings()),
                 ModuleIds.Pulse => ModuleSettingsStore.Load(moduleId, () => new PulseSettings()),
                 ModuleIds.Canvas => ModuleSettingsStore.Load(moduleId, () => new CanvasSettings()),
+                ModuleIds.Mixdeck => ModuleSettingsStore.Load(moduleId, () => new MixdeckSettings()),
+                ModuleIds.Chord => ModuleSettingsStore.Load(moduleId, () => new ChordSettings()),
+                ModuleIds.Inlay => ModuleSettingsStore.Load(moduleId, () => new InlaySettings()),
                 _ => null,
             };
             return settings?.Background ?? WidgetBackgrounds.Solid;

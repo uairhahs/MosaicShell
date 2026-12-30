@@ -53,10 +53,34 @@ namespace MosaicShell.Host.Tests
             _ = window.Face.Lines.Second.Should().BeEmpty("this computer has no battery");
             Avalonia.Platform.Screen screen = window.Screens.Primary!;
             _ = window.Bounds.Size.Should().Be(new Avalonia.Size(screen.Bounds.Width, screen.Bounds.Height));
+            _ = window.WindowState.Should().Be(Avalonia.Controls.WindowState.Normal, "full screen would switch adaptive sync");
 
             overlay.Close(fade: false);
             _ = overlay.IsOpen.Should().BeFalse();
             _ = _closed.Should().Be(1);
+        }
+
+        [AvaloniaTheory]
+        [InlineData(SlateLines.Greeting, SlateLines.Time, true, 0.75)]
+        [InlineData(SlateLines.Time, SlateLines.Date, true, 0.75)]
+        [InlineData(SlateLines.Time, SlateLines.None, false, 0.75)]
+        [InlineData(SlateLines.Greeting, SlateLines.Date, true, null)]
+        [InlineData(SlateLines.None, SlateLines.None, false, null)]
+        public void CoreUI_fills_the_times_tile_over_the_hour_and_leaves_out_an_empty_line(
+            string first, string second, bool hasBoth, double? passed)
+        {
+            SlateSettings settings = new() { Style = SlateStyles.CoreUI, Version = 1, FirstLine = first, SecondLine = second };
+            CoreUIFace face = (CoreUIFace)SlateFace.Create(settings, new Avalonia.Size(1920, 1080));
+            Avalonia.Controls.Window window = new() { Width = 1920, Height = 1080, Content = face };
+            window.Show();
+            face.Tell(new SlateMoment(new DateTime(2026, 12, 26, 21, 45, 0), TimeSpan.Zero, null));
+            face.Enter(reducedMotion: true);
+            HeadlessPump.For(50);
+
+            _ = face.HourPassed.Should().Be(passed);
+            Avalonia.Controls.TextBlock[] lines = [.. face.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>().Where(t => t.IsEffectivelyVisible)];
+            _ = lines.Should().HaveCount(hasBoth ? 2 : first == SlateLines.None ? 0 : 1);
+            window.Close();
         }
 
         [AvaloniaFact]

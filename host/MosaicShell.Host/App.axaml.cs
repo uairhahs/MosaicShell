@@ -66,6 +66,7 @@ namespace MosaicShell.Host
                     () => _tileRuntime!,
                     () => _tileHost!,
                     flyouts,
+                    _services,
                     id =>
                     {
                         _mainWindow?.Show();
@@ -99,7 +100,7 @@ namespace MosaicShell.Host
 
                 _tileHost = new AvaloniaTileSurfaceHost(_services, _hostUi, id =>
                     _tileRuntime?.NotifySurfaceClosed(id));
-                _tileRuntime = new TileRuntime(new RestoringSurfaceHost(_tileHost));
+                _tileRuntime = new TileRuntime(_tileHost);
 
                 _vm = new MainViewModel(_tileRuntime, _services, _tileHost, _capabilityHost, _hostUi);
 
@@ -250,6 +251,11 @@ namespace MosaicShell.Host
             {
                 _trayPanel = new TrayPanel { DataContext = _vm };
                 _trayPanel.OpenRequested += (_, _) => ShowMainWindow();
+                _trayPanel.ModuleRequested += id =>
+                {
+                    ShowMainWindow();
+                    _vm.OpenModuleConfigById(id);
+                };
                 _trayPanel.QuitRequested += async (_, _) => await ExitApplicationAsync();
             }
 

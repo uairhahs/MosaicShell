@@ -1,6 +1,7 @@
 using MosaicShell.Core.HostPlatform;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Settings;
+using MosaicShell.Core.Services;
 
 namespace MosaicShell.Host.ViewModels.ModulePage
 {
@@ -11,6 +12,9 @@ namespace MosaicShell.Host.ViewModels.ModulePage
     public interface IModulePageHost
     {
         DesktopFeatures Features { get; }
+
+        /// <summary>Hears the shortcuts that the system keeps from a window.</summary>
+        IHotkeyService Hotkeys { get; }
 
         bool IsSignInStartOn { get; }
 

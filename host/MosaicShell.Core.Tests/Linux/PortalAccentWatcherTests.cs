@@ -9,7 +9,7 @@ namespace MosaicShell.Core.Tests.Linux
 {
     /// <summary>
     /// The desktop's accent colour on Linux from the XDG desktop portal's <c>org.freedesktop.appearance accent-color</c>,
-    /// as read on taizo: (ddd) 0.207843 0.517647 0.894118 from GNOME (#3584E4) and 0.741176 0.576471 0.976471 from
+    /// as read on a real desktop: (ddd) 0.207843 0.517647 0.894118 from GNOME (#3584E4) and 0.741176 0.576471 0.976471 from
     /// Plasma (#BD93F9). Until now Linux always used the Windows fallback blue, since the system accent came only from
     /// DwmGetColorizationColor.
     /// </summary>

@@ -27,6 +27,7 @@ namespace MosaicShell.Core.Services.Kde
             string friendly = id.Split(':') switch
             {
                 ["cap", string module] => "Open " + module,
+                ["cap", _, "open", _, .. string[] name] => "Open " + string.Join(':', name),
                 ["cap", string module, string action] => $"{char.ToUpperInvariant(action[0])}{action[1..]} {module}",
                 _ => id,
             };

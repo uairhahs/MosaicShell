@@ -10,7 +10,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         [
             with(StringComparer.OrdinalIgnoreCase),
             "Win+A", "Win+S", "Win+Q", "Win+E", "Win+I", "Win+L", "Win+D", "Win+R", "Win+X",
-            "Win+Tab", "Win+Space", "Win+V", "Win+N", "Win+W", "Win+H", "Win+K", "Win+P",
+            "Win+Tab", "Win+V", "Win+N", "Win+W", "Win+H", "Win+K", "Win+P",
             "Win+U", "Win+G", "Win+Z", "Ctrl+Esc"
         ];
 
@@ -42,7 +42,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         {
             return moduleId.ToLowerInvariant() switch
             {
-                "inlay" => "Ctrl+Alt+I",
+                "inlay" => Settings.InlaySettings.DefaultShortcut,
                 "chord" => "Ctrl+Alt+K",
                 "substrate" => "Ctrl+Alt+Q",
                 "mixdeck" => "Ctrl+Alt+X",

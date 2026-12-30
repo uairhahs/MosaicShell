@@ -1,4 +1,8 @@
+using Microsoft.Win32.SafeHandles;
 using NAudio.CoreAudioApi;
+using Windows.Win32.Foundation;
+using Windows.Win32.System.Threading;
+using Windows.Win32;
 
 namespace MosaicShell.Core.Services
 {
@@ -27,18 +31,22 @@ namespace MosaicShell.Core.Services
             set
             {
                 float v = (float)VolumePercent.Quantize(value);
-                _ = _endpoint.Run(d =>
+                bool set = _endpoint.Run(d =>
                 {
                     float cur = d.AudioEndpointVolume.MasterVolumeLevelScalar;
                     if (Math.Abs(cur - v) < 0.004f) // <0.5% - already there
                     {
-                        return 0;
+                        return false;
                     }
                     // Pre-arm filter so our own write's notification doesn't look like an external change
                     _lastVol = v;
                     d.AudioEndpointVolume.MasterVolumeLevelScalar = v;
-                    return 0;
-                }, 0);
+                    return true;
+                }, false);
+                if (set)
+                {
+                    Adjusted?.Invoke(this, EventArgs.Empty);
+                }
             }
         }
 
@@ -83,6 +91,8 @@ namespace MosaicShell.Core.Services
         }
 
         public event EventHandler? Changed;
+
+        public event EventHandler? Adjusted;
 
         private float _lastVol = float.NaN;
         private bool _lastMute;
@@ -161,19 +171,19 @@ namespace MosaicShell.Core.Services
                     continue;
                 }
 
-                (string? description, string? processName) = ProcessNames(s);
+                (string? description, string? processName, string? iconSource) = ProcessNames(s);
                 string name = AppAudioSessionNamePolicy.Resolve(
                     s.DisplayName, s.IsSystemSoundsSession, ResolveIndirectString, description, processName);
 
                 string id = s.GetSessionIdentifier ?? $"{i}";
-                list.Add(new AppAudioSession(id, name, s.SimpleAudioVolume.Volume, s.SimpleAudioVolume.Mute));
+                list.Add(new AppAudioSession(id, name, s.SimpleAudioVolume.Volume, s.SimpleAudioVolume.Mute, iconSource));
             }
 
             return list;
         }
 
-        /// <summary>The session process's file description and name, read once per process (Mixdeck refreshes every 2 s).</summary>
-        private (string? Description, string? Name) ProcessNames(AudioSessionControl session)
+        /// <summary>The session process's file description, name and icon source, read once per process (Mixdeck refreshes every 2 s).</summary>
+        private (string? Description, string? Name, string? IconSource) ProcessNames(AudioSessionControl session)
         {
             uint pid;
             try
@@ -182,23 +192,23 @@ namespace MosaicShell.Core.Services
             }
             catch (Exception)
             {
-                return (null, null);
+                return default;
             }
 
             if (pid == 0)
             {
-                return (null, null);
+                return default;
             }
 
             lock (_processNames)
             {
-                if (_processNames.TryGetValue(pid, out (string?, string?) cached))
+                if (_processNames.TryGetValue(pid, out (string?, string?, string?) cached))
                 {
                     return cached;
                 }
             }
 
-            (string?, string?) names = (null, null);
+            (string?, string?, string?) names;
             try
             {
                 using System.Diagnostics.Process process = System.Diagnostics.Process.GetProcessById((int)pid);
@@ -212,11 +222,11 @@ namespace MosaicShell.Core.Services
                     // Elevated or protected processes refuse their modules; the process name still reads.
                 }
 
-                names = (description, process.ProcessName);
+                names = (description, process.ProcessName, IconSourceOf(pid));
             }
             catch (Exception)
             {
-                return (null, null);
+                return default;
             }
 
             lock (_processNames)
@@ -227,7 +237,28 @@ namespace MosaicShell.Core.Services
             return names;
         }
 
-        private readonly Dictionary<uint, (string?, string?)> _processNames = [];
+        private readonly Dictionary<uint, (string?, string?, string?)> _processNames = [];
+
+        /// <summary>The app as Start knows it for a Store app, whose files carry no icon of their own; else the program's file.</summary>
+        private static unsafe string? IconSourceOf(uint pid)
+        {
+            using SafeFileHandle process = PInvoke.OpenProcess_SafeHandle(PROCESS_ACCESS_RIGHTS.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (process.IsInvalid)
+            {
+                return null;
+            }
+
+            char* text = stackalloc char[1024];
+            uint length = 1024;
+            HANDLE handle = new(process.DangerousGetHandle());
+            if (PInvoke.GetApplicationUserModelId(handle, &length, text) == WIN32_ERROR.ERROR_SUCCESS)
+            {
+                return WindowsAppIcons.AppsFolder + new string(text);
+            }
+
+            length = 1024;
+            return PInvoke.QueryFullProcessImageName(handle, PROCESS_NAME_FORMAT.PROCESS_NAME_WIN32, text, &length) ? new string(text, 0, (int)length) : null;
+        }
 
         private static string? ResolveIndirectString(string source)
         {

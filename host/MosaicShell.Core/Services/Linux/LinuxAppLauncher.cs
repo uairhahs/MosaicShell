@@ -28,10 +28,38 @@ namespace MosaicShell.Core.Services.Linux
             return LinuxDesktopEntries.ForCurrentUser().Apps(desktops, Language);
         }
 
+        /// <summary>The pages of the desktop's settings app, where it lists them.</summary>
+        public static IEnumerable<(string Id, DesktopEntry Entry)> SettingsPages()
+        {
+            return Xdg.XdgCurrentDesktop.IsPlasma(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"))
+                ? LinuxDesktopEntries.ForCurrentUser().All(Language).Where(page => page.Entry.IsSettingsPage && !page.Id.EndsWith("_x11.desktop", StringComparison.Ordinal))
+                : [];
+        }
+
+        /// <summary>How to run a line in a terminal that stays open for its output, or null when there is no terminal.</summary>
+        public static ProcessStartInfo? InTerminal(string line)
+        {
+            return InTerminal(["sh", "-c", line + "\nexec \"${SHELL:-sh}\""], IsOnPath) is { } command
+                ? new ProcessStartInfo(command.First(), command.Skip(1)) { WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }
+                : null;
+        }
+
+        private static IEnumerable<string>? InTerminal(IEnumerable<string> command, Func<string, bool> isOnPath)
+        {
+            (string? terminal, string[] options) = Terminals.FirstOrDefault(t => isOnPath(t.Program));
+            return terminal is null ? null : [terminal, .. options, .. command];
+        }
+
         /// <summary>How to start the app with this id, or null when it is not installed or needs a terminal and there is none.</summary>
         public static ProcessStartInfo? StartInfo(string id)
         {
-            return LinuxDesktopEntries.ForCurrentUser().Find(id, Language) is DesktopEntry app ? StartInfo(app, IsOnPath) : null;
+            return Find(id) is { } app ? StartInfo(app, IsOnPath) : null;
+        }
+
+        /// <summary>The app with this id, or null when it is not installed.</summary>
+        public static DesktopEntry? Find(string id)
+        {
+            return LinuxDesktopEntries.ForCurrentUser().Find(id, Language);
         }
 
         /// <summary>How to start <paramref name="app"/>, or null when it needs a terminal and there is none.</summary>
@@ -40,13 +68,12 @@ namespace MosaicShell.Core.Services.Linux
             IEnumerable<string> command = app.Command;
             if (app.Terminal)
             {
-                (string? terminal, string[] options) = Terminals.FirstOrDefault(t => isOnPath(t.Program));
-                if (terminal is null)
+                if (InTerminal(command, isOnPath) is not { } inTerminal)
                 {
                     return null;
                 }
 
-                command = [terminal, .. options, .. command];
+                command = inTerminal;
             }
 
             return new ProcessStartInfo(command.First(), command.Skip(1))
@@ -55,7 +82,7 @@ namespace MosaicShell.Core.Services.Linux
             };
         }
 
-        private static bool IsOnPath(string program)
+        public static bool IsOnPath(string program)
         {
             return (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
                 .Any(dir => File.Exists(Path.Combine(dir, program)));

@@ -85,6 +85,8 @@ namespace MosaicShell.Core.Tests
             _ = KeyOf(Request(payload: new() { ["acrylic"] = "0" })).Should().NotBe(baseline);
             _ = KeyOf(Request(payload: new() { ["backdropBlur"] = "0" })).Should().NotBe(baseline);
             _ = KeyOf(Request(payload: new() { ["accent"] = "#FF8800" })).Should().NotBe(baseline);
+            _ = KeyOf(Request(payload: new() { ["artworkPlace"] = "Right" })).Should().NotBe(baseline);
+            _ = KeyOf(Request(payload: new() { ["showProgress"] = "0" })).Should().NotBe(baseline);
             _ = KeyOf(Request(), TesseraFlyoutSessionMode.Stacked).Should().NotBe(baseline);
         }
 
@@ -98,6 +100,8 @@ namespace MosaicShell.Core.Tests
                 ["acrylic"] = "1",
                 ["backdropBlur"] = "1",
                 ["accent"] = "",
+                ["artworkPlace"] = "Left",
+                ["showProgress"] = "1",
             });
 
             _ = KeyOf(Request()).Should().Be(KeyOf(explicitDefaults));

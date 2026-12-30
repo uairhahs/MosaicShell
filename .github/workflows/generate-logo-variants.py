@@ -1,52 +1,129 @@
-# Generate logo variants from .github/res/MosaicShell.png (source of truth).
-# Run from repo root: python .github/workflows/generate-logo-variants.py
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow", "resvg-py"]
+# ///
+"""Draws MosaicShell's logo, four tiles around a diamond, at every size and in every place it is used.
 
+This file is the source of truth. Run from anywhere: uv run .github/workflows/generate-logo-variants.py
+The panels in packaging/setup hold the logo too, but are not made here.
+"""
+
+import io
+import math
 import shutil
 from pathlib import Path
 
+import resvg_py
 from PIL import Image
 
 repo = Path(__file__).resolve().parents[2]
-src = Image.open(repo / ".github/res/MosaicShell.png").convert("RGBA")
-out = repo / ".github/res/logo-variants"
+res = repo / ".github/res"
+out = res / "logo-variants"
 
-for size in [512, 256, 128, 64, 32]:
-    src.resize((size, size), Image.LANCZOS).save(out / f"compact-{size}.png") # type: ignore
-
-for size in [24, 16]:
-    src.resize((size, size), Image.LANCZOS).save(out / f"micro-{size}.png") # type: ignore
+# Flat, so it sits well beside the app's own symbols: the four tiles, then the diamond, dark enough to read as a gap.
+COLOURS = ("#1D7BF2", "#EF3E4A", "#17B26A", "#FFB31A", "#050024")
 
 
-def monochrome(img, color):
-    r, g, b = color
-    result = Image.new("RGBA", img.size)
-    px_in = img.load()
-    px_out = result.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            a = px_in[x, y][3]
-            px_out[x, y] = (r, g, b, a) # type: ignore
-    return result
+def rounded(corners):
+    """A path through corners, each a point and how far from it its curve starts."""
+    path = ""
+    for i, (point, cut) in enumerate(corners):
+        ends = []
+        for other in (corners[i - 1][0], corners[(i + 1) % len(corners)][0]):
+            part = cut / math.dist(point, other)
+            ends.append(
+                [p + (o - p) * part for p, o in zip(point, other, strict=False)]
+            )
+        (ax, ay), (bx, by) = ends
+        path += f"{'L' if path else 'M'}{ax:.4g} {ay:.4g}Q{point[0]:.4g} {point[1]:.4g} {bx:.4g} {by:.4g}"
+    return path + "Z"
 
 
-for size in [512, 256, 128, 64]:
-    resized = src.resize((size, size), Image.LANCZOS) # type: ignore
-    monochrome(resized, (255, 255, 255)).save(out / f"monochrome-white-{size}.png")
-    monochrome(resized, (11, 16, 32)).save(out / f"monochrome-dark-{size}.png")
+def pieces(edge=18.0, gap=16.0, heart=54.0, corner=16.0):
+    """The four tiles and the diamond on a 256 grid. The gap is the same between tiles and around the diamond."""
+    near = 128 - gap / 2
+    slant = near - (heart + gap * math.sqrt(2) - gap / 2)
+    tile = [
+        ((edge, edge), corner),
+        ((near, edge), corner),
+        ((near, slant), corner / 2),
+        ((slant, near), corner / 2),
+        ((edge, near), corner),
+    ]
+    for right, low in ((False, False), (True, False), (False, True), (True, True)):
+        yield rounded(
+            [
+                ((256 - x if right else x, 256 - y if low else y), cut)
+                for (x, y), cut in tile
+            ]
+        )
+    tips = [
+        (128, 128 - heart),
+        (128 + heart, 128),
+        (128, 128 + heart),
+        (128 - heart, 128),
+    ]
+    yield rounded([(tip, corner * 0.75) for tip in tips])
 
-ico_sizes = [512, 256, 128, 64, 48, 32, 24, 16]
-ico_imgs = [src.resize((s, s), Image.LANCZOS).convert("RGBA") for s in ico_sizes] # type: ignore
-favicon = out / "favicon.ico"
-ico_imgs[0].save(
-    favicon,
-    format="ICO",
-    sizes=[(s, s) for s in ico_sizes],
-    append_images=ico_imgs[1:],
-)
 
-host_ico = repo / "host/MosaicShell.Host/Assets/mosaicshell.ico"
-host_ico.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy(favicon, host_ico)
+def svg(color=None, **shape):
+    paths = "".join(
+        f'<path fill="{color or own}" d="{path}"/>'
+        for path, own in zip(pieces(**shape), COLOURS, strict=True)
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">{paths}</svg>\n'
+    )
 
-print(f"Wrote variants under {out}")
-print(f"Synced Host icon to {host_ico}")
+
+def small(size):
+    """The shape for the smallest sizes: whole pixels keep them sharp."""
+    pixel = 256 / size
+    return {
+        "edge": pixel,
+        "gap": 2 * pixel,
+        "heart": (3 if size == 16 else 5) * pixel,
+        "corner": 1.5 * pixel,
+    }
+
+
+def logo(size, color=None):
+    drawing = svg(color, **(small(size) if size <= 24 else {}))
+    png = resvg_py.svg_to_bytes(svg_string=drawing, width=size, height=size)
+    return Image.open(io.BytesIO(bytes(png))).convert("RGBA")
+
+
+def framed(size, share, path):
+    """The logo in the middle of a clear square, as wide as share of it."""
+    inner = round(size * share)
+    inner += (size - inner) % 2
+    image = Image.new("RGBA", (size, size))
+    image.paste(logo(inner), ((size - inner) // 2,) * 2)
+    image.save(path, optimize=True)
+
+
+def main():
+    (res / "MosaicShell.svg").write_text(svg(), encoding="utf-8", newline="\n")
+    logo(1500).save(res / "MosaicShell.png", optimize=True)
+    for size in (512, 256, 128, 64, 32):
+        logo(size).save(out / f"compact-{size}.png", optimize=True)
+    for size in (24, 16):
+        logo(size).save(out / f"micro-{size}.png", optimize=True)
+    for size in (512, 256, 128, 64):
+        logo(size, "#FFFFFF").save(out / f"monochrome-white-{size}.png", optimize=True)
+        logo(size, "#0B1020").save(out / f"monochrome-dark-{size}.png", optimize=True)
+
+    images = [logo(size) for size in (256, 128, 64, 48, 32, 24, 16)]
+    icon = out / "favicon.ico"
+    images[0].save(icon, sizes=[i.size for i in images], append_images=images[1:])
+    shutil.copy(icon, repo / "host/MosaicShell.Host/Assets/mosaicshell.ico")
+
+    store = {"Square150x150Logo": 150, "Square44x44Logo": 44, "StoreLogo": 50}
+    for name, size in store.items():
+        framed(size, 0.9, repo / f"packaging/msix/Assets/{name}.png")
+    for size in (58, 77, 97, 124, 159):
+        framed(size, 0.76, repo / f"packaging/setup/logo-{size}.png")
+
+
+if __name__ == "__main__":
+    main()

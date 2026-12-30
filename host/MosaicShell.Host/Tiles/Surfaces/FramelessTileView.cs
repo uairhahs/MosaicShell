@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules.Widgets;
 using MosaicShell.Core.Runtime;
 
@@ -20,6 +21,76 @@ namespace MosaicShell.Host.Tiles.Surfaces
         double Presence { get; }
 
         event EventHandler? PresenceChanged;
+    }
+
+    /// <summary>A widget that fills its window to the edges and decides how round the window is.</summary>
+    public interface ICardTile : IFramelessTile
+    {
+        /// <summary>In pixels, at the size on screen.</summary>
+        double Corner { get; }
+
+        event EventHandler? CornerChanged;
+    }
+
+    /// <summary>A tile that opens at a place of its own, and stays there as it grows, until the user moves it.</summary>
+    public interface IPlacedTile
+    {
+        AlignPreset Place { get; }
+    }
+
+    /// <summary>
+    /// A tile whose content grows and shrinks all the time. On X11 a new size can cross with the window manager's word on
+    /// the last one, so only dragging its edge counts as the user's choice of a size.
+    /// </summary>
+    public interface IGrowingTile;
+
+    /// <summary>A tile that opens on a screen of its choice, not always on the one in use.</summary>
+    public interface IScreenChoice
+    {
+        bool OnMainScreen { get; }
+    }
+
+    /// <summary>A tile that reaches the rest of MosaicShell: its tiles, the Hub and its notices.</summary>
+    public interface IBridgedTile
+    {
+        /// <summary>Called once, before the tile is shown.</summary>
+        void Connect(IHostUiBridge hostUi);
+    }
+
+    /// <summary>A tile whose window can be made some time before it is shown.</summary>
+    public interface IReadyTile
+    {
+        /// <summary>It is about to be shown after waiting: catch up with what changed.</summary>
+        void CatchUp();
+    }
+
+    /// <summary>A tile that can send the user to its page in the Hub.</summary>
+    public interface IConfigurableTile
+    {
+        event EventHandler? ConfigureRequested;
+    }
+
+    /// <summary>How a tile covers the screen.</summary>
+    /// <param name="Place">In the middle, or at the top right.</param>
+    /// <param name="Dim">How dark the desktop gets, from 0 to 1.</param>
+    /// <param name="Blur">Whether the desktop is blurred too, where the system can.</param>
+    public sealed record ScreenLook(AlignPreset Place, double Dim, bool Blur);
+
+    /// <summary>A tile that can take a whole screen instead of a window of its own.</summary>
+    public interface IScreenTile
+    {
+        /// <summary>Null while it is in a window of its own.</summary>
+        ScreenLook? Look { get; }
+
+        /// <summary>It started or stopped covering the screen.</summary>
+        event EventHandler? LookChanged;
+    }
+
+    /// <summary>A tile with buttons for other modules.</summary>
+    public interface IModuleLinks
+    {
+        /// <summary>Asks for a module by its id.</summary>
+        event EventHandler<string>? ModuleRequested;
     }
 
     /// <summary>

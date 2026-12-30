@@ -58,7 +58,7 @@ Screenshot proof checklist and process: [`screenshots/README.md`](screenshots/RE
 
 - Title / artist (and thumbnail when present) from the shared media service
 - Working prev / play-pause / next via `IMediaSessionService`
-- StyleCatalog style reflected in chrome
+- Two styles, Compact and Square; an older saved style opens as the closest of them
 - Media comes from the same service as Tessera: SMTC, plus the Grout extension for browser players
 
 ### Pulse (`tile_pulse_mvp`)
@@ -71,7 +71,9 @@ Screenshot proof checklist and process: [`screenshots/README.md`](screenshots/RE
 
 - Live CPU / RAM / disk / host from `ISystemMetricsService`
 - Section toggles from `CanvasSettings`
-- Compact vs DEFAULT chrome from StyleCatalog
+- Three styles, Trend, Text and Plain, with Compact as a setting; an older saved style opens as Trend
+- Trend looks back 1, 5, 15, 30 or 60 minutes; the readings start when the widget does
+- The window fits the sections that are on
 - Turning it on in the Hub opens the overlay via TileRuntime
 
 ## Desktop widget chrome
@@ -95,7 +97,7 @@ Native overlays must match that shape:
 | Position persist                                     | SessionStore                                    |
 | Style-driven layout fidelity                         | later (`layout_fidelity`)                       |
 | Phono AutoHide when idle                             | later                                           |
-| Canvas DynamicWindowSize / section toggles           | partial (settings)                              |
+| Canvas DynamicWindowSize / section toggles           | **required**                                    |
 
 ## Hotkey capability MVP bars (B3, must all hold for `tile_*_mvp`)
 
@@ -105,23 +107,31 @@ Armed hotkey opens a **Host overlay** via bridge (same pattern as Mixdeck), not 
 
 - Hotkey opens Host overlay via bridge
 - Pins from `InlaySettings` render and launch (`AppLauncher`)
-- Typing filters, the best match first; Enter launches the highlighted one and closes the overlay
-- StyleCatalog style reflected lightly in chrome
-- Escape closes overlay
+- Typing ranks apps, settings pages, tiles, controls and commands in one list; Enter runs the highlighted one's first action,
+  and Ctrl+K lists the others
+- One style, `Base`; an older saved style is dropped, and an old default shortcut becomes the new one
+- What could lose work asks first, with Cancel highlighted
+- Escape closes the actions menu or the question first, then the overlay
 
 ### Chord (`tile_chord_mvp`)
 
 - Hotkey opens Host overlay via bridge
-- `ChordSettings.Actions` listed; Enter matches Name and launches Target (fallback: raw text as path/URI)
-- StyleCatalog style reflected lightly
+- `ChordSettings.Actions` shown as tiles; typing lights up the best match, the arrow keys move, and Enter opens it and
+  closes the overlay (fallback: raw text as path/URI)
+- An app that is open is shown (`IRunningApps`), also by an action's own shortcut; Ctrl+N starts another window
+- Styles: `Grid` in the middle of the screen and `Dock` as one row at the bottom; an older saved Bottom becomes Dock
+- Using another window closes it (`OverlayDismissal`, shared by every overlay; not the Hub, its own menu or a drag). The
+  dismiss button under it hides while the pointer is on the overlay, and dims its Esc key while the overlay is without the focus. Mixdeck can be pinned
+- An action with a `Shortcut` opens without the overlay and leaves a notice (`ChordSettings.Notice`); a failure is always said
 - Escape closes overlay
 
 ### Substrate (`tile_substrate_mvp`)
 
 - Hotkey opens Host overlay via bridge
-- Mute / volume (±) wired to `IAudioService`; brightness when `IBrightnessService.IsSupported`
+- Mute and the volume bar wired to `IAudioService`; the brightness bar when `IBrightnessService.IsSupported`
+- The player is Tessera's (`TesseraPlayer`) and follows `IMediaSessionService`; Mixer, Apps and Slate open those modules when they are installed
 - `ShowMute` hides mute tile when false
-- StyleCatalog DEFAULT; Escape closes
+- One design over the dimmed screen; Escape or a click beside the cards closes
 
 ## Slate MVP bar (B4, must hold for `tile_slate_mvp`)
 

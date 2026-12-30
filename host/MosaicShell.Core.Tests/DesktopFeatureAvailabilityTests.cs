@@ -87,7 +87,6 @@ namespace MosaicShell.Core.Tests
             await cap.ArmAsync();
 
             _ = cap.IsArmed.Should().BeTrue();
-            _ = cap.HotkeyRegistered.Should().BeFalse();
             _ = cap.HotkeyError.Should().Be("Shortcuts are not available on GNOME yet.");
             _ = hotkeys.TryInvoke("cap:Inlay").Should().BeFalse("nothing was registered");
             await cap.DisarmAsync();

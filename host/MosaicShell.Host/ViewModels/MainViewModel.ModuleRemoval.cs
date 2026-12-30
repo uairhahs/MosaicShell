@@ -109,10 +109,14 @@ namespace MosaicShell.Host.ViewModels
             _lastRemovalName = item.Name;
             CanUndoRemove = _lastRemoval is not null;
             ShowToast(StatusMessage);
-            RefreshLibrary();
-
-            // The module's page stays open after Remove: its switch must say Off now, not when the page is next opened.
-            ModulePage?.RefreshSwitch();
+            if (IsModuleConfig && ConfigModuleId.Equals(item.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                Navigate(_pageBeforeModule);
+            }
+            else
+            {
+                RefreshLibrary();
+            }
         }
 
         private void ClearUndo()

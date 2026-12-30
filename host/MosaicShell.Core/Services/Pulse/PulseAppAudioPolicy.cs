@@ -6,13 +6,13 @@ namespace MosaicShell.Core.Services.Pulse
     public sealed record PulseStream(uint Index, IReadOnlyList<PulseChannel> Channels, bool Muted);
 
     /// <summary>One app's playback: every stream it has open, under one id and name.</summary>
-    public sealed record PulseApp(string Id, string DisplayName, IReadOnlyList<PulseStream> Streams)
+    public sealed record PulseApp(string Id, string DisplayName, IReadOnlyList<PulseStream> Streams, string? IconSource = null)
     {
         /// <summary>As Windows shows an app session: its loudest stream's volume, muted only when every stream is.</summary>
         public AppAudioSession ToSession()
         {
             double volume = Streams.Count == 0 ? 0 : Streams.Max(s => PulseVolumePolicy.Master(s.Channels));
-            return new AppAudioSession(Id, DisplayName, volume, Streams.Count > 0 && Streams.All(s => s.Muted));
+            return new AppAudioSession(Id, DisplayName, volume, Streams.Count > 0 && Streams.All(s => s.Muted), IconSource);
         }
     }
 
@@ -34,7 +34,7 @@ namespace MosaicShell.Core.Services.Pulse
             try
             {
                 using JsonDocument doc = JsonDocument.Parse(listJson);
-                List<(string Key, string Name, List<PulseStream> Streams)> apps = [];
+                List<(string Key, string Name, string? Icon, List<PulseStream> Streams)> apps = [];
                 foreach (JsonElement input in doc.RootElement.EnumerateArray())
                 {
                     if (input.ValueKind != JsonValueKind.Object
@@ -55,7 +55,8 @@ namespace MosaicShell.Core.Services.Pulse
                     int at = apps.FindIndex(a => a.Key == key);
                     if (at < 0)
                     {
-                        apps.Add((key, name ?? binary ?? Prop(props, "media.name") ?? ("Stream " + id), [stream]));
+                        apps.Add((key, name ?? binary ?? Prop(props, "media.name") ?? ("Stream " + id),
+                            Prop(props, "application.icon_name") ?? Prop(props, "pipewire.access.portal.app_id") ?? binary, [stream]));
                     }
                     else
                     {
@@ -63,7 +64,7 @@ namespace MosaicShell.Core.Services.Pulse
                     }
                 }
 
-                return [.. apps.Select(a => new PulseApp(a.Key, a.Name, a.Streams))];
+                return [.. apps.Select(a => new PulseApp(a.Key, a.Name, a.Streams, a.Icon))];
             }
             catch (JsonException)
             {

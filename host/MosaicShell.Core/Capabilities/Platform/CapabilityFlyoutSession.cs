@@ -155,6 +155,12 @@ namespace MosaicShell.Core.Capabilities.Platform
             _presenter.Hide(_moduleId);
         }
 
+        /// <summary>This track was shown elsewhere, so it is not news to a later flyout.</summary>
+        public void MarkSeen(MediaSessionInfo? media)
+        {
+            _lastMediaIdentity = media;
+        }
+
         public void ClearMediaIdentity()
         {
             _lastMediaIdentity = null;

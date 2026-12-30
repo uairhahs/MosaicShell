@@ -1,21 +1,35 @@
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Capabilities.Platform;
+using MosaicShell.Core.Modules.Chord;
 using MosaicShell.Core.Services;
 
 namespace MosaicShell.Core.Tests
 {
     internal sealed class RecordingHostUiBridge : IHostUiBridge
     {
+        public List<string> Toggled { get; } = [];
         public int OpenCount { get; private set; }
         public int CloseCount { get; private set; }
         public string? LastOpenedModule { get; private set; }
         public string? LastClosedModule { get; private set; }
         public int PreviewCount { get; private set; }
+        public List<LaunchNotice> Notices { get; } = [];
+
+        public void ShowLaunchNotice(LaunchNotice notice)
+        {
+            Notices.Add(notice);
+        }
 
         public Task OpenOverlayAsync(string moduleId)
         {
             OpenCount++;
             LastOpenedModule = moduleId;
+            return Task.CompletedTask;
+        }
+
+        public Task ToggleOverlayAsync(string moduleId)
+        {
+            Toggled.Add(moduleId);
             return Task.CompletedTask;
         }
 
@@ -25,9 +39,25 @@ namespace MosaicShell.Core.Tests
             LastClosedModule = moduleId;
         }
 
+        public string? OpenOverlay { get; set; }
+
+        public bool IsHubActive => false;
+
+        public bool IsOverlayOpen(string moduleId)
+        {
+            return moduleId == OpenOverlay;
+        }
+
         public void FocusOverlay(string moduleId) { }
         public void OpenModuleConfig(string moduleId) { }
         public void RefreshOverlay(string moduleId) { }
+
+        public HashSet<string> KeptReady { get; } = [];
+
+        public void KeepOverlayReady(string moduleId, bool ready)
+        {
+            _ = ready ? KeptReady.Add(moduleId) : KeptReady.Remove(moduleId);
+        }
 
         public void PreviewFlyout(FlyoutRequest request)
         {

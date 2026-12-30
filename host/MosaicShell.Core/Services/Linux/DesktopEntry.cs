@@ -1,4 +1,5 @@
 using System.Text;
+using MosaicShell.Core.Services.Xdg;
 
 namespace MosaicShell.Core.Services.Linux
 {
@@ -17,6 +18,10 @@ namespace MosaicShell.Core.Services.Linux
             Command = command;
             Terminal = IsTrue(values, "Terminal");
             WorkingDirectory = values.GetValueOrDefault("Path") is { Length: > 0 } path ? path : null;
+            Icon = values.GetValueOrDefault("Icon") is { Length: > 0 } icon ? icon : null;
+            WindowClass = values.GetValueOrDefault("StartupWMClass") is { Length: > 0 } window ? window : null;
+            Words = $"{values.GetValueOrDefault("GenericName")} {(values.GetValueOrDefault("Keywords") ?? values.GetValueOrDefault("X-KDE-Keywords"))?.Replace(',', ' ').Replace(';', ' ')}".Trim();
+            IsSettingsPage = values.GetValueOrDefault("X-KDE-AliasFor") == "systemsettings" && !IsTrue(values, "Hidden");
             _hidden = IsTrue(values, "NoDisplay") || IsTrue(values, "Hidden");
             _onlyShowIn = values.TryGetValue("OnlyShowIn", out string? only) ? List(only) : null;
             _notShowIn = List(values.GetValueOrDefault("NotShowIn") ?? "");
@@ -32,6 +37,18 @@ namespace MosaicShell.Core.Services.Linux
 
         public string? WorkingDirectory { get; }
 
+        /// <summary>The name of its icon in the icon theme, or the path of a picture.</summary>
+        public string? Icon { get; }
+
+        /// <summary>What its windows call themselves.</summary>
+        public string? WindowClass { get; }
+
+        /// <summary>What kind of app it is and what else it is looked for by, untranslated.</summary>
+        public string Words { get; }
+
+        /// <summary>A page of Plasma's System Settings, which launchers are to list only where they list those.</summary>
+        public bool IsSettingsPage { get; }
+
         /// <summary>Whether a launcher shows it on <paramref name="desktops"/> (the parts of XDG_CURRENT_DESKTOP).</summary>
         public bool IsListedOn(IReadOnlyList<string> desktops)
         {
@@ -46,20 +63,7 @@ namespace MosaicShell.Core.Services.Linux
         /// <param name="language">Such as <c>de_AT</c>.</param>
         public static DesktopEntry? Parse(IEnumerable<string> lines, string path, string language)
         {
-            Dictionary<string, string> values = [];
-            bool inEntry = false;
-            foreach (string raw in lines)
-            {
-                string line = raw.Trim();
-                if (line.StartsWith('['))
-                {
-                    inEntry = line == "[Desktop Entry]";
-                }
-                else if (inEntry && !line.StartsWith('#') && line.IndexOf('=') is int split and > 0)
-                {
-                    _ = values.TryAdd(line[..split].TrimEnd(), Unescape(line[(split + 1)..].TrimStart()));
-                }
-            }
+            Dictionary<string, string> values = IniText.Parse(lines).GetValueOrDefault("Desktop Entry")?.ToDictionary(v => v.Key, v => Unescape(v.Value)) ?? [];
 
             string? name = values.GetValueOrDefault($"Name[{language}]")
                 ?? values.GetValueOrDefault($"Name[{language.Split('_')[0]}]")

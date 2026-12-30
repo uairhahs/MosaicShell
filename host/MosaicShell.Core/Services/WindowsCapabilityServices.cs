@@ -10,7 +10,7 @@ namespace MosaicShell.Core.Services
         private readonly IBrightnessService _brightness;
         private readonly Timer _timer;
         private double _last = double.NaN;
-        private bool _running;
+        private int _uses;
 
         public WindowsBrightnessChangeSource(IBrightnessService brightness)
         {
@@ -22,20 +22,26 @@ namespace MosaicShell.Core.Services
 
         public void Start()
         {
-            _running = true;
+            if (Interlocked.Increment(ref _uses) != 1)
+            {
+                return;
+            }
+
             _last = _brightness.IsSupported ? _brightness.Brightness : double.NaN;
             _ = _timer.Change(200, 200);
         }
 
         public void Stop()
         {
-            _running = false;
-            _ = _timer.Change(Timeout.Infinite, Timeout.Infinite);
+            if (Interlocked.Decrement(ref _uses) == 0)
+            {
+                _ = _timer.Change(Timeout.Infinite, Timeout.Infinite);
+            }
         }
 
         private void Tick()
         {
-            if (!_running || !_brightness.IsSupported)
+            if (Volatile.Read(ref _uses) <= 0 || !_brightness.IsSupported)
             {
                 return;
             }

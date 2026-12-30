@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using MosaicShell.Core;
@@ -73,14 +74,26 @@ namespace MosaicShell.Host.ViewModels
         /// <summary>How many browsers Grout is connected from; null when this build has no browser bridge.</summary>
         private int? BrowserConnections => _services.Media is IBrowserConnectionStatus status ? status.BrowserConnections : null;
 
-        public string BrowserMediaStatus => HubSettingsLayout.BrowserMediaStatus(BrowserConnections);
+        /// <summary>Null where Grout uses native messaging, which needs no pairing.</summary>
+        private IBrowserPairing? GroutPairing => (_services.Media as IBrowserPairingSource)?.Pairing;
 
-        public bool OffersGroutInstall => HubSettingsLayout.OffersGroutInstall(BrowserConnections);
+        /// <summary>
+        /// Browser media's section. Replaced only when something changed, so a button does not lose the keyboard's focus at
+        /// every look.
+        /// </summary>
+        public GroutSettingsView Grout { get; private set; } = new(GroutLight.None, "");
 
-        /// <summary>The status light beside Grout's line, read faster than the words: green connected, red not.</summary>
-        public bool IsGroutConnected => HubSettingsLayout.GroutLightFor(BrowserConnections) == GroutLight.Connected;
+        public ObservableCollection<PairedBrowserInfo> PairedBrowsers { get; } = [];
 
-        public bool IsGroutDisconnected => HubSettingsLayout.GroutLightFor(BrowserConnections) == GroutLight.Disconnected;
+        public bool IsGroutConnected => Grout.Light == GroutLight.Connected;
+
+        public bool IsGroutDisconnected => Grout.Light == GroutLight.Disconnected;
+
+        public bool IsGroutWaiting => Grout.Light == GroutLight.Waiting;
+
+        public bool OffersMainPairing => Grout is { PairIsMain: true, PairLabel: not null };
+
+        public bool OffersOtherPairing => Grout is { PairIsMain: false, PairLabel: not null };
 
         /// <summary>Where the Host and Worker write their logs.</summary>
         public string LogFolderPath => AppPaths.CacheDirectory;
@@ -98,6 +111,12 @@ namespace MosaicShell.Host.ViewModels
         {
             if (_settingsRefresh is null)
             {
+                if (GroutPairing is { } pairing)
+                {
+                    // A code has to be there the moment the browser asks, not at the next look.
+                    pairing.PairingChanged += (_, _) => Dispatcher.UIThread.Post(RefreshGroutStatus);
+                }
+
                 _settingsRefresh = new DispatcherTimer { Interval = GroutRefreshInterval };
                 _settingsRefresh.Tick += (_, _) =>
                 {
@@ -118,10 +137,57 @@ namespace MosaicShell.Host.ViewModels
 
         private void RefreshGroutStatus()
         {
-            OnPropertyChanged(nameof(BrowserMediaStatus));
-            OnPropertyChanged(nameof(OffersGroutInstall));
+            GroutSettingsView next = HubSettingsLayout.GroutView(BrowserConnections, GroutPairing?.Pairing);
+            if (!PairedBrowsers.SequenceEqual(next.Browsers))
+            {
+                PairedBrowsers.Clear();
+                foreach (PairedBrowserInfo browser in next.Browsers)
+                {
+                    PairedBrowsers.Add(browser);
+                }
+            }
+
+            next = next with { Browsers = [] };
+            if (next == Grout)
+            {
+                return;
+            }
+
+            Grout = next;
+            OnPropertyChanged(nameof(Grout));
             OnPropertyChanged(nameof(IsGroutConnected));
             OnPropertyChanged(nameof(IsGroutDisconnected));
+            OnPropertyChanged(nameof(IsGroutWaiting));
+            OnPropertyChanged(nameof(OffersMainPairing));
+            OnPropertyChanged(nameof(OffersOtherPairing));
+        }
+
+        [RelayCommand]
+        private void PairGrout()
+        {
+            GroutPairing?.OpenPairing();
+            RefreshGroutStatus();
+        }
+
+        [RelayCommand]
+        private void ConfirmGroutPairing()
+        {
+            GroutPairing?.ConfirmPairing();
+            RefreshGroutStatus();
+        }
+
+        [RelayCommand]
+        private void CancelGroutPairing()
+        {
+            GroutPairing?.CancelPairing();
+            RefreshGroutStatus();
+        }
+
+        [RelayCommand]
+        private void ForgetBrowser(string id)
+        {
+            GroutPairing?.Forget(id);
+            RefreshGroutStatus();
         }
 
         [RelayCommand]

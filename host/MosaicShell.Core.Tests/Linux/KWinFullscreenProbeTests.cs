@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using MosaicShell.Core.Services;
 using MosaicShell.Core.Services.Kde;
@@ -113,8 +114,8 @@ namespace MosaicShell.Core.Tests.Linux
     }
 
     /// <summary>
-    /// KWin's /Scripting for the probe: records loadScript, unloadScript and start, and on start calls the probe's
-    /// Report with its configured facts (or never, when there are none).
+    /// KWin's /Scripting for a one-shot script: records loadScript, unloadScript and start, and on start calls what the
+    /// script's callDBus names with its configured report (or never, when there is none).
     /// </summary>
     internal sealed class FakeKWinReporter : IPathMethodHandler, IDisposable
     {
@@ -207,9 +208,8 @@ namespace MosaicShell.Core.Tests.Linux
             MessageBuffer message;
             using (MessageWriter w = _connection.GetMessageWriter())
             {
-                w.WriteMethodCallHeader(
-                    KWinFullscreenPolicy.ProbeBusName, KWinFullscreenPolicy.ProbePath, KWinFullscreenPolicy.ProbeInterface,
-                    KWinFullscreenPolicy.ReportMethod, "s");
+                string[] call = [.. Regex.Match(LoadedScript!, "callDBus\\(\"(.+?)\", \"(.+?)\", \"(.+?)\", \"(.+?)\"").Groups.Values.Skip(1).Select(g => g.Value)];
+                w.WriteMethodCallHeader(call[0], call[1], call[2], call[3], "s");
                 w.WriteString(report);
                 message = w.CreateMessage();
             }

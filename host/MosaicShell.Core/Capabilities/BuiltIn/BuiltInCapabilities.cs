@@ -5,7 +5,7 @@ using MosaicShell.Core.Settings;
 
 namespace MosaicShell.Core.Capabilities.BuiltIn
 {
-    /// <summary>Armed hotkey opens Host overlay via <see cref="IHostUiBridge"/>.</summary>
+    /// <summary>Armed hotkey opens and closes its Host overlay via <see cref="IHostUiBridge"/>.</summary>
     public class HotkeyOverlayCapability(
         string moduleId,
         ICapabilityContext context,
@@ -18,8 +18,17 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
 
         public string ModuleId { get; } = moduleId;
         public bool IsArmed { get; private set; }
-        public bool HotkeyRegistered { get; private set; }
         public string? HotkeyError { get; private set; }
+
+        /// <summary>Starts what a module has besides its overlay. Returns what went wrong, or null.</summary>
+        protected virtual string? ArmMore()
+        {
+            return null;
+        }
+
+        protected virtual void DisarmMore()
+        {
+        }
 
         public Task ArmAsync(CancellationToken cancellationToken = default)
         {
@@ -28,8 +37,16 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
                 return Task.CompletedTask;
             }
 
-            HotkeyRegistered = false;
-            HotkeyError = null;
+            HotkeyError = RegisterOverlay();
+            string? more = ArmMore();
+            HotkeyError ??= more;
+            IsArmed = true;
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Registers the shortcut that opens the overlay. Returns what went wrong, or null.</summary>
+        private string? RegisterOverlay()
+        {
             string raw = loadGesture() ?? "";
             string gesture = HotkeyGestureParser.EnsureRegisterable(ModuleId, raw);
             if (!string.Equals(raw.Trim(), gesture, StringComparison.OrdinalIgnoreCase))
@@ -39,31 +56,24 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
 
             if (_services.Features.MissingText(HostPlatform.DesktopFeature.GlobalHotkeys) is string noRoute)
             {
-                HotkeyError = noRoute;
-                DiagnosticLog.Append("hotkeys.log", $"{ModuleId} {gesture} not registered: {HotkeyError}");
-                IsArmed = true;
-                return Task.CompletedTask;
+                DiagnosticLog.Append("hotkeys.log", $"{ModuleId} {gesture} not registered: {noRoute}");
+                return noRoute;
             }
 
             if (!HotkeyGestureParser.TryParse(gesture, out ModifierKeys mods, out int vk))
             {
-                HotkeyError = $"Could not parse hotkey '{raw}'.";
-                IsArmed = true;
-                return Task.CompletedTask;
+                return $"Could not parse hotkey '{raw}'.";
             }
 
             if (!_services.Hotkeys.Register(_hotkeyId, mods, vk, OnHotkey))
             {
-                HotkeyError = HotkeyGestureParser.TakenError(gesture, OperatingSystem.IsWindows());
-                DiagnosticLog.Append("hotkeys.log", $"{ModuleId} {gesture} not registered: {HotkeyError}");
-                IsArmed = true;
-                return Task.CompletedTask;
+                string taken = HotkeyGestureParser.TakenError(gesture, OperatingSystem.IsWindows());
+                DiagnosticLog.Append("hotkeys.log", $"{ModuleId} {gesture} not registered: {taken}");
+                return taken;
             }
 
             DiagnosticLog.Append("hotkeys.log", $"{ModuleId} {gesture} registered");
-            HotkeyRegistered = true;
-            IsArmed = true;
-            return Task.CompletedTask;
+            return null;
         }
 
         public Task DisarmAsync(CancellationToken cancellationToken = default)
@@ -74,17 +84,25 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
             }
 
             _services.Hotkeys.Unregister(_hotkeyId);
-            HotkeyRegistered = false;
+            DisarmMore();
             HotkeyError = null;
             IsArmed = false;
             return Task.CompletedTask;
         }
 
+        /// <summary>Whether to leave the shortcut alone while a window fills the screen.</summary>
+        protected virtual bool SkipsFullScreen => false;
+
         private void OnHotkey()
         {
-            DiagnosticLog.Append("hotkeys.log", $"{ModuleId} pressed, opening its overlay");
-            _ = _hostUi.OpenOverlayAsync(ModuleId).ContinueWith(
-                t => DiagnosticLog.Append("hotkeys.log", $"{ModuleId} open failed: {t.Exception?.GetBaseException().Message}"),
+            DiagnosticLog.Append("hotkeys.log", $"{ModuleId} pressed");
+            if (SkipsFullScreen && _services.Fullscreen.IsForegroundFullscreen && !_hostUi.IsOverlayOpen(ModuleId))
+            {
+                return;
+            }
+
+            _ = _hostUi.ToggleOverlayAsync(ModuleId).ContinueWith(
+                t => DiagnosticLog.Append("hotkeys.log", $"{ModuleId} toggle failed: {t.Exception?.GetBaseException().Message}"),
                 CancellationToken.None,
                 TaskContinuationOptions.OnlyOnFaulted,
                 TaskScheduler.Default);
@@ -112,23 +130,27 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
             () => ModuleSettingsStore.Load("Inlay", () => new InlaySettings()).HotkeyGesture,
             PersistInlay)
     {
+        private readonly IHostUiBridge _hostUi = context.Ui.HostUi;
+
+        protected override bool SkipsFullScreen => ModuleSettingsStore.Load("Inlay", () => new InlaySettings()).SkipFullScreen;
+
+        /// <summary>People type as soon as they have pressed the shortcut, and what is typed too early goes to another window.</summary>
+        protected override string? ArmMore()
+        {
+            _hostUi.KeepOverlayReady(ModuleId, ready: true);
+            return null;
+        }
+
+        protected override void DisarmMore()
+        {
+            _hostUi.KeepOverlayReady(ModuleId, ready: false);
+        }
+
         private static void PersistInlay(string g)
         {
             InlaySettings s = ModuleSettingsStore.Load("Inlay", () => new InlaySettings());
             s.HotkeyGesture = g;
             ModuleSettingsStore.Save("Inlay", s);
-        }
-    }
-
-    public sealed class ChordCapability(ICapabilityContext context) : HotkeyOverlayCapability("Chord", context,
-            () => ModuleSettingsStore.Load("Chord", () => new ChordSettings()).HotkeyGesture,
-            PersistChord)
-    {
-        private static void PersistChord(string g)
-        {
-            ChordSettings s = ModuleSettingsStore.Load("Chord", () => new ChordSettings());
-            s.HotkeyGesture = g;
-            ModuleSettingsStore.Save("Chord", s);
         }
     }
 
@@ -148,6 +170,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
     {
         private readonly HostServices _services = context.Services;
         private readonly IHostUiBridge _hostUi = context.Ui.HostUi;
+        private readonly OptionalHotkeys _shortcuts = new(context.Services, "Slate");
 
         private const string ShowId = "cap:Slate:show";
         private const string PauseId = "cap:Slate:pause";
@@ -159,7 +182,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         public bool IsArmed { get; private set; }
 
         /// <summary>Why one of its optional shortcuts does not work, or null.</summary>
-        public string? HotkeyError { get; private set; }
+        public string? HotkeyError => _shortcuts.Error;
 
         public Task ArmAsync(CancellationToken cancellationToken = default)
         {
@@ -169,7 +192,8 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
             }
 
             SlateSettings settings = LoadSettings();
-            HotkeyError = Register(ShowId, settings.ShowNowGesture, Show) ?? Register(PauseId, settings.PauseGesture, TogglePaused);
+            _shortcuts.Add(ShowId, settings.ShowNowGesture, Show);
+            _shortcuts.Add(PauseId, settings.PauseGesture, TogglePaused);
             _services.Idle.Threshold = TimeSpan.FromSeconds(Math.Max(30, settings.IdleSeconds));
             _services.Idle.IdleThresholdReached += OnIdle;
             _services.Idle.Start();
@@ -184,9 +208,7 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
                 return Task.CompletedTask;
             }
 
-            _services.Hotkeys.Unregister(ShowId);
-            _services.Hotkeys.Unregister(PauseId);
-            HotkeyError = null;
+            _shortcuts.Clear();
             _services.Idle.IdleThresholdReached -= OnIdle;
             _retry?.Dispose();
             _retry = null;
@@ -245,21 +267,6 @@ namespace MosaicShell.Core.Capabilities.BuiltIn
         private static SlateSettings LoadSettings()
         {
             return ModuleSettingsStore.Load("Slate", () => new SlateSettings());
-        }
-
-        /// <summary>Registers an optional shortcut; an empty one is no problem. Returns what went wrong, or null.</summary>
-        private string? Register(string id, string gesture, Action pressed)
-        {
-            string? error = !HotkeyGestureParser.TryParse(gesture, out ModifierKeys mods, out int vk) ? null
-                : _services.Features.MissingText(HostPlatform.DesktopFeature.GlobalHotkeys) is string noRoute ? noRoute
-                : _services.Hotkeys.Register(id, mods, vk, pressed) ? null
-                : HotkeyGestureParser.TakenError(gesture, OperatingSystem.IsWindows());
-            if (error is not null)
-            {
-                DiagnosticLog.Append("hotkeys.log", $"{ModuleId} {gesture} not registered: {error}");
-            }
-
-            return error;
         }
 
         public void Dispose()

@@ -18,7 +18,7 @@ namespace MosaicShell.Core.Modules.Slate
         [
             new(SlateStyles.Base, SlateLines.Date, SlateLines.None, "#FFFFFF", "#121212", 78),
             new(SlateStyles.String, SlateLines.Idle, SlateLines.None, "#FFFFFF", "#101014", 94),
-            new(SlateStyles.CoreUI, SlateLines.Greeting, SlateLines.Time, "#3FA9F5", "#14141A", 92),
+            new(SlateStyles.CoreUI, SlateLines.Greeting, SlateLines.Time, "#67B8E7", "#11111B", 92),
             new(SlateStyles.Picture, SlateLines.Time, SlateLines.Date, "#FFFFFF", "#000000", 35),
         ];
 

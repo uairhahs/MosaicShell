@@ -19,7 +19,7 @@
     <x:Double x:Key="ToggleSwitchThemeMinWidth">0</x:Double>
   </Window.Resources>
   <!--
-      The tray's quick panel: a switch per installed module, then Open and Quit. Unlike the native tray menu it
+      The tray's quick panel: each installed module with its switch, then Open and Quit. A name opens the module's page. Unlike the native tray menu it
       stays open while switches are flipped, until a click elsewhere or Esc. The rows are the Hub's own.
   -->
   <Border CornerRadius="8" Padding="12" BorderThickness="1"
@@ -38,12 +38,15 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:LibraryItemViewModel">
-            <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0">
-              <icons:MaterialIcon Kind="{Binding GlyphKind}" Width="18" Height="18" Foreground="{Binding GlyphBrush}"
-                                  VerticalAlignment="Center" Margin="0,0,10,0" />
-              <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center"
-                         Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-              <ToggleSwitch Grid.Column="2" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="0,0,4,0">
+              <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="4,6" Background="Transparent" BorderThickness="0"
+                      AutomationProperties.Name="{Binding SettingsLabel}" Click="OnModuleClicked">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <icons:MaterialIcon Kind="{Binding GlyphKind}" Width="18" Height="18" Foreground="{Binding GlyphBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </StackPanel>
+              </Button>
+              <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
                             IsChecked="{Binding IsOn, Mode=OneWay}" AutomationProperties.Name="{Binding Name}"
                             Command="{Binding #Root.((vm:MainViewModel)DataContext).ToggleModuleOnCommand}" CommandParameter="{Binding}" />
             </Grid>

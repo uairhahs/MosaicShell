@@ -1,7 +1,10 @@
 namespace MosaicShell.Core.Services
 {
+    /// <summary>Every change to it counts as one from outside.</summary>
     public sealed class FakeAudioService : IAudioService
     {
+        public event EventHandler? Adjusted { add { } remove { } }
+
         public double MasterVolume
         {
             get;
@@ -128,13 +131,21 @@ namespace MosaicShell.Core.Services
             return Task.CompletedTask;
         }
 
+        /// <summary>The last like asked for: true to like, false to remove it.</summary>
+        public bool? LikeAsked { get; private set; }
+
         public Task ToggleLikeAsync(bool wantLiked)
         {
+            LikeAsked = wantLiked;
             return Task.CompletedTask;
         }
 
+        /// <summary>The last dislike asked for: true to dislike, false to remove it.</summary>
+        public bool? DislikeAsked { get; private set; }
+
         public Task ToggleDislikeAsync(bool wantDisliked)
         {
+            DislikeAsked = wantDisliked;
             return Task.CompletedTask;
         }
 
@@ -182,6 +193,8 @@ namespace MosaicShell.Core.Services
 
         /// <summary>When true, every registration fails, as when another app holds the gesture.</summary>
         public bool FailRegistrations { get; set; }
+
+        public IReadOnlyList<string> TakesFromSystem { get; init; } = [];
 
         public bool Register(string id, ModifierKeys modifiers, int virtualKey, Action callback)
         {
@@ -272,27 +285,50 @@ namespace MosaicShell.Core.Services
         public (byte A, byte R, byte G, byte B) Current { get; set; } = DefaultSystemAccent.Blue;
     }
 
+    /// <summary>Has the windows of the apps in <see cref="Open"/>, and writes down which it was asked to show.</summary>
+    public sealed class FakeRunningApps : IRunningApps
+    {
+        public HashSet<string> Open { get; } = [];
+        public List<string> Shown { get; } = [];
+        public bool CanShow { get; init; } = true;
+
+        public bool TryShow(string launchTarget)
+        {
+            if (!Open.Contains(launchTarget))
+            {
+                return false;
+            }
+
+            Shown.Add(launchTarget);
+            return true;
+        }
+    }
+
     public static class HostServicesFakes
     {
         /// <param name="features">What the pretend desktop can do; every feature when omitted.</param>
         /// <param name="transparencyEffects">The desktop's transparency switch; on when omitted.</param>
         /// <param name="accent">The desktop's accent colour; the default blue when omitted.</param>
-        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null)
+        /// <param name="media">The media session; an empty pretend one when omitted.</param>
+        /// <param name="systemCommands">Locking, restarting and the like; none when omitted.</param>
+        /// <param name="runningApps">The open windows of the apps; none when omitted.</param>
+        public static HostServices Create(HostPlatform.DesktopFeatures? features = null, bool transparencyEffects = true, ISystemAccent? accent = null, IMediaSessionService? media = null, ISystemCommands? systemCommands = null, IRunningApps? runningApps = null, IAudioService? audio = null, IBrightnessChangeSource? brightnessChanges = null)
         {
             return new()
             {
+                RunningApps = runningApps ?? new NoRunningApps(),
                 Features = features ?? HostPlatform.DesktopFeatures.All,
                 TransparencyEffects = new FakeTransparencyEffects { Enabled = transparencyEffects },
                 Accent = accent ?? new FakeSystemAccent(),
-                Audio = new FakeAudioService(),
+                Audio = audio ?? new FakeAudioService(),
                 AppAudio = new FakeAppAudioService(),
                 Brightness = new FakeBrightnessService(),
-                Media = new FakeMediaSessionService(),
+                Media = media ?? new FakeMediaSessionService(),
                 Hotkeys = new FakeHotkeyService(),
                 Metrics = new FakeSystemMetricsService(),
                 AudioLevels = new FakeAudioLevelService(),
                 Autostart = new FakeAutostartService(),
-                BrightnessChanges = new NullBrightnessChangeSource(),
+                BrightnessChanges = brightnessChanges ?? new NullBrightnessChangeSource(),
                 OsdSuppressor = new NullNativeOsdSuppressor(),
                 LegacyVolumeKeys = new NullLegacyMediaKeyHook(),
                 Idle = new FakeIdleService(),
@@ -301,6 +337,7 @@ namespace MosaicShell.Core.Services
                 Airplane = new NullAirplaneModeService(),
                 AudioDevices = new NullAudioDeviceService(),
                 ShellFlyoutTriggers = new NullShellFlyoutTriggerSource(),
+                SystemCommands = systemCommands ?? new NoSystemCommands(),
             };
         }
     }

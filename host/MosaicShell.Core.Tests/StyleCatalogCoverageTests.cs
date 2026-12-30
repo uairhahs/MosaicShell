@@ -16,18 +16,10 @@ namespace MosaicShell.Core.Tests
         private static readonly Dictionary<string, Func<bool>> CoversCatalogByType = new(StringComparer.Ordinal)
         {
             [nameof(PhonoLayoutCoverage)] = PhonoLayoutCoverage.CoversCatalog,
-            [nameof(CanvasLayoutCoverage)] = CanvasLayoutCoverage.CoversCatalog,
-            [nameof(MixdeckLayoutCoverage)] = MixdeckLayoutCoverage.CoversCatalog,
-            [nameof(InlayLayoutCoverage)] = InlayLayoutCoverage.CoversCatalog,
-            [nameof(ChordLayoutCoverage)] = ChordLayoutCoverage.CoversCatalog,
         };
 
         [Theory]
         [InlineData(nameof(PhonoLayoutCoverage))]
-        [InlineData(nameof(CanvasLayoutCoverage))]
-        [InlineData(nameof(MixdeckLayoutCoverage))]
-        [InlineData(nameof(InlayLayoutCoverage))]
-        [InlineData(nameof(ChordLayoutCoverage))]
         public void Widget_and_capability_styles_have_coverage_entries(string coverageType)
         {
             _ = CoversCatalogByType[coverageType]().Should().BeTrue($"{coverageType} should classify every StyleCatalog id");
@@ -38,10 +30,6 @@ namespace MosaicShell.Core.Tests
         {
             _ = PhonoLayoutCoverage.IsFlagship("Compact").Should().BeTrue();
             _ = PhonoLayoutCoverage.IsFlagship("Simple").Should().BeTrue();
-            _ = CanvasLayoutCoverage.IsFlagship("DEFAULT").Should().BeTrue();
-            _ = MixdeckLayoutCoverage.IsFlagship("Fluent").Should().BeTrue();
-            _ = InlayLayoutCoverage.IsFlagship("Windows11").Should().BeTrue();
-            _ = InlayLayoutCoverage.IsFlagship("Win11").Should().BeTrue();
             _ = TesseraLayoutCoverage.IsPolished("MaterialYou").Should().BeTrue();
             _ = TesseraLayoutCoverage.IsPolished("Pixel").Should().BeTrue();
             _ = TesseraLayoutCoverage.UsesStackedMediaStrip("MaterialYou").Should().BeFalse();

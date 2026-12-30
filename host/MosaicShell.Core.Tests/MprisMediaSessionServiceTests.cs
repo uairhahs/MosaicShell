@@ -85,10 +85,10 @@ namespace MosaicShell.Core.Tests
         {
             public List<AppWindowTarget> Asked { get; } = [];
 
-            public Task ActivateAsync(AppWindowTarget target)
+            public Task<bool> ActivateAsync(AppWindowTarget target)
             {
                 Asked.Add(target);
-                return Task.CompletedTask;
+                return Task.FromResult(true);
             }
 
             public void Dispose()

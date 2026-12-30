@@ -31,6 +31,13 @@
   - [Tessera styles](#tessera-styles)
   - [Slate: a full-screen clock](#slate-a-full-screen-clock)
   - [Pulse: your music on the desktop](#pulse-your-music-on-the-desktop)
+  - [Chrono: a clock on your desktop](#chrono-a-clock-on-your-desktop)
+  - [Phono: what is playing](#phono-what-is-playing)
+  - [Mixdeck: a level for each app](#mixdeck-a-level-for-each-app)
+  - [Canvas: what your computer is doing](#canvas-what-your-computer-is-doing)
+  - [Chord: your apps and folders](#chord-your-apps-and-folders)
+  - [Inlay: find or run anything](#inlay-find-or-run-anything)
+  - [Substrate: quick settings](#substrate-quick-settings)
   - [Moving and resizing widgets](#moving-and-resizing-widgets)
 - [Credits](#credits)
   - [Original project](#original-project)
@@ -63,8 +70,8 @@ Show it on screen to try each. Done takes you to Home.
 ![First start: "MosaicShell is ready", with Tessera and Mixdeck on, each with Show it on screen, and Done.](.github/res/hub/first-run.png)
 
 With the window closed, MosaicShell keeps running in the tray. Its menu has a switch for each module. On Windows,
-left-click the icon instead for a panel of switches that stays open while you turn several on and off. On GNOME the
-switches are in MosaicShell's top bar menu.
+left-click the icon instead for a panel of switches that stays open while you turn several on and off; a name in it opens that tile's settings.
+On GNOME the switches are in MosaicShell's top bar menu.
 
 ![The tray panel: a switch for Tessera and Mixdeck, then Open MosaicShell and Quit MosaicShell.](.github/res/hub/tray-panel.png)
 
@@ -166,7 +173,8 @@ reports a site-suffixed title or no artist). Get it from the link in the next se
 With the **Grout** browser extension installed, the heart and thumbs-down show and change the real state of the
 track whatever the browser window is doing: covered by other windows, minimised, or in another tab. MosaicShell
 registers Grout's connection for your account when it starts, so installing the extension is the only step, and it
-needs no administrator rights. Get Grout from its
+needs no administrator rights. The Microsoft Store copy is paired once instead: in Settings, Browser media, choose
+**Pair Grout**, then **Pair with MosaicShell** in Grout's popup, and confirm in both that they show the same code. Get Grout from its
 [Chrome Web Store listing](https://chromewebstore.google.com/detail/grout/pcjkacalabdgejinbmfdejicfhlonnpf); Edge
 installs it from the same page once you allow extensions from other stores. Grout runs only on YouTube Music, YouTube, Spotify and SoundCloud, and talks only
 to MosaicShell on your computer.
@@ -227,15 +235,18 @@ Every catalog module ships as a thin `Tiles/{Id}` install stub (`module.native.j
 | Module    | Description                                                       | License |
 | --------- | ----------------------------------------------------------------- | ------- |
 | Tessera   | Volume, brightness and media pop-ups in place of the system's own | MPL-2.0 |
-| Mixdeck   | A volume mixer with a slider for each app                         | MPL-2.0 |
-| Inlay     | A start-menu launcher with pinned apps and search                 | MPL-2.0 |
+| Mixdeck   | A volume mixer with four styles and a level for each app          | MPL-2.0 |
+| Inlay     | A command palette for apps, settings, sums and commands           | MPL-2.0 |
 | Slate     | A full-screen clock with four styles for when you step away       | MPL-2.0 |
 | Chord     | A launcher for named actions and apps                             | MPL-2.0 |
-| Substrate | Quick settings for mute, volume and brightness                    | MPL-2.0 |
+| Substrate | Quick settings: volume, brightness and what is playing            | MPL-2.0 |
 | Pulse     | Audio visualizer widget with six styles                           | MIT     |
 | Chrono    | Clock widget with seven styles                                    | MIT     |
 | Phono     | Media player widget                                               | MIT     |
-| Canvas    | Plain-text system information widget                              | MIT     |
+| Canvas    | System information widget with three styles                       | MIT     |
+
+Mixdeck, Inlay, Chord and Substrate open with a shortcut. The same shortcut closes them, as do Esc, a click
+anywhere else and the Dismiss button. The pin beside Mixdeck's button keeps it open while you use other windows.
 
 ### Tessera styles
 
@@ -277,10 +288,71 @@ there is no sound**. The sound is analysed on your computer and never recorded o
 Choosing a style fills in the colours and sizes; each can then be changed. Smart's date goes above or below the time, Arc's
 ring goes around the time or only the date, and Graph can show the digital time inside or below its face.
 
+### Phono: what is playing
+
+![Phono in its two styles, Compact and Square, with a round cover, colours from the cover, and Square's buttons.](.github/res/promo/phono-styles.png)
+
+Compact is a small row; Square is the cover itself, and its buttons appear when you point at it. Either can have a round
+cover or take its colours from the cover, and you can leave out the artist or the progress. The heart and
+thumbs-down show where the player has them to press. Click the cover, title or artist to open the app that is playing.
+
+### Mixdeck: a level for each app
+
+![Mixdeck in its four styles: Faders, Lines, Fluent and Full screen.](.github/res/promo/mixdeck-styles.png)
+
+Mixdeck's Faders style has an upright fader for each app, Lines a fine line under a large figure for the main volume, and
+Fluent accent lines with one-colour icons. Full screen dims the desktop and puts white lines on it. Drag a level, or click an icon to mute.
+
+### Canvas: what your computer is doing
+
+![Canvas in its three styles, Trend, Text and Plain, and Compact.](.github/res/promo/canvas-styles.png)
+
+Canvas's Trend style draws the processor and memory over the last minute, or up to the last hour. Text lists the figures, and
+Plain writes them on the wallpaper with bars made of slashes. A figure turns orange from 90%. Compact leaves only the figures.
+
+### Chord: your apps and folders
+
+![Chord in its two styles, Grid and Dock, and finding an app by typing.](.github/res/promo/chord-styles.png)
+
+Chord shows your actions as tiles, with the icons your system uses for them. Click one, or type part of its name and press Enter; the arrow keys move the highlight.
+An app that is already open comes to the front instead of starting again, on Windows and KDE Plasma; Ctrl+N opens another window of it.
+Its Grid style opens in the middle of the screen and Dock as one row at the bottom. It closes once something opens, or when you press its shortcut again.
+
+An action can have a shortcut of its own, which opens it, or shows its open window, without Chord; add one on Chord's page. A short notice then says what
+opened, at the bottom, in the middle or at the side of the screen, or not at all.
+
+### Inlay: find or run anything
+
+![Inlay open, finding an app by typing, the volume as a bar in its list, and the answer to a sum.](.github/res/promo/inlay.png)
+
+Press Meta+Space (Ctrl+Alt+Space on Windows, where you can also choose Win+Space, which works except while an app that runs as administrator is in front) and type. Inlay lists apps, settings pages, MosaicShell's own tiles and commands
+such as Lock or Restart, the best match first, with what you use most moved up. Enter does the obvious thing and Ctrl+K lists
+the rest, such as pinning an app or adding it to Chord. Commands that could lose work ask first.
+
+- **An app that is already open** comes to the front instead of starting again, on Windows and KDE Plasma. Ctrl+N opens
+  another window of it.
+- **Sums:** `18% of 249.99` or `3 x 4` shows the answer, and Enter copies it.
+- **Volume and brightness** are bars in the list. The left and right arrow keys change them.
+- **One kind of thing only:** start with `$` for settings pages, `=` for a sum, `>` to run a command in a terminal, or `?` to
+  search the web.
+
+A web search is always the last result. Nothing is sent until you choose it, and it then opens in your browser with the search
+engine set on Inlay's page.
+
+### Substrate: quick settings
+
+![Substrate over the dimmed desktop, with dark and with light cards.](.github/res/promo/substrate.png)
+
+Substrate dims and blurs the desktop and slides its cards in at the top right, under the time: buttons for mute, Mixdeck,
+Chord and Slate, bars for the brightness and volume, and the player from Tessera's Fluent style. The player follows
+Tessera's settings for the cover's side, the progress and the accent. While Substrate is open, Tessera does not also pop up for
+the volume, the brightness or a new track. Esc or a click beside the cards closes it.
+
 ### Moving and resizing widgets
 
-Drag a widget to move it, or drag an edge or corner to resize it. Pulse and Chrono scale their drawing to fit. Widgets come
-back where you left them the next time MosaicShell starts.
+Drag a widget to move it, or drag an edge or corner to resize it. Pulse, Chrono, Phono and Canvas scale their drawing to fit. Widgets come
+back where you left them the next time MosaicShell starts. So do Mixdeck, Inlay and Chord when you open them again; Chord goes back
+to its own place when you change its style.
 
 Each widget's page has a Background: None, Solid, Frosted, or Native Translucency where the system can blur what is behind
 a window. Chrono and Pulse start with None, Canvas and Phono with Native Translucency.

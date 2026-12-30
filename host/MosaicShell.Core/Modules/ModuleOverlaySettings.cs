@@ -9,12 +9,39 @@ namespace MosaicShell.Core.Modules
         {
             return moduleId switch
             {
-                "Mixdeck" => Runtime.ModuleSettingsStore.Load("Mixdeck", () => new MixdeckSettings()).CloseOnEscape,
+                "Mixdeck" => Mixdeck().CloseOnEscape,
                 "Inlay" => Runtime.ModuleSettingsStore.Load("Inlay", () => new InlaySettings()).CloseOnEscape,
                 "Chord" => Runtime.ModuleSettingsStore.Load("Chord", () => new ChordSettings()).CloseOnEscape,
                 "Substrate" => Runtime.ModuleSettingsStore.Load("Substrate", () => new SubstrateSettings()).CloseOnEscape,
                 _ => true
             };
+        }
+
+        /// <summary>Whether it can stay open while other windows are used.</summary>
+        public static bool CanPin(string moduleId)
+        {
+            return moduleId == ModuleIds.Mixdeck;
+        }
+
+        public static bool IsPinned(string moduleId)
+        {
+            return CanPin(moduleId) && Mixdeck().Pinned;
+        }
+
+        /// <summary>Pins it, or lets go of it, and remembers that.</summary>
+        public static void TogglePin(string moduleId)
+        {
+            if (CanPin(moduleId))
+            {
+                MixdeckSettings settings = Mixdeck();
+                settings.Pinned = !settings.Pinned;
+                Runtime.ModuleSettingsStore.Save(ModuleIds.Mixdeck, settings);
+            }
+        }
+
+        private static MixdeckSettings Mixdeck()
+        {
+            return Runtime.ModuleSettingsStore.Load(ModuleIds.Mixdeck, () => new MixdeckSettings());
         }
     }
 }

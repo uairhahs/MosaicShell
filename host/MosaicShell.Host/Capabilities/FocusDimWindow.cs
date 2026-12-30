@@ -147,10 +147,30 @@ namespace MosaicShell.Host.Capabilities
         private const nint WsExNoActivate = 0x08000000;
         private const nint WsExToolWindow = 0x00000080;
 
+        /// <summary>The pointer in physical pixels on Windows; null elsewhere (Wayland does not give it out).</summary>
+        public static PixelPoint? PointerPosition()
+        {
+            return OperatingSystem.IsWindows() && GetCursorPos(out NativePoint at) ? new PixelPoint(at.X, at.Y) : null;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativePoint
+        {
+            public int X;
+            public int Y;
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetCursorPos(out NativePoint point);
+
         public static readonly IntPtr HwndTopmost = new(-1);
         public static readonly IntPtr HwndNoTopmost = new(-2);
         public static readonly IntPtr HwndBottom = new(1);
 
+        private const int GwlpHwndParent = -8;
+        private const uint WmWindowPosChanging = 0x0046;
+        private const uint SwpNoZOrder = 0x0004;
         private const uint SwpNoMove = 0x0002;
         private const uint SwpNoSize = 0x0001;
         private const uint SwpNoActivate = 0x0010;
@@ -187,6 +207,56 @@ namespace MosaicShell.Host.Capabilities
         public static void ApplyOverlayStyles(Window window)
         {
             Dispatcher.UIThread.Post(() => ApplyOverlayStylesNow(window, clickThrough: true), DispatcherPriority.Loaded);
+        }
+
+        /// <summary>
+        /// Takes <paramref name="window"/> out of the group it shares with every other window that has no taskbar button.
+        /// Avalonia gives them all one hidden owner, and Windows raises such a group together: one pop-up brought every
+        /// widget in front of the Hub. The tool window style keeps the taskbar button away without an owner.
+        /// </summary>
+        public static void StandAlone(Window window)
+        {
+            if (OperatingSystem.IsWindows() && window.TryGetPlatformHandle()?.Handle is { } handle && handle != IntPtr.Zero)
+            {
+                _ = SetWindowLongPtr(handle, GwlExStyle, GetWindowLongPtr(handle, GwlExStyle) | WsExToolWindow);
+                _ = SetWindowLongPtr(handle, GwlpHwndParent, IntPtr.Zero);
+            }
+        }
+
+        /// <summary>Asks <paramref name="mayRestack"/> (given whether it goes to the bottom) before each move in the stack.</summary>
+        public static void GuardZOrder(Window window, Func<bool, bool> mayRestack)
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                return;
+            }
+
+            Win32Properties.AddWndProcHookCallback(window, (_, message, _, position, ref _) =>
+            {
+                if (message == WmWindowPosChanging)
+                {
+                    WindowPos asked = Marshal.PtrToStructure<WindowPos>(position);
+                    if ((asked.Flags & SwpNoZOrder) == 0 && !mayRestack(asked.InsertAfter == HwndBottom))
+                    {
+                        asked.Flags |= SwpNoZOrder;
+                        Marshal.StructureToPtr(asked, position, fDeleteOld: false);
+                    }
+                }
+
+                return IntPtr.Zero;
+            });
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct WindowPos
+        {
+            public nint Window;
+            public nint InsertAfter;
+            public int X;
+            public int Y;
+            public int Width;
+            public int Height;
+            public uint Flags;
         }
 
         public static void SetZOrder(Window window, IntPtr insertAfter)

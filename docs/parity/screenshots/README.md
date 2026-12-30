@@ -11,13 +11,13 @@ Archive references: [Jax-Core](https://github.com/Jax-Core) module READMEs and [
 | --------- | --------------------- | ------------------- | ------------------ | --------------------------------------------------------------------------------------- |
 | Tessera   | Material You + Fluent | `TesseraLayouts`    | YourFlyouts        | [x] All seven styles in `.github/res/Tessera/{StyleId}.png` (`tessera_layout_fidelity`) |
 | Chrono    | Square                | `ChronoTileView`    | ModularClocks      | [ ] Arc decoration [ ] Date block typography [ ] Text chrome variant                    |
-| Phono     | Compact               | `PhonoStyleFactory` | ModularPlayers     | [ ] Art + transport horizontal [ ] Square/Windows11 vertical presets                    |
+| Phono     | Compact, Square       | `PhonoTileView`     | ModularPlayers     | [ ] Row with cover and transport [ ] Cover-filled square                                |
 | Pulse     | Regular               | `PulseTileView`     | ModularVisualizer  | [ ] Bar spectrum layout [ ] Gradient tinting                                            |
 | Canvas    | DEFAULT               | `CanvasTileView`    | Plainext           | [ ] Section density vs Compact                                                          |
 | Mixdeck   | Fluent                | `MixdeckTileView`   | YourMixer          | [ ] Color scheme palettes [ ] Session list polish                                       |
-| Inlay     | Windows11             | `InlayTileView`     | ValliStart         | [ ] Two-column pins [ ] Catalog search                                                  |
-| Chord     | Square                | `ChordTileView`     | Keylaunch          | [ ] Action list [ ] Animation presets                                                   |
-| Substrate | Base                  | `SubstrateTileView` | MIUI-Shade         | [ ] SMTC mini-tile [ ] Quick settings grid                                              |
+| Inlay     | Base                  | `InlayTileView`     | ValliStart         | [ ] Pins as tiles [ ] Ranked list [ ] Actions menu                                      |
+| Chord     | Grid, Dock            | `ChordTileView`     | Keylaunch          | [ ] Grid [ ] Dock                                                                       |
+| Substrate | Base                  | `SubstrateTileView` | MIUI-Shade         | [ ] Shade over the dimmed screen [ ] Player card                                        |
 | Slate     | Base                  | `SlateFace`         | IdleStyle          | [ ] Four styles [ ] Clock on the chosen screen [ ] Video deferred                       |
 
 ## How to add proof
