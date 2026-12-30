@@ -20,8 +20,8 @@ repo = Path(__file__).resolve().parents[2]
 res = repo / ".github/res"
 out = res / "logo-variants"
 
-# Flat, so it sits well beside the app's own symbols: the four tiles, then the diamond.
-COLOURS = ("#6FA3F9", "#B98AF7", "#5FD3C3", "#FA9F6C", "#5F4BEE")
+# Flat, so it sits well beside the app's own symbols: the four tiles, then the diamond, dark enough to read as a gap.
+COLOURS = ("#1D7BF2", "#EF3E4A", "#17B26A", "#FFB31A", "#050024")
 
 
 def rounded(corners):
