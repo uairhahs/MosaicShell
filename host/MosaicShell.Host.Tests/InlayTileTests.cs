@@ -89,6 +89,36 @@ namespace MosaicShell.Host.Tests
             _ = _closed.Should().BeTrue();
         }
 
+        [AvaloniaTheory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Its_settings_open_from_the_foot_and_with_Ctrl_comma(bool byMouse)
+        {
+            TileOverlayWindow window = Open();
+            int asked = 0;
+            InlayTileView view = window.GetVisualDescendants().OfType<InlayTileView>().Single();
+            view.ConfigureRequested += (_, _) => asked++;
+            Button cog = window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "Inlay settings");
+            Point at = cog.TranslatePoint(new Point(cog.Bounds.Width / 2, cog.Bounds.Height / 2), view)!.Value;
+            _ = at.X.Should().BeLessThan(view.Bounds.Width / 4);
+            _ = at.Y.Should().BeGreaterThan(view.Bounds.Height - 44);
+
+            if (byMouse)
+            {
+                Point press = cog.TranslatePoint(new Point(cog.Bounds.Width / 2, cog.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(press, MouseButton.Left);
+                window.MouseUp(press, MouseButton.Left);
+                HeadlessPump.For(20);
+            }
+            else
+            {
+                Press(window, Key.OemComma, RawInputModifiers.Control);
+            }
+
+            _ = asked.Should().Be(1);
+            window.Close();
+        }
+
         [AvaloniaFact]
         public void Pinned_apps_come_first_and_the_arrow_keys_move_among_them()
         {

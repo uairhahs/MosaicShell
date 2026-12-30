@@ -25,13 +25,16 @@ namespace MosaicShell.Core.Services
         private bool _taken;
         private uint _lastDown;
 
+        /// <summary>The virtual key it is on.</summary>
+        public int Key { get; } = virtualKey;
+
         /// <param name="key">The virtual key.</param>
         /// <param name="down">Pressed or repeating, not released.</param>
         /// <param name="held">The modifiers held now.</param>
         /// <param name="time">Milliseconds, from a clock that may wrap around.</param>
         public HookedPress OnKey(int key, bool down, ModifierKeys held, uint time)
         {
-            if (key != virtualKey)
+            if (key != Key)
             {
                 return HookedPress.Pass;
             }

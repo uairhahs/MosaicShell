@@ -88,6 +88,12 @@ namespace MosaicShell.Core.Services
                 foreach (SystemShortcut shortcut in _shortcuts.Values)
                 {
                     HookedPress press = shortcut.OnKey((int)key.vkCode, down, held, key.time);
+                    if (down && (int)key.vkCode == shortcut.Key && held.HasFlag(ModifierKeys.Win) && press != HookedPress.Swallow)
+                    {
+                        // Tells a press that never came from one that was left alone. Not here: a late answer costs the hook.
+                        _ = Task.Run(() => DiagnosticLog.Append("hotkeys.log", $"system shortcut {press} held={held}"));
+                    }
+
                     if (press == HookedPress.Fire)
                     {
                         PressStandIn();

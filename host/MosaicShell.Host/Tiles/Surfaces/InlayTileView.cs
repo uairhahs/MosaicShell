@@ -8,6 +8,8 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Material.Icons;
+using Material.Icons.Avalonia;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Modules;
 using MosaicShell.Core.Modules.Chord;
@@ -29,7 +31,7 @@ namespace MosaicShell.Host.Tiles.Surfaces
     /// Inlay's command palette. Typing always goes to the search field: the arrow keys choose, Enter does the first thing
     /// there is to do with the choice, and Ctrl+K lists the rest.
     /// </summary>
-    public sealed class InlayTileView : CardTileView<InlaySettings>, IPlacedTile, IGrowingTile, IScreenChoice, IBridgedTile, IPaletteHost
+    public sealed class InlayTileView : CardTileView<InlaySettings>, IPlacedTile, IGrowingTile, IScreenChoice, IBridgedTile, IConfigurableTile, IPaletteHost
     {
         private const double Wide = 692;
         private const double Side = 14;
@@ -88,6 +90,8 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _onLevel = (_, _) => Dispatcher.UIThread.Post(ShowLevels);
             AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         }
+
+        public event EventHandler? ConfigureRequested;
 
         public AlignPreset Place => AlignPreset.UpperCenter;
 
@@ -191,8 +195,18 @@ namespace MosaicShell.Host.Tiles.Surfaces
             _said = CardInk.Write(12, _ink.Quiet);
             _said.VerticalAlignment = VerticalAlignment.Center;
             _hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            Grid.SetColumn(_hints, 1);
-            return new Grid { Height = 40, Margin = new Thickness(10, 0, 6, 0), ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { _said, _hints } };
+            MaterialIcon cog = new() { Kind = MaterialIconKind.CogOutline, Width = 18, Height = 18, Foreground = _ink.Quiet };
+            QuietButton settings = new(cog, Configure) { Focusable = false, Padding = new Thickness(5), VerticalAlignment = VerticalAlignment.Center };
+            AutomationProperties.SetName(settings, "Inlay settings");
+            ToolTip.SetTip(settings, "Inlay settings (Ctrl+,)");
+            Grid.SetColumn(_said, 1);
+            Grid.SetColumn(_hints, 2);
+            return new Grid { Height = 40, Margin = new Thickness(4, 0, 6, 0), ColumnSpacing = 8, ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Children = { settings, _said, _hints } };
+        }
+
+        private void Configure()
+        {
+            ConfigureRequested?.Invoke(this, EventArgs.Empty);
         }
 
         private Palette Found()
@@ -451,6 +465,12 @@ namespace MosaicShell.Host.Tiles.Surfaces
             if (key == Key.K)
             {
                 ToggleMenu();
+                return true;
+            }
+
+            if (key == Key.OemComma)
+            {
+                Configure();
                 return true;
             }
 
