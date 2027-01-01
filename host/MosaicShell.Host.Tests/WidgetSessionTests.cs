@@ -1,4 +1,8 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using FluentAssertions;
 using MosaicShell.Core.Capabilities;
 using MosaicShell.Core.Runtime;
@@ -92,6 +96,71 @@ namespace MosaicShell.Host.Tests
             host.Close("Chrono");
 
             _ = SessionStore.Load().Select(s => s.ModuleId).Should().Equal("Chrono");
+        }
+
+        [AvaloniaFact]
+        public void A_locked_widget_stays_locked_until_it_is_unlocked()
+        {
+            using HostServices services = HostServicesFakes.Create();
+            AvaloniaTileSurfaceHost host = new(services, NullHostUiBridge.Instance);
+            TileOverlayWindow window = Show(host, "Chrono");
+            _ = ResizesAtItsEdge(window).Should().BeTrue();
+
+            Click(window, "Lock in place");
+            _ = SessionStore.Load().Single().IsLocked.Should().BeTrue("a crash must not lose it");
+            AssertLocked(window, true);
+
+            host.Refresh("Chrono");
+            host.Close("Chrono");
+            AvaloniaTileSurfaceHost next = new(services, NullHostUiBridge.Instance);
+            window = Show(next, "Chrono");
+            AssertLocked(window, true);
+
+            Click(window, "Lock in place");
+            AssertLocked(window, false);
+            _ = new TilePlaces().Find("Chrono")!.IsLocked.Should().BeFalse();
+            next.Close("Chrono");
+        }
+
+        [AvaloniaFact]
+        public void Only_a_desktop_widget_can_be_locked()
+        {
+            TileOverlayWindow window = WidgetWindows.Open("Mixdeck");
+            _ = Items(window).Select(i => i.Header).Should().Contain("Align").And.NotContain("Lock in place");
+            window.Close();
+        }
+
+        private static TileOverlayWindow Show(AvaloniaTileSurfaceHost host, string moduleId)
+        {
+            TileOverlayWindow? opened = null;
+            using IDisposable watch = Window.WindowOpenedEvent.AddClassHandler<TileOverlayWindow>((window, _) => opened = window);
+            _ = host.Show(moduleId, out string? error).Should().BeTrue(error);
+            HeadlessPump.For(100);
+            return opened!;
+        }
+
+        private static IEnumerable<MenuItem> Items(TileOverlayWindow window)
+        {
+            return ((Control)window.Content!).ContextMenu!.Items.OfType<MenuItem>();
+        }
+
+        private static void Click(TileOverlayWindow window, string header)
+        {
+            Items(window).Single(i => Equals(i.Header, header)).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+
+        private static void AssertLocked(TileOverlayWindow window, bool locked)
+        {
+            _ = Items(window).Single(i => Equals(i.Header, "Lock in place")).IsChecked.Should().Be(locked);
+            _ = Items(window).Single(i => Equals(i.Header, "Align")).IsEnabled.Should().Be(!locked);
+            _ = ResizesAtItsEdge(window).Should().Be(!locked);
+        }
+
+        private static bool ResizesAtItsEdge(TileOverlayWindow window)
+        {
+            window.MouseMove(new Point(window.ClientSize.Width / 2, window.ClientSize.Height / 2));
+            window.MouseMove(new Point(1, window.ClientSize.Height / 2));
+            return window.Cursor is not null;
         }
 
         private static void AssertBack(TileSessionState[] saved)

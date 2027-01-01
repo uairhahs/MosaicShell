@@ -31,6 +31,16 @@ namespace MosaicShell.Core.Tests
         }
 
         [Fact]
+        public void A_widget_is_unlocked_unless_its_lock_was_saved()
+        {
+            File.WriteAllText(SessionStore.StorePath, /*lang=json,strict*/ """[{"ModuleId":"Phono","X":1,"Y":2,"Width":3,"Height":4}]""");
+            _ = SessionStore.Load().Single().IsLocked.Should().BeFalse("it was saved before widgets could be locked");
+
+            new TilePlaces().Remember("Chrono", new TileSessionState("Chrono", 10, 20, 360, 280) { IsLocked = true });
+            _ = new TilePlaces().Find("Chrono")!.IsLocked.Should().BeTrue();
+        }
+
+        [Fact]
         public void ModuleSettingsStore_roundtrips()
         {
             ChronoSettings settings = new() { Style = "Square", ShowSeconds = false };
