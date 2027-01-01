@@ -354,6 +354,9 @@ Drag a widget to move it, or drag an edge or corner to resize it. Pulse, Chrono,
 back where you left them the next time MosaicShell starts. So do Mixdeck, Inlay and Chord when you open them again; Chord goes back
 to its own place when you change its style.
 
+To keep a widget from being moved or resized by accident, right-click it and choose **Lock in place**. Choose it again to unlock the
+widget. Its buttons work as before, and it stays locked after a restart.
+
 Each widget's page has a Background: None, Solid, Frosted, or Native Translucency where the system can blur what is behind
 a window. Chrono and Pulse start with None, Canvas and Phono with Native Translucency.
 

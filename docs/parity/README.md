@@ -91,6 +91,7 @@ Native overlays must match that shape:
 | Whole-surface drag                                   | **required** (skip interactive controls)        |
 | Right-click: Configure in Hub                        | **required**                                    |
 | Right-click: Align (center / corners)                | **required**                                    |
+| Right-click: Lock in place (no drag, resize, align)  | **required**                                    |
 | Right-click: Z layer (desktop / normal / top)        | **required**                                    |
 | Right-click: Refresh / Unload                        | **required**                                    |
 | Widgets default desktop Z (Pulse was AlwaysOnTop=-2) | **required**                                    |

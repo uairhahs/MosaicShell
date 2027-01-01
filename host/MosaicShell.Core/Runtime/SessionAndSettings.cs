@@ -17,6 +17,10 @@ namespace MosaicShell.Core.Runtime
         /// <summary>For a tile with a place of its own: the one it was moved away from. Elsewhere it opens there again.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? MovedFrom { get; init; }
+
+        /// <summary>Whether the user locked the widget in place, so that it cannot be moved or resized by hand.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool IsLocked { get; init; }
     }
 
     public sealed class SessionStore

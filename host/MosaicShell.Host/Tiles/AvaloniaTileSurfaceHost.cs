@@ -126,6 +126,7 @@ namespace MosaicShell.Host.Tiles
                         PersistAll();
                     }
                 };
+                window.LockToggled += (_, _) => PersistAll();
 
                 if (restore is not null)
                 {
@@ -366,6 +367,12 @@ namespace MosaicShell.Host.Tiles
         /// <summary>True when the window takes the size its content asks for (<see cref="IFramelessTile"/>).</summary>
         public bool FitsItsContent { get; }
 
+        /// <summary>Whether the user locked it in place: it cannot be dragged, resized or aligned.</summary>
+        public bool IsLocked { get; private set; }
+
+        /// <summary>The user locked or unlocked it.</summary>
+        public event EventHandler? LockToggled;
+
         /// <summary>The tile in it.</summary>
         public Control Surface { get; }
 
@@ -392,6 +399,8 @@ namespace MosaicShell.Host.Tiles
         private PixelPoint? _putBackAt;
         private bool _isGone;
         private readonly ContextMenu _menu;
+        private readonly MenuItem _align = new() { Header = "Align" };
+        private readonly MenuItem _lock = new() { Header = "Lock in place", ToggleType = MenuItemToggleType.CheckBox };
         private readonly Stopwatch _hubAsked = new();
         private readonly OverlayDismissal? _dismissal;
         private readonly DispatcherTimer _dragPaused = new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -763,7 +772,7 @@ namespace MosaicShell.Host.Tiles
         }
 
         /// <summary>Where and how big it is now.</summary>
-        public TileSessionState State => new(ModuleId, Position.X, Position.Y, ClientSize.Width, ClientSize.Height);
+        public TileSessionState State => new(ModuleId, Position.X, Position.Y, ClientSize.Width, ClientSize.Height) { IsLocked = IsLocked };
 
         /// <summary>What to come back to: null for a tile that is where it always opens.</summary>
         public TileSessionState? CurrentPlace => Surface is not IPlacedTile
@@ -773,6 +782,7 @@ namespace MosaicShell.Host.Tiles
         /// <summary>Puts it where it was, unless its tile now opens somewhere else than it was moved from.</summary>
         public void PutBack(TileSessionState place)
         {
+            SetLocked(IsDesktopWidget && place.IsLocked);
             if (Surface is IPlacedTile placed)
             {
                 if (place.MovedFrom != placed.Place.ToString())
@@ -821,6 +831,13 @@ namespace MosaicShell.Host.Tiles
                 : Screens.ScreenFromWindow(this) ?? Screens.Primary;
         }
 
+        private void SetLocked(bool locked)
+        {
+            IsLocked = locked;
+            _lock.IsChecked = locked;
+            _align.IsEnabled = !locked;
+        }
+
         private void Configure()
         {
             _hubAsked.Restart();
@@ -844,18 +861,27 @@ namespace MosaicShell.Host.Tiles
             configure.Click += (_, _) => Configure();
             _ = menu.Items.Add(configure);
 
-            MenuItem align = new() { Header = "Align" };
-            _ = align.Items.Add(AlignItem("Center", AlignPreset.Center));
-            _ = align.Items.Add(AlignItem("Horizontally centered", AlignPreset.HorizontalCenter));
-            _ = align.Items.Add(AlignItem("Vertically centered", AlignPreset.VerticalCenter));
-            _ = align.Items.Add(new Separator());
-            _ = align.Items.Add(AlignItem("Top left", AlignPreset.TopLeft));
-            _ = align.Items.Add(AlignItem("Top center", AlignPreset.TopCenter));
-            _ = align.Items.Add(AlignItem("Top right", AlignPreset.TopRight));
-            _ = align.Items.Add(AlignItem("Bottom left", AlignPreset.BottomLeft));
-            _ = align.Items.Add(AlignItem("Bottom center", AlignPreset.BottomCenter));
-            _ = align.Items.Add(AlignItem("Bottom right", AlignPreset.BottomRight));
-            _ = menu.Items.Add(align);
+            _ = _align.Items.Add(AlignItem("Center", AlignPreset.Center));
+            _ = _align.Items.Add(AlignItem("Horizontally centered", AlignPreset.HorizontalCenter));
+            _ = _align.Items.Add(AlignItem("Vertically centered", AlignPreset.VerticalCenter));
+            _ = _align.Items.Add(new Separator());
+            _ = _align.Items.Add(AlignItem("Top left", AlignPreset.TopLeft));
+            _ = _align.Items.Add(AlignItem("Top center", AlignPreset.TopCenter));
+            _ = _align.Items.Add(AlignItem("Top right", AlignPreset.TopRight));
+            _ = _align.Items.Add(AlignItem("Bottom left", AlignPreset.BottomLeft));
+            _ = _align.Items.Add(AlignItem("Bottom center", AlignPreset.BottomCenter));
+            _ = _align.Items.Add(AlignItem("Bottom right", AlignPreset.BottomRight));
+            _ = menu.Items.Add(_align);
+
+            if (IsDesktopWidget)
+            {
+                _lock.Click += (_, _) =>
+                {
+                    SetLocked(!IsLocked);
+                    LockToggled?.Invoke(this, EventArgs.Empty);
+                };
+                _ = menu.Items.Add(_lock);
+            }
 
             MenuItem z = new() { Header = "Change Z layer" };
             MenuItem desk = new() { Header = "Desktop (behind windows)" };
@@ -893,6 +919,12 @@ namespace MosaicShell.Host.Tiles
             return item;
         }
 
+        /// <summary>The edge that can be dragged at <paramref name="at"/>; a locked widget has none.</summary>
+        private TileEdge EdgeAt(Point at)
+        {
+            return IsLocked ? TileEdge.None : TileResizeEdges.At(at.X, at.Y, ClientSize.Width, ClientSize.Height, _corners.TopLeft);
+        }
+
         private void OnPointerMovedOverEdges(object? sender, PointerEventArgs e)
         {
             PointerPoint point = e.GetCurrentPoint(this);
@@ -902,7 +934,7 @@ namespace MosaicShell.Host.Tiles
             }
 
             SettleResize();
-            TileEdge edge = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height, _corners.TopLeft);
+            TileEdge edge = EdgeAt(point.Position);
             if (edge != _edge)
             {
                 _edge = edge;
@@ -913,7 +945,7 @@ namespace MosaicShell.Host.Tiles
         private void OnEdgePointerPressed(object? sender, PointerPressedEventArgs e)
         {
             PointerPoint point = e.GetCurrentPoint(this);
-            TileEdge grabbed = TileResizeEdges.At(point.Position.X, point.Position.Y, ClientSize.Width, ClientSize.Height, _corners.TopLeft);
+            TileEdge grabbed = EdgeAt(point.Position);
             if (!point.Properties.IsLeftButtonPressed || EdgeOf(grabbed) is not { } edge)
             {
                 return;
@@ -1113,7 +1145,7 @@ namespace MosaicShell.Host.Tiles
         private void OnSurfacePointerPressed(object? sender, PointerPressedEventArgs e)
         {
             // Drag from empty chrome / non-interactive padding; don't steal button/slider drags.
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            if (IsLocked || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             {
                 return;
             }
