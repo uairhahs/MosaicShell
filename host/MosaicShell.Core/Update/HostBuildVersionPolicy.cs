@@ -12,7 +12,10 @@ namespace MosaicShell.Core.Update
 
     public static class HostBuildVersionPolicy
     {
-        /// <summary>Unstamped local/debug builds.</summary>
+        /// <summary>
+        /// Local builds: this label alone, or stamped as <c>0.0.0-dev.{UTC time}.g{commit}</c> by build-tarball.sh. Older than
+        /// every release, so a release always replaces one.
+        /// </summary>
         public const string LocalDevLabel = "0.0.0-dev";
 
         private static readonly Regex ReleaseTag = new(
@@ -66,8 +69,9 @@ namespace MosaicShell.Core.Update
 
         public static bool IsLocalDev(string? label)
         {
-            return string.IsNullOrWhiteSpace(label)
-            || Normalize(label).Equals(LocalDevLabel, StringComparison.OrdinalIgnoreCase);
+            string text = Normalize(label);
+            return text.Equals(LocalDevLabel, StringComparison.OrdinalIgnoreCase)
+                || text.StartsWith(LocalDevLabel + ".", StringComparison.OrdinalIgnoreCase);
         }
 
         private static int CompareParsed(HostBuildVersionParts left, HostBuildVersionParts right)

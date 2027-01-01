@@ -8,7 +8,8 @@
 # Checks: a fresh install (executables, menu entry, icons, command, no modules
 # added by the installer, the Host running on its runtime), a repeat run that
 # changes nothing, an update, a refused downgrade, a refused tampered download,
-# and an uninstall that keeps settings.
+# a dev build that an older-dated release still replaces, and an uninstall that
+# keeps settings.
 set -euo pipefail
 
 tarball="$(cd "$(dirname "${1:?usage: test-install.sh TARBALL}")" && pwd)/$(basename "$1")"
@@ -88,7 +89,8 @@ env -i HOME="${home}" PATH=/usr/bin:/bin USER="${USER:-runner}" MOSAICSHELL_PREF
 pass "update"
 
 release 2998.1.1-b1
-if install_sh --version 2998.1.1-b1 >/dev/null 2>&1; then fail "downgrade was not refused"; fi
+if refusal="$(install_sh --version 2998.1.1-b1 2>&1)"; then fail "downgrade was not refused"; fi
+grep -qF "| bash -s -- --version 2998.1.1-b1 --force" <<<"${refusal}" || fail "the refusal does not say how to force it"
 pass "downgrade refused"
 
 release 3000.1.1-b1
@@ -96,6 +98,16 @@ echo tampered >>"${rel}/download/3000.1.1-b1/MosaicShell-3000.1.1-b1-linux-x86_6
 if install_sh --version 3000.1.1-b1 >/dev/null 2>&1; then fail "tampered download was installed"; fi
 [[ $(<"${app}/VERSION.txt") == 2999.1.1-b1 ]] || fail "tampered download changed the install"
 pass "tampered download refused"
+
+# Dev builds sort below every release, so any release replaces one without --force.
+dev="0.0.0-dev.299912312359.g0000000"
+release "${dev}"
+install_sh --version "${dev}" --force >/dev/null || fail "dev build did not install"
+[[ $(<"${app}/VERSION.txt") == "${dev}" ]] || fail "dev build did not take"
+release 2000.1.1-b1
+install_sh --version 2000.1.1-b1 >/dev/null || fail "a release did not replace a dev build"
+[[ $(<"${app}/VERSION.txt") == 2000.1.1-b1 ]] || fail "release over a dev build did not take"
+pass "a release replaces a dev build"
 
 # The Host adds modules on its first start; stand in for that, then check uninstall keeps them.
 mkdir -p "${home}/.local/share/MosaicShell/Modules/Tessera"

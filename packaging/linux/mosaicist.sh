@@ -9,7 +9,7 @@
 # icons and a `mosaicshell` command in ~/.local/bin. Starting at login is the
 # Hub's own toggle, as on Windows.
 #
-# Options:
+# Options (after a pipe, pass them as: | bash -s -- --force):
 #   --version TAG     install that release (e.g. 2026.11.25-b42) instead of the latest
 #   --force           reinstall, or downgrade
 #   --no-restart      leave a running MosaicShell on the old version
@@ -199,9 +199,14 @@ if [[ -n ${have} && ${FORCE} -eq 0 ]]; then
 		say "==> MosaicShell ${have} is already installed and up to date."
 		exit 0
 	fi
-	# Date-build tags (yyyy.M.d-bN) sort correctly as versions.
+	# Date-build tags (yyyy.M.d-bN) sort correctly as versions, and dev builds (0.0.0-dev...) sort below them all.
 	newest="$(printf '%s\n%s\n' "${have}" "${TAG}" | sort -V | tail -n1)"
-	[[ ${newest} == "${TAG}" ]] || die "${TAG} is older than the installed ${have}; use --force to downgrade"
+	if [[ ${newest} != "${TAG}" ]]; then
+		say "error: ${TAG} is older than the installed ${have}" >&2
+		say "To install it anyway:" >&2
+		say "  curl -fsSL https://raw.githubusercontent.com/${REPO}/main/packaging/linux/mosaicist.sh | bash -s -- --version ${TAG} --force" >&2
+		exit 1
+	fi
 fi
 
 # ---- download and verify ---------------------------------------------------

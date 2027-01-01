@@ -3,8 +3,10 @@
 #
 #   packaging/linux/build-tarball.sh [VERSION] [OUT_DIR]
 #
-# VERSION is the date-build tag (yyyy.M.d-bN, as the Windows release uses) and
-# defaults to 0.0.0-dev. OUT_DIR defaults to packaging/output. The tarball holds
+# VERSION defaults to a dev stamp, 0.0.0-dev.<UTC time>.g<commit>, which every
+# release is newer than. A date-build tag (yyyy.M.d-bN) is only for the release
+# workflow, which numbers them: a made-up one can outrank a real release and
+# block the update to it. OUT_DIR defaults to packaging/output. The tarball holds
 # one top-level folder, the same layout as the Windows stage plus a private .NET
 # runtime, so nothing has to be installed system-wide:
 #
@@ -22,7 +24,14 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "${here}/../.." && pwd)"
-version="${1:-0.0.0-dev}"
+version="${1-}"
+if [[ -z ${version} ]]; then
+	version="0.0.0-dev.$(date -u +%Y%m%d%H%M)"
+	if commit="$(git -C "${repo}" rev-parse --short=8 HEAD 2>/dev/null)"; then version+=".g${commit}"; fi
+elif [[ ${version} =~ ^v?[0-9]{4}\.[0-9]+\.[0-9]+-b[0-9]+$ && -z ${CI-} ]]; then
+	echo "error: ${version} is a release number, which only the release workflow gives out; leave VERSION out for a dev build" >&2
+	exit 1
+fi
 out="${2:-${repo}/packaging/output}"
 mkdir -p "${out}"
 out="$(cd "${out}" && pwd)"
@@ -73,6 +82,8 @@ cp -a "${dotnet_root}/host/fxr/${fxr}" "${stage}/dotnet/host/fxr/"
 for f in LICENSE.txt ThirdPartyNotices.txt; do
 	if [[ -f "${dotnet_root}/${f}" ]]; then cp -a "${dotnet_root}/${f}" "${stage}/dotnet/"; fi
 done
+# A runtime from the Nix store is read-only, which would stop the cleanup and later updates.
+chmod -R u+w "${stage}/dotnet"
 echo "    Microsoft.NETCore.App ${runtime_version}, hostfxr ${fxr}"
 
 echo "==> Copying Tiles, desktop entry and icons"
